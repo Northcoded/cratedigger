@@ -31,6 +31,39 @@
   R({"id":"departures","name":"Departures","category":"Fun","tagline":"A station board for your next musical journey.","vars":{"--bg":"#17191a","--panel":"#242728","--side":"#242728","--accent":"#ffd56a","--text":"#f5e9cb","--muted":"#bcb5a4","--faint":"#bcb5a4","--line":"#4a5060","--hover":"#384052","--on-accent":"#17191a","--accent-soft":"#414052","--r":"2px","--r-m":"2px","--ambient":"off"},"preview":{"bg":"#17191a","panel":"#242728","side":"#242728","text":"#f5e9cb","accent":"#ffd56a","line":"#4a5060"},"css":":skin .head h1{font-family:monospace;text-transform:uppercase;letter-spacing:.08em} :skin .sect{text-transform:uppercase;letter-spacing:.09em} :skin #pc-mini{border:1px solid var(--line);border-radius:2px;box-shadow:0 5px 0 var(--line)} :skin .nav a.on{box-shadow:inset 3px 0 var(--accent)} :skin .nav a:focus-visible,:skin .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"});
   R({"id":"weather-channel","name":"Weather Channel","category":"Fun","tagline":"Retro forecast graphics for your listening day.","vars":{"--bg":"#142c56","--panel":"#214477","--side":"#214477","--accent":"#ffe16c","--text":"#ffffff","--muted":"#c4d8f3","--faint":"#c4d8f3","--line":"#4a5060","--hover":"#384052","--on-accent":"#17191a","--accent-soft":"#414052","--r":"2px","--r-m":"2px","--ambient":"off"},"preview":{"bg":"#142c56","panel":"#214477","side":"#214477","text":"#ffffff","accent":"#ffe16c","line":"#4a5060"},"css":":skin .head h1{font-family:Arial,sans-serif;font-weight:800;text-transform:uppercase} :skin .sect{text-transform:uppercase;letter-spacing:.09em} :skin #pc-mini{border:1px solid var(--line);border-radius:2px;box-shadow:0 5px 0 var(--line)} :skin .nav a.on{box-shadow:inset 3px 0 var(--accent)} :skin .nav a:focus-visible,:skin .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"});
 
+
+  /* Playful collection. Decorative motion is managed by the theme engine. */
+  const playful = (id,name,tagline,bg,panel,accent,text,css,effects) => R({id,name,tagline,category:'Crazy',
+    vars:{'--bg':bg,'--panel':panel,'--side':panel,'--text':text,'--muted':text,'--faint':text,'--line':accent,'--accent':accent,'--on-accent':bg,'--hover':panel,'--ambient':'off'},
+    preview:{bg,panel,side:panel,text,accent,line:accent},css,effects});
+  function movingScene(items, duration) {
+    return ({layer,level}) => {
+      const nodes = items.slice(0,level === 'low' ? 1 : items.length).map(([glyph,y],i) => {
+        const n = document.createElement('span'); n.textContent = glyph; n.setAttribute('aria-hidden','true');
+        n.style.cssText = 'position:absolute;left:0;top:'+y+'%;font-size:26px;opacity:.65;pointer-events:none';
+        layer.appendChild(n);
+        const anim = n.animate([{transform:'translateX(-60px)'},{transform:'translateX(calc(100vw + 60px))'}],{duration:duration+i*2500,delay:i*900,iterations:Infinity});
+        return () => {anim.cancel();n.remove();};
+      });
+      return () => nodes.forEach(clean => clean());
+    };
+  }
+  playful('aquarium','Aquarium','A little underwater world swims past your records.','#082c39','#103d4b','#79e0d1','#e1f9f5',
+    ':skin .main{background:radial-gradient(ellipse at top,#195567,transparent 70%),var(--bg)} :skin #pc-mini{border-radius:20px}',
+    movingScene([['🐠',18],['🐟',47],['🐡',72],['🫧',35]],19000));
+  playful('model-railway','Model Railway','A tiny railway runs along the bottom of your listening room.','#252e24','#394538','#e9c482','#fff4df',
+    ':skin .head h1{font-family:Georgia,serif} :skin .main{background:linear-gradient(0deg,#66513a 0 5px,#394538 5px 8px,transparent 8px),var(--bg)}',
+    movingScene([['🚂🚃🚃',88]],23000));
+  playful('music-pet','Music Pet','A little companion that dances while the player is active.','#242034','#352e49','#f2b4dc','#fff0fa',
+    ':skin #pc-mini{border-radius:18px} :skin .head h1{letter-spacing:-.04em}',
+    ({layer,level}) => {
+      const pet=document.createElement('span');pet.setAttribute('aria-hidden','true');pet.style.cssText='position:absolute;right:18px;top:16px;font-size:30px;pointer-events:none';layer.appendChild(pet);
+      let anim=null;const tick=()=>{const active=playing();pet.textContent=active?'🎧🐱':'🐱💤';if(active&&!anim&&level!=='low')anim=pet.animate([{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'}],{duration:400,direction:'alternate',iterations:Infinity});if(!active&&anim){anim.cancel();anim=null;}};
+      tick();const timer=setInterval(tick,1000);return()=>{clearInterval(timer);if(anim)anim.cancel();pet.remove();};
+    });
+  playful('vault-radio','Vault Radio','A green phosphor radio terminal.','#101e13','#192e1c','#a1ef83','#c9f7b8',
+    ':skin .head h1,:skin .sect{font-family:monospace;text-transform:uppercase;letter-spacing:.1em} :skin #pc-mini{border:2px solid var(--accent);border-radius:0;box-shadow:0 0 12px #83ef8340}');
+
   /* Music signature: opt-in, adaptive, no effects or global overrides. */
   R({ id: 'music-signature', name: 'Music', category: 'Useful', tagline: 'Artwork first. A quiet, modern listening room. Follows light and dark.',
     vars: { '--ambient': 'off', '--r': '12px' },
