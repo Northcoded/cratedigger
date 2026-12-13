@@ -46,7 +46,8 @@
     font: '"Pixelated MS Sans Serif", Arial, sans-serif',
     vars: { '--ambient': 'off', '--bg': '#008080', '--panel': '#c0c0c0', '--side': '#c0c0c0', '--text': '#000', '--muted': '#3a3a3a', '--faint': '#808080', '--line': '#808080', '--hover': 'rgba(0,0,128,.1)', '--accent': '#000080', '--accent-soft': '#c6c6e8', '--danger': '#a00000', '--danger-soft': '#e8c8c8', '--ok': '#007000', '--client': '#7a5a00', '--client-soft': '#e6dcb4', '--shadow': 'none', '--mono': '"Courier New",monospace' },
     preview: { bg: '#008080', panel: '#fff', side: '#c0c0c0', text: '#000', accent: '#000080', line: '#808080', r: '0' },
-    css: `${BEV}
+    css: `:skin #pc-mini{border:2px outset #dfdfdf;border-radius:0;box-shadow:2px 2px #000} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${BEV}
       :skin *{border-radius:0!important} :skin body{font-size:12px;-webkit-font-smoothing:none}
       :skin .main{background:#008080}
       :skin .wrap{background:#c0c0c0;box-shadow:var(--bev-out);margin:22px auto 40px;padding:46px 26px 50px;position:relative}
@@ -78,7 +79,8 @@
     font: 'Tahoma, "Segoe UI", Verdana, sans-serif',
     vars: { '--bg': '#ece9d8', '--panel': '#fff', '--side': '#d6dff7', '--text': '#000', '--muted': '#4d4d4d', '--faint': '#9a9a9a', '--line': '#a0a0a0', '--hover': 'rgba(49,106,197,.1)', '--accent': '#316ac5', '--accent-soft': '#dbe5fa', '--danger': '#c42b1c', '--ok': '#2d8a2d', '--client': '#b06d00', '--client-soft': '#fbecd1', '--shadow': '0 2px 6px rgba(0,0,0,.2)' },
     preview: { bg: '#3a6ea5', panel: '#fff', side: '#d6dff7', text: '#000', accent: '#0a246a', line: '#7f9db9', r: '3px' },
-    css: `:skin .main{background:linear-gradient(#5a7edc,#3a6ea5)}
+    css: `:skin #pc-mini{border:2px solid #245edb;border-radius:8px;box-shadow:inset 0 2px 0 #ffffff80} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin .main{background:linear-gradient(#5a7edc,#3a6ea5)}
       :skin .wrap{background:#ece9d8;margin:22px auto 40px;padding:48px 26px 48px;position:relative;border:3px solid #0831d9;border-top:0;border-radius:8px 8px 0 0}
       :skin .wrap::before{${TITLEBAR('linear-gradient(#0997ff,#0053ee 8%,#0050ee 40%,#06f 88%,#06f 93%,#005bff 95%,#003dd7 96%,#003dd7)', 'THING', 28)};left:-3px;right:-3px;top:0;border-radius:8px 8px 0 0;font:700 13px Trebuchet MS,Tahoma;text-shadow:1px 1px #0f1089;padding-left:10px}
       :skin .wrap::after{content:'✕';position:absolute;right:4px;top:4px;width:21px;height:21px;border:1px solid #fff;border-radius:3px;background:radial-gradient(circle at 90% 90%,#cc4600,#dc6527 55%,#e1a28a);color:#fff;font:700 12px/19px Tahoma;text-align:center}
@@ -101,7 +103,8 @@
     font: '"Segoe UI", system-ui, sans-serif',
     vars: { '--bg': '#1d5c8f', '--panel': 'rgba(255,255,255,.92)', '--side': 'rgba(214,229,245,.72)', '--text': '#1b1b1b', '--muted': '#4a5866', '--faint': '#93a3b3', '--line': 'rgba(120,150,180,.5)', '--hover': 'rgba(64,140,220,.12)', '--accent': '#2a7ad5', '--accent-soft': '#dcebfb', '--danger': '#c42b1c', '--ok': '#2b8a3e', '--client': '#b06d00', '--client-soft': '#fbecd1', '--shadow': '0 0 0 1px rgba(255,255,255,.6) inset,0 8px 30px rgba(0,30,60,.35)' },
     preview: { bg: '#1d5c8f', panel: '#fff', side: '#cfe0f2', text: '#1b1b1b', accent: '#2a7ad5', line: '#9fb6cc', r: '4px' },
-    css: `:skin body{background:radial-gradient(ellipse at 30% 20%,#4fa3e0,transparent 60%),radial-gradient(ellipse at 80% 90%,#2b8a3e55,transparent 55%),linear-gradient(160deg,#1d5c8f,#0b2e4f)}
+    css: `:skin #pc-mini{border:1px solid #ffffff80;box-shadow:inset 0 1px 0 #ffffff70,0 8px 24px #0004} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{background:radial-gradient(ellipse at 30% 20%,#4fa3e0,transparent 60%),radial-gradient(ellipse at 80% 90%,#2b8a3e55,transparent 55%),linear-gradient(160deg,#1d5c8f,#0b2e4f)}
       :skin .main{background:transparent}
       :skin .wrap{background:rgba(240,246,252,.72);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.7);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 12px 40px rgba(0,0,0,.4);margin:22px auto 40px;padding-top:44px;position:relative}
       :skin .wrap::before{content:'';position:absolute;inset:0 0 auto 0;height:30px;border-radius:8px 8px 0 0;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.15));pointer-events:none}
@@ -117,7 +120,8 @@
     font: 'ChiKareGo2, ChicagoFLF, Geneva, sans-serif',
     vars: { '--ambient': 'off', '--bg': '#fff', '--panel': '#fff', '--side': '#fff', '--text': '#000', '--muted': '#000', '--faint': '#555', '--line': '#000', '--hover': '#ddd', '--accent': '#000', '--accent-soft': '#ddd', '--danger': '#000', '--danger-soft': '#eee', '--ok': '#000', '--client': '#000', '--client-soft': '#eee', '--shadow': '2px 2px 0 #000' },
     preview: { bg: '#888', panel: '#fff', side: '#fff', text: '#000', accent: '#000', line: '#000', r: '0', extra: 'background-image:repeating-conic-gradient(#000 0 25%,#fff 0 50%);background-size:3px 3px' },
-    css: `:skin body{font-size:16px;-webkit-font-smoothing:none}
+    css: `:skin #pc-mini{border:2px solid var(--text);border-radius:0;box-shadow:3px 3px var(--text)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{font-size:16px;-webkit-font-smoothing:none}
       :skin .main{background:repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/2px 2px}
       :skin .wrap{background:#fff;border:1px solid #000;box-shadow:2px 2px 0 #000;margin:22px auto 40px;padding-top:44px;position:relative}
       :skin .wrap::before{content:'THING';position:absolute;left:0;right:0;top:0;height:20px;border-bottom:1px solid #000;font:16px ChicagoFLF;text-align:center;line-height:20px;background:linear-gradient(#fff,#fff) center/90px 100% no-repeat,repeating-linear-gradient(#fff 0 2px,#000 2px 3px) 0 3px/100% 14px no-repeat,#fff}
@@ -143,7 +147,8 @@
     font: '"Press Start 2P", monospace',
     vars: { '--ambient': 'off', '--bg': '#fff', '--panel': '#fff', '--side': '#fff', '--text': NESK, '--muted': '#5a6268', '--faint': '#adb5bd', '--line': NESK, '--hover': '#e7f4fd', '--accent': '#209cee', '--on-accent': '#fff', '--accent-soft': '#d6eefc', '--danger': '#e76e55', '--danger-soft': '#fbe2dc', '--ok': '#92cc41', '--client': '#f7d51d', '--client-soft': '#fff3c4', '--shadow': 'none' },
     preview: { bg: '#fff', panel: '#fff', side: '#fff', text: NESK, accent: '#209cee', line: NESK, r: '0' },
-    css: `:skin body{font-size:10px;line-height:1.8;cursor:${NES_CUR}} :skin *{border-radius:0!important} :skin a,:skin button,:skin .task,:skin [data-act]{cursor:${NES_CUR}}
+    css: `:skin #pc-mini{border:3px solid var(--text);border-radius:0;box-shadow:4px 4px var(--accent)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{font-size:10px;line-height:1.8;cursor:${NES_CUR}} :skin *{border-radius:0!important} :skin a,:skin button,:skin .task,:skin [data-act]{cursor:${NES_CUR}}
       :skin .head h1{font-size:18px;letter-spacing:0;color:${NESK};text-shadow:3px 3px 0 #d6eefc} :skin .t-title{font-size:11px} :skin .sub{font-size:9px}
       /* sidebar: white with a pixel edge, blinking cursor on the active item */
       :skin .side{border-right:4px solid ${NESK};background:#fff}
@@ -193,7 +198,8 @@
     fonts: [{ family: 'VT323', src: V + 'fonts/vt323-latin-400-normal.woff2' }],
     font: 'VT323, monospace',
     vars: { '--ambient': 'off', '--bg': '#050a05', '--panel': '#081008', '--side': '#040804', '--text': '#33ff66', '--muted': '#22b84a', '--faint': '#167a31', '--line': '#145a25', '--hover': 'rgba(51,255,102,.08)', '--accent': '#33ff66', '--accent-soft': '#0d2a14', '--danger': '#ff5c5c', '--danger-soft': '#2a0c0c', '--ok': '#33ff66', '--client': '#ffcc33', '--client-soft': '#2a2208', '--shadow': 'none', '--on-accent': '#041004', '--mono': 'VT323, monospace' },
-    css: `${flat} :skin body{font-size:19px;${GLOW('#33ff66')}} :skin *{border-radius:0!important}
+    css: `:skin #pc-mini{border:1px solid var(--accent);border-radius:0;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 25%,transparent)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${flat} :skin body{font-size:19px;${GLOW('#33ff66')}} :skin *{border-radius:0!important}
       :skin .head h1{font-size:34px;font-weight:400} :skin .head h1::before{content:'> ';opacity:.7}
       :skin .head h1::after{content:'█';animation:thblink 1s steps(1) infinite;font-size:.8em}
       @keyframes thblink{50%{opacity:0}}
@@ -207,7 +213,8 @@
   R({ id: 'vaporwave', name: 'Vaporwave', category: 'Fun', tagline: 'Ｐｉｎｋ ｓｕｎｓｅｔ， ｎｅｏｎ ｇｒｉｄ， ａｅｓｔｈｅｔｉｃ．',
     vars: { '--bg': '#1a0b33', '--panel': 'rgba(32,12,64,.82)', '--side': 'rgba(24,8,50,.78)', '--text': '#fdf0ff', '--muted': '#d4a8f0', '--faint': '#8d6bb5', '--line': 'rgba(255,113,206,.35)', '--hover': 'rgba(255,113,206,.12)', '--accent': '#ff71ce', '--accent-soft': 'rgba(255,113,206,.18)', '--danger': '#ff6b8b', '--ok': '#05ffa1', '--client': '#fffb96', '--client-soft': 'rgba(255,251,150,.12)', '--shadow': '0 0 24px rgba(255,113,206,.25)', '--on-accent': '#1a0b33' },
     preview: { bg: '#2b1055', panel: '#3a1670', side: '#200c46', text: '#fdf0ff', accent: '#ff71ce', line: '#ff71ce' },
-    css: `${flat} :skin body{background:linear-gradient(#1a0b33 0%,#3a1670 45%,#d53a9d 72%,#ff9e5e 100%) fixed}
+    css: `:skin #pc-mini{border:2px solid var(--accent);box-shadow:4px 4px var(--line)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${flat} :skin body{background:linear-gradient(#1a0b33 0%,#3a1670 45%,#d53a9d 72%,#ff9e5e 100%) fixed}
       :skin body::before{content:'';position:fixed;left:calc(276px + (100vw - 276px) / 2);bottom:14vh;width:30vh;height:30vh;margin-left:-15vh;border-radius:50%;background:linear-gradient(#fffb96,#ff71ce 70%);-webkit-mask:linear-gradient(#000 0 55%,transparent 55% 59%,#000 59% 67%,transparent 67% 72%,#000 72% 80%,transparent 80% 86%,#000 86% 91%,transparent 91%);mask:linear-gradient(#000 0 55%,transparent 55% 59%,#000 59% 67%,transparent 67% 72%,#000 72% 80%,transparent 80% 86%,#000 86% 91%,transparent 91%);opacity:.55;pointer-events:none}
       :skin body::after{content:'';position:fixed;left:-50%;right:-50%;bottom:-10vh;height:46vh;background:linear-gradient(transparent 0 94%,#ff71ce 94%) 0 0/100% 46px,linear-gradient(90deg,transparent 0 96%,#01cdfe 96%) 0 0/70px 100%;transform:perspective(320px) rotateX(62deg);transform-origin:bottom;opacity:.55;pointer-events:none;animation:thgrid 2.4s linear infinite}
       @keyframes thgrid{to{background-position:0 46px,0 0}}
@@ -224,7 +231,8 @@
     font: '"Comic Neue", "Comic Sans MS", cursive',
     vars: { '--bg': '#fdfcf7', '--panel': '#fff', '--side': '#f7f5ec', '--text': '#41403e', '--muted': '#77746c', '--faint': '#b4b0a5', '--line': '#41403e', '--hover': 'rgba(65,64,62,.06)', '--accent': '#0071de', '--accent-soft': '#e2efff', '--danger': '#a7342d', '--ok': '#86a361', '--client': '#c27b16', '--client-soft': '#fbefdc', '--shadow': '2px 8px 4px -6px rgba(0,0,0,.3)' },
     preview: { r: '18px 4px 16px 4px' },
-    css: `:skin body{font-size:16px} :skin .main{background:repeating-linear-gradient(transparent 0 27px,#d6e4f5 27px 28px),#fdfcf7}
+    css: `:skin #pc-mini{border:2px solid var(--text);border-radius:8px 14px 7px 12px} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{font-size:16px} :skin .main{background:repeating-linear-gradient(transparent 0 27px,#d6e4f5 27px 28px),#fdfcf7}
       :skin .head h1{font-weight:700;font-size:30px;text-decoration:underline wavy #0071de 2px;text-underline-offset:6px}
       :skin .c-hero .head h1{text-decoration:none} :skin .c-hero h1 .nm{text-decoration:underline wavy #0071de 2px;text-underline-offset:9px;text-decoration-skip-ink:none;padding-bottom:4px}
       :skin .c-hero .sub{margin-top:4px!important}
@@ -283,7 +291,8 @@
     fonts: [{ family: 'VT323', src: V + 'fonts/vt323-latin-400-normal.woff2' }],
     font: 'VT323, monospace',
     vars: { '--ambient': 'off', '--bg': '#0d0802', '--panel': '#140c03', '--side': '#0a0601', '--text': '#ffb000', '--muted': '#c98a00', '--faint': '#7a5400', '--line': '#4a3300', '--hover': 'rgba(255,176,0,.08)', '--accent': '#ffb000', '--accent-soft': '#2a1d00', '--danger': '#ff5a36', '--ok': '#ffd060', '--client': '#ffe08a', '--client-soft': '#2a2208', '--shadow': 'none', '--on-accent': '#140c03' },
-    css: `${flat} :skin body{font-size:19px;${GLOW('#ffb000')}} :skin *{border-radius:0!important}
+    css: `:skin #pc-mini{border:1px solid var(--accent);border-radius:3px;box-shadow:inset 0 0 12px #0008} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${flat} :skin body{font-size:19px;${GLOW('#ffb000')}} :skin *{border-radius:0!important}
       :skin .app{border-radius:28px;overflow:hidden;box-shadow:inset 0 0 120px rgba(0,0,0,.9)}
       :skin .gl,:skin .stat,:skin .qa,:skin .dw-qa,:skin .pl-card,:skin .db-item:not(.bare),:skin .modal{border:1px solid var(--line);box-shadow:none}
       :skin .nav a.on{background:#ffb000;color:#140c03;text-shadow:none} :skin .nav a.on .ic,:skin .nav a.on .n{color:#140c03}`,
@@ -301,7 +310,8 @@
   R({ id: 'matrix', name: 'Matrix', category: 'Crazy', tagline: 'Digital rain behind everything. Wake up.',
     vars: { '--ambient': 'off', '--bg': '#000', '--panel': 'rgba(0,12,4,.86)', '--side': 'rgba(0,8,2,.86)', '--text': '#c8ffd6', '--muted': '#4fd27a', '--faint': '#1f7a3c', '--line': 'rgba(0,255,90,.22)', '--hover': 'rgba(0,255,90,.08)', '--accent': '#00ff5a', '--accent-soft': 'rgba(0,255,90,.12)', '--danger': '#ff4d4d', '--ok': '#00ff5a', '--client': '#d6ff4d', '--client-soft': 'rgba(214,255,77,.1)', '--shadow': '0 0 20px rgba(0,255,90,.12)', '--on-accent': '#001a08', '--mono': '"JetBrains Mono", monospace' },
     font: '"JetBrains Mono", ui-monospace, monospace',
-    css: `${flat} :skin .app{position:relative;z-index:1} :skin .main{background:transparent}
+    css: `:skin #pc-mini{border:1px solid var(--accent);border-radius:0} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${flat} :skin .app{position:relative;z-index:1} :skin .main{background:transparent}
       :skin .wrap{background:rgba(0,10,3,.78);min-height:100%;box-shadow:0 0 0 1px rgba(0,255,90,.15)}
       :skin .head h1{color:#00ff5a;text-shadow:0 0 12px rgba(0,255,90,.7)}`,
     effects({ layer, level }) {
@@ -331,7 +341,8 @@
     font: '"Comic Neue", "Comic Sans MS", cursive',
     vars: { '--ambient': 'off', '--bg': '#000033', '--panel': '#ffffff', '--side': '#000080', '--text': '#000', '--muted': '#333', '--faint': '#777', '--line': '#ff00ff', '--hover': '#ffff9944', '--accent': '#0000ee', '--accent-soft': '#ccccff', '--danger': '#ff0000', '--ok': '#008000', '--client': '#ff6600', '--client-soft': '#ffe0cc', '--shadow': '4px 4px 0 #ff00ff' },
     preview: { bg: '#000033', panel: '#fff', side: '#000080', text: '#000', accent: '#ff00ff', line: '#ff00ff', r: '0' },
-    css: `:skin body{background:radial-gradient(1px 1px at 10px 20px,#fff,transparent),radial-gradient(1px 1px at 60px 70px,#fff,transparent),radial-gradient(2px 2px at 120px 30px,#ffff99,transparent),radial-gradient(1px 1px at 160px 120px,#fff,transparent),#000033;background-size:180px 160px;font-size:15px}
+    css: `:skin #pc-mini{border:3px ridge var(--accent);border-radius:0;box-shadow:none} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{background:radial-gradient(1px 1px at 10px 20px,#fff,transparent),radial-gradient(1px 1px at 60px 70px,#fff,transparent),radial-gradient(2px 2px at 120px 30px,#ffff99,transparent),radial-gradient(1px 1px at 160px 120px,#fff,transparent),#000033;background-size:180px 160px;font-size:15px}
       :skin .main{background:transparent} :skin *{border-radius:0!important}
       :skin .side{--text:#ffff00;--muted:#00ffff;--faint:#99ccff;--hover:#0000cc;border-right:4px ridge #c0c0c0}
       :skin .wrap{background:#fff;border:6px ridge #c0c0c0;margin:20px auto 40px;padding-top:70px;position:relative}
@@ -375,7 +386,8 @@
     vars: { '--ambient': 'off', '--bg': '#f9f002', '--panel': '#0a0a0a', '--side': '#000', '--text': '#f9f002', '--muted': '#d8d070', '--faint': '#8f8a3a', '--line': '#2a2a14', '--hover': 'rgba(249,240,2,.08)',
       '--accent': '#ff003c', '--on-accent': '#fff', '--accent-soft': 'rgba(255,0,60,.18)', '--client': '#00e5ff', '--client-soft': 'rgba(0,229,255,.14)', '--ok': '#8ae66e', '--danger': '#ff003c', '--danger-soft': 'rgba(255,0,60,.16)', '--r': '0px', '--shadow': 'none' },
     preview: { bg: '#f9f002', panel: '#0a0a0a', side: '#000', text: '#f9f002', accent: '#ff003c', line: '#000', r: '0' },
-    css: `${flat} :skin body{background:radial-gradient(rgba(0,0,0,.09) 1px,transparent 0) 0 0/5px 5px,#f9f002;font-size:17px;font-weight:500}
+    css: `:skin #pc-mini{border:2px solid var(--accent);border-radius:0} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${flat} :skin body{background:radial-gradient(rgba(0,0,0,.09) 1px,transparent 0) 0 0/5px 5px,#f9f002;font-size:17px;font-weight:500}
       :skin .app,:skin .main{background:transparent}
       :skin .side{background:#000;color:#f9f002;border-right:4px solid #000;box-shadow:4px 0 0 #8ae66e}
       :skin .side .nav a,:skin .side .ntile,:skin .side .sect,:skin #side-head .brand,:skin .side .muted{color:#f9f002;text-transform:uppercase;letter-spacing:.06em}
@@ -427,7 +439,8 @@
     vars: { '--ambient': 'off', '--bg': '#0d0e14', '--panel': '#12141d', '--side': '#07080c', '--text': '#f0f1f5', '--muted': '#b2b7c7', '--faint': '#747d99', '--line': '#2a2d3a', '--hover': 'rgba(0,240,255,.06)',
       '--accent': '#00f0ff', '--on-accent': '#010204', '--accent-soft': 'rgba(0,240,255,.12)', '--client': '#ff2a6d', '--client-soft': 'rgba(255,42,109,.14)', '--ok': '#05ffa1', '--danger': '#ff2a6d', '--danger-soft': 'rgba(255,42,109,.14)', '--r': '2px', '--shadow': '0 0 0 1px #2a2d3a' },
     preview: { bg: '#0d0e14', panel: '#12141d', side: '#07080c', text: '#f0f1f5', accent: '#00f0ff', line: '#2a2d3a', r: '2px' },
-    css: `${flat} :skin body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,42,109,.16),transparent 60%),radial-gradient(800px 500px at 0% 110%,rgba(0,240,255,.12),transparent 60%),linear-gradient(rgba(0,240,255,.035) 1px,transparent 1px) 0 0/100% 3px,#0d0e14;background-attachment:fixed}
+    css: `:skin #pc-mini{border:1px solid var(--accent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${flat} :skin body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,42,109,.16),transparent 60%),radial-gradient(800px 500px at 0% 110%,rgba(0,240,255,.12),transparent 60%),linear-gradient(rgba(0,240,255,.035) 1px,transparent 1px) 0 0/100% 3px,#0d0e14;background-attachment:fixed}
       :skin .app,:skin .main{background:transparent}
       :skin .side{background:rgba(7,8,12,.92);border-right:1px solid #2a2d3a;box-shadow:1px 0 0 rgba(0,240,255,.25)}
       :skin .side .ntile.on,:skin .side .nav a.on{background:rgba(0,240,255,.08);color:#00f0ff;box-shadow:inset 2px 0 0 #00f0ff;text-shadow:0 0 8px rgba(0,240,255,.7)}
@@ -469,7 +482,8 @@
     scripts: [V + 'css-doodle/css-doodle.min.js'],
     vars: { '--bg': '#fff8ef', '--panel': 'rgba(255,255,255,.9)', '--side': 'rgba(255,250,242,.88)', '--text': '#1f1a3a', '--muted': '#6b6290', '--faint': '#aaa3c8', '--line': '#ecdcff', '--hover': 'rgba(124,77,255,.07)', '--accent': '#7c4dff', '--accent-soft': '#efe7ff', '--danger': '#ff4f6d', '--ok': '#1ec28b', '--client': '#ff9f1c', '--client-soft': '#fff0db', '--shadow': '0 10px 30px rgba(124,77,255,.15)' },
     preview: { bg: '#ffe9f2', panel: '#fff', side: '#fff6e8', text: '#1f1a3a', accent: '#7c4dff', line: '#ecdcff', r: '14px' },
-    css: `:skin .app{position:relative;z-index:1} :skin .main{background:transparent} :skin body{background:#fff8ef}
+    css: `:skin #pc-mini{border:2px dashed var(--accent)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin .app{position:relative;z-index:1} :skin .main{background:transparent} :skin body{background:#fff8ef}
       :skin .wrap{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:24px;margin:24px auto 40px;box-shadow:var(--shadow)}
       :skin .side{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
       :skin .head h1{background:linear-gradient(90deg,#7c4dff,#ff4f6d,#ff9f1c);-webkit-background-clip:text;background-clip:text;color:transparent}`,
