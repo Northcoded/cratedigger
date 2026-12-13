@@ -87,6 +87,41 @@
       :skin .th-card:hover{border-color:var(--accent)}
       @media(min-width:901px){:skin .wrap{padding-top:42px}}
       
+
+      /* Editorial layout: scoped to Music, never imposed on novelty skins. */
+      :skin .nav a{position:relative}
+      :skin .td-day{font-size:14px;color:var(--muted);margin-bottom:28px}
+      :skin .td-c{border:0;background:none;padding:0;margin-bottom:24px}
+      :skin .td-c h3,:skin .rd-h{font-size:21px;font-weight:700;letter-spacing:-.035em;margin-bottom:18px}
+      :skin .td-shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+      :skin .td-big{border-radius:12px;box-shadow:0 8px 20px #0002;transition:transform .2s,box-shadow .2s}
+      :skin .td-card:hover .td-big{transform:translateY(-3px);box-shadow:0 12px 24px #0004}
+      :skin .td-card .td-t{gap:4px;padding-top:4px}
+      :skin .td-card .td-t b{font-size:16px;letter-spacing:-.02em}
+      :skin .td-card .td-t small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      :skin .td-rise{margin-top:22px}
+      :skin .td-pastc{border-top:1px solid var(--line);padding-top:28px}
+      :skin .td-y{background:var(--panel);border-radius:14px;padding:16px;min-width:0}
+      :skin .td-yh b{font-size:28px;letter-spacing:-.05em}
+      :skin .td-sl{width:48px;height:48px;border-radius:7px}
+      :skin .rd-tuner{border-radius:18px;padding:24px;background:linear-gradient(155deg,var(--panel),var(--bg));box-shadow:0 8px 24px #0002}
+      :skin .rd-scale{height:90px}
+      :skin .rd-dm span{visibility:hidden}
+      :skin .rd-dm:hover,:skin .rd-dm:focus-visible,:skin .rd-dm.on{z-index:2}
+      :skin .rd-dm:hover span,:skin .rd-dm:focus-visible span,:skin .rd-dm.on span{visibility:visible;background:var(--panel);border-radius:4px}
+      :skin .rd-dm{min-width:10px;min-height:34px}
+      :skin .rd-pre{border-radius:999px;font-family:inherit}
+      :skin .rd-list{gap:12px}
+      :skin .rd-st{padding:14px;border-radius:14px;background:var(--panel);transition:border-color .18s,background .18s}
+      :skin .rd-st:hover{border-color:var(--accent)}
+      :skin .rd-st .rd-lg{width:52px;height:52px}
+      :skin .rd-st .rd-t b{font-size:15px}
+      :skin .rd-now{padding:22px;border-radius:18px}
+      :skin #pc-mini:not(.pc-tuck):not(.pc-wa){border-radius:16px;box-shadow:0 12px 40px #0005;background:var(--panel);padding:12px;min-height:72px}
+      :skin #pc-mini:not(.pc-tuck):not(.pc-wa) img,:skin #pc-mini:not(.pc-tuck):not(.pc-wa) .pc-noart{width:52px;height:52px}
+      @media(min-width:901px){:skin .wrap:has(.rd-tuner),:skin .wrap:has(.td){max-width: min(1440px,100%);padding-inline:clamp(28px,4vw,64px);padding-bottom:150px}}
+      @media(max-width:700px){:skin .td-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}:skin .rd-tuner{padding:12px}:skin .rd-st{padding:10px}}
+      @media(prefers-reduced-motion:reduce){:skin .td-big,:skin .rd-st{transition:none}:skin .td-card:hover .td-big{transform:none}}
       :skin .btn{transition:background-color .16s,color .16s,border-color .16s}
       :skin :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
       @media(prefers-reduced-motion:reduce){:skin .btn,:skin .nav a{transition:none}}` });
