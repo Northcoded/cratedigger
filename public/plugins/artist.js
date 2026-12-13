@@ -739,10 +739,10 @@
         // without fanart keep the banner and photo as before.
         // no wide photo but their own portrait (2026-12-10, Cameron Winter): the same header, the portrait blurred in black
         // and white behind and shown sharp, framed, on the right
-        const thumbHero = !!(ad && !ad.fanart && ad.photo), hero = !!(ad && ad.fanart) || thumbHero;
-        const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(thumbHero ? ad.photo : ad.fanart))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i></div>
-            ${thumbHero ? `<img class="ap-tphoto" src="${E(kept(ad.photo))}" alt="" onerror="this.remove()">` : ad.cutout ? `<img class="ap-cut" src="${E(kept(ad.cutout))}" alt="" onerror="this.remove()" data-cut>` : ''}
-            <div class="ap-hero-txt">${ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2>${E(d.name)}</h2>
+        const thumbHero = !!(ad && !ad.fanart && ad.photo), hero = !!(ad && ad.fanart) || thumbHero || !!signature;
+        const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(ad && (thumbHero ? ad.photo : ad.fanart)))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i>${signatureArt}</div>
+            ${thumbHero ? `<img class="ap-tphoto" src="${E(kept(ad.photo))}" alt="" onerror="this.remove()">` : ad && ad.cutout ? `<img class="ap-cut" src="${E(kept(ad.cutout))}" alt="" onerror="this.remove()" data-cut>` : ''}
+            <div class="ap-hero-txt">${ad && ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2>${E(d.name)}</h2>
               ${mb && mb.disambiguation ? `<p class="ap-dis">${E(mb.disambiguation)}</p>` : ''}${facts.length ? `<p class="ap-facts">${facts.map(E).join(' · ')}</p>` : ''}
               ${tags.length ? `<div class="ap-tags">${tags.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}</div></section>` : '';
         // nobody by this name anywhere Stereo looks (an old link, a typo): the close spellings, at the top (2026-12-10)
@@ -753,7 +753,7 @@
         const meant = unknown && alts.length ? `<p class="ap-meant">Stereo doesn't know anyone called “${E(d.name)}”. Did you mean ${alts.map(a => `<a href="#view-artist" data-artist="${E(a.name)}">${E(a.name)}</a>`).join(', ')}?</p>` : '';
         el.innerHTML = `<div class="ap${hero ? ' ap-hashero' : ''}"${signature ? ` data-artist-signature="${signature}"` : ''}>${meant}
           ${!hero && ad && ad.banner ? `<img class="ap-banner" src="${E(kept(ad.banner))}" alt="" width="1000" height="185" onerror="this.remove()">` : ''}
-          <header class="ap-head">${heroHtml}${signatureArt}${hero ? '' : art ? `<img class="ap-img" src="${E(art)}" alt="" width="150" height="150" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ap-img ap-noimg'}))">` : !ad && d.adbPending ? '<i class="ap-img sk"></i>' : `<i class="ap-img ap-noimg">${api.ui.icon('user')}</i>`}
+          <header class="ap-head">${heroHtml}${hero ? '' : art ? `<img class="ap-img" src="${E(art)}" alt="" width="150" height="150" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ap-img ap-noimg'}))">` : !ad && d.adbPending ? '<i class="ap-img sk"></i>' : `<i class="ap-img ap-noimg">${api.ui.icon('user')}</i>`}
             <div class="ap-hd">${hero ? '' : `${ad && ad.logo && !ad.banner ? `<span class="ap-logo"><img src="${E(kept(ad.logo))}" alt="${E(d.name)} logo" onerror="this.parentNode.remove()"></span>` : ''}<h2>${E(d.name)}</h2>${mb && mb.disambiguation ? `<p class="muted ap-dis">${E(mb.disambiguation)}</p>` : ''}
               ${facts.length ? `<p class="ap-facts">${facts.map(E).join(' · ')}</p>` : ''}
               ${tags.length ? `<div class="ap-tags">${tags.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}`}
@@ -772,8 +772,8 @@
           <div class="ap-pane">${pane[T] || pane.overview}</div>
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
         el.querySelectorAll('[data-aptab]').forEach(b => b.onclick = () => { AP.tab = b.dataset.aptab; api.ui.refresh(); window.scrollTo({ top: Math.min(window.scrollY, (el.querySelector('.ap-tabs') || el).offsetTop - 60) }); });
-        if (hero) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(thumbHero ? ad.photo : ad.fanart); }
-        if (hero) tintFor(kept(ad.photo || ad.fanart), c => { const a = el.querySelector('.ap'); if (a && c) a.style.setProperty('--ap-tint', c); });
+        if (hero) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
+        if (hero && ad) tintFor(kept(ad.photo || ad.fanart), c => { const a = el.querySelector('.ap'); if (a && c) a.style.setProperty('--ap-tint', c); });
         // the cut-out only when it really is one (2026-12-10: Big Thief's "cut-out" is a whole photo, which looked pasted
         // on): its edges must be mostly see-through
         const lg = el.querySelector('.ap-hlogo'); if (lg) logoDark(lg, dark => { if (dark) lg.classList.add('dark'); });
@@ -882,7 +882,6 @@
         .ap-called{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);margin:2px 0 6px} .ap-called svg{width:14px;height:14px;flex:none}
         .ap-hashero .ap-head{flex-direction:column;align-items:stretch;gap:14px}
          .ap[data-artist-signature="dark-side"]{--accent:#ddd;--accent-soft:#252525;--on-accent:#101010}
-        .ap[data-artist-signature="dark-side"] .ap-signature-art{background:#080808;border-radius:var(--r-l);overflow:hidden;width:100%;margin:12px 0;grid-column:1/-1}
         .ap[data-artist-signature] .ap-head{flex-direction:column;align-items:stretch}
         .ap-signature-graphic{width:100%;background:#101216;border-radius:var(--r-l);overflow:hidden}
         .ap[data-artist-signature="kid-a"]{--accent:#b75c5c;--accent-soft:color-mix(in srgb,#b75c5c 18%,var(--panel))}
@@ -891,9 +890,19 @@
         .ap[data-artist-signature="starman"]{--accent:#e56c83;--accent-soft:color-mix(in srgb,#e56c83 18%,var(--panel))}
         .ap[data-artist-signature="pepper"]{--accent:#d28d47;--accent-soft:color-mix(in srgb,#d28d47 18%,var(--panel))}
         .ap[data-artist-signature="grunge"]{--accent:#b99a51;--accent-soft:color-mix(in srgb,#b99a51 18%,var(--panel))}
-        .ap-signature-art svg{display:block;width:100%;height:clamp(90px,13vw,160px)}
+        .ap[data-artist-signature] .ap-hero{min-height:clamp(270px,30vw,360px)}
+        .ap[data-artist-signature] .ap-hero-clip .ap-signature-art{position:absolute;inset:0 0 0 42%;width:auto;margin:0;background:transparent;border-radius:0;display:flex;align-items:center;opacity:.85}
+        .ap-signature-art svg{display:block;width:100%;height:auto}
+        .ap[data-artist-signature] .ap-hero-clip::after{background:linear-gradient(90deg,#080808 0%,rgba(8,8,8,.88) 30%,rgba(8,8,8,.1) 70%,transparent)}
+        .ap[data-artist-signature] .ap-hero-txt{max-width:65%}
+        .ap[data-artist-signature] .ap-hero h2{font-size:clamp(36px,5vw,64px)}
+        .ap[data-artist-signature] .ap-hero:has(.ap-hlogo) h2{font-size:clamp(20px,2.4vw,30px)}
+        .ap[data-artist-signature="dark-side"] .ap-hero-clip{background:#080808}
+        .ap[data-artist-signature="dark-side"] .ap-hero-bg{opacity:.35}
+        .ap[data-artist-signature="dark-side"] .ap-hero-tint{display:none}
+        @media(max-width:700px){.ap[data-artist-signature] .ap-hero-clip .ap-signature-art{inset:0 0 30% 20%;opacity:.45}.ap[data-artist-signature] .ap-hero-txt{max-width:100%}}
         .ap[data-artist-signature="dark-side"] .ap-hero-clip{box-shadow:inset 0 0 40px #000}
-        .ap[data-artist-signature="dark-side"] .ap-signature-art::after{content:'';display:block;height:3px;background:linear-gradient(90deg,#ef4444,#f59e0b,#facc15,#22c55e,#3b82f6,#a855f7)}
+        .ap[data-artist-signature="dark-side"] .ap-hero::after{position:absolute;bottom:0;left:0;right:0;content:'';display:block;height:3px;background:linear-gradient(90deg,#ef4444,#f59e0b,#facc15,#22c55e,#3b82f6,#a855f7)}
         .ap-hero:has(.ap-hlogo) h2{font-size:clamp(16px,2vw,23px);letter-spacing:0;font-weight:600}
         .ap-hero{position:relative;isolation:isolate;min-height:clamp(260px,32vw,380px);display:flex;align-items:flex-end;margin:0 0 2px}
         .ap-hero-clip{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-l);z-index:-1;background:#0c0c0f}
