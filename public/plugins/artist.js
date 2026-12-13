@@ -611,8 +611,9 @@
         const mb = d.mb, k = d.kexp, ad = d.adb;
         // Artist signatures are page-local; never change the global skin.
         const signatures = {"83d91898-7763-47d7-b03b-b92132375c47":"dark-side","a74b1b7f-71a5-4011-9441-d0b5e4122711":"kid-a","056e4f3e-d505-4dad-8ec1-d04f521cbb56":"discovery","9c9f1380-2516-4fc9-a3e6-f9f61941d090":"unknown-pleasures","5441c29d-3602-4898-b1a1-b77fa23b8e50":"starman","b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d":"pepper","5b11f4ce-a62d-471e-81fc-a69a8278c7da":"grunge"};
-        const signature = signatures[mb && (mb.id || mb.mbid)] || '';
-        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L250 77" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M335 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : signature ? `<div class="ap-signature-art ap-signature-graphic" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">${({
+        const namedSignatures = {'queens of the stone age':'desert-radio','the tragically hip':'canadiana','tragically hip':'canadiana','pup':'punk-zine','led zeppelin':'physical-graffiti','geese':'getting-killed','david bowie':'starman'};
+        const signature = signatures[mb && (mb.id || mb.mbid)] || (mb && namedSignatures[String(d.name || '').trim().toLowerCase()]) || '';
+        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L250 77" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M335 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : signature && !['desert-radio','canadiana','punk-zine','physical-graffiti','getting-killed'].includes(signature) ? `<div class="ap-signature-art ap-signature-graphic" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">${({
           'kid-a': '<path d="M0 160 L90 45 150 110 260 12 350 100 430 35 600 160Z" fill="#d7dce1"/><path d="M0 160 L180 90 260 12 310 120 430 35 490 140 600 160Z" fill="#71818e"/><path d="M0 130 L600 130" stroke="#c94343" stroke-width="3"/>',
           'discovery': '<g fill="none" stroke-width="5"><ellipse cx="300" cy="80" rx="180" ry="54" stroke="#a6b8ca"/><ellipse cx="300" cy="80" rx="145" ry="40" stroke="#e8c879"/><ellipse cx="300" cy="80" rx="110" ry="26" stroke="#e68bc9"/></g>',
           'unknown-pleasures': Array.from({length:18},(_,i)=>'<path fill="none" stroke="#eee" stroke-width="1" d="M90 '+(25+i*6)+' '+Array.from({length:41},(_,j)=>'L'+(90+j*10)+' '+(25+i*6-Math.abs(Math.sin(j*2.7+i*.8))*Math.max(0,22-Math.abs(j-20)*2))).join(' ')+'"/>').join(''),
@@ -996,6 +997,22 @@
         .ap[data-artist-signature] .ap-rel{gap:18px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
         .ap[data-artist-signature] .ap-acts .btn{border-radius:999px;padding:9px 15px}
         @media(max-width:700px){.ap[data-artist-signature] .ap-pane section{padding:13px}.ap[data-artist-signature] .ap-tabs button{padding:9px 8px}.ap[data-artist-signature] .ap-rel{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
+
+        .main:has(.ap[data-artist-signature="desert-radio"]){--bg:#160909;--panel:#240e0e;--line:#512323;--artist-glow:#641919;--accent:#ff7770;--accent-soft:#482020}
+        .main:has(.ap[data-artist-signature="canadiana"]){--bg:#201b15;--panel:#2b241b;--line:#514334;--artist-glow:#59452c;--accent:#e5c391;--accent-soft:#493927}
+        .main:has(.ap[data-artist-signature="punk-zine"]){--bg:#19121b;--panel:#261b29;--line:#63405e;--artist-glow:#652d59;--accent:#ff9edb;--accent-soft:#502b49}
+        .main:has(.ap[data-artist-signature="physical-graffiti"]){--bg:#201a14;--panel:#2e261d;--line:#584733;--artist-glow:#665039;--accent:#e4bb83;--accent-soft:#483725}
+        .main:has(.ap[data-artist-signature="getting-killed"]){--bg:#171918;--panel:#222624;--line:#414a43;--artist-glow:#414b38;--accent:#d5df9b;--accent-soft:#39432d}
+        .ap[data-artist-signature="desert-radio"] .ap-hero h2,.ap[data-artist-signature="punk-zine"] .ap-hero h2{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.035em}
+        .ap[data-artist-signature="canadiana"] .ap-hero h2,.ap[data-artist-signature="physical-graffiti"] .ap-hero h2,.ap[data-artist-signature="getting-killed"] .ap-hero h2{font-family:Georgia,serif;letter-spacing:-.04em}
+        .ap[data-artist-signature="punk-zine"] .ap-tile,.ap[data-artist-signature="punk-zine"] .ap-pane section{border-radius:2px;border-width:2px}
+        .ap[data-artist-signature="desert-radio"] .ap-hero-clip{background:#3c0c0c}
+        .ap[data-artist-signature="canadiana"] .ap-hero-clip,.ap[data-artist-signature="physical-graffiti"] .ap-hero-clip{background:#493725}
+        .ap[data-artist-signature="punk-zine"] .ap-hero-clip{background:#552449}
+        .ap[data-artist-signature="getting-killed"] .ap-hero-clip{background:#35402c}
+        .main:has(.ap[data-artist-signature="starman"]){--artist-glow:#42234a;--accent:#ff9bac;--accent-soft:#4b2948}
+        .ap[data-artist-signature="starman"] .ap-hero h2{font-family:Georgia,serif;font-style:italic;letter-spacing:-.04em}
+        .ap[data-artist-signature="starman"] .ap-tabs button.on{border-image:linear-gradient(90deg,#f45c78,#72cde8) 1}
 `;
       document.head.appendChild(css);
       return () => { window.removeEventListener('cadence-artist', onOpen); window.removeEventListener('cadence-want', onWant); window.removeEventListener('cadence-follow', onWant); clearTimeout(fwT1); clearInterval(fwT2); clearTimeout(msT1); clearInterval(msT2); css.remove(); };
