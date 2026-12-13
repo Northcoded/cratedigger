@@ -197,7 +197,7 @@
     if (!apiRef) return;
     const E = apiRef.ui.esc, cur = T.get(current), adaptive = !cur.vars || cur.id === 'cadence' || (cur.light && cur.dark);
     const recent = (apiRef.storage.get('recent') || []).filter(id => T.has(id) && id !== current).slice(0, 5);
-    const picks = ['cadence', 'dracula', 'catppuccin-mocha', 'neobrutalism', 'ninety-five', 'calm', 'tokyo-night', 'paper'].filter(id => T.has(id) && id !== current && !recent.includes(id)).slice(0, 6 - Math.min(recent.length, 3));
+    const picks = ['music-signature', 'cadence', 'dracula', 'catppuccin-mocha', 'neobrutalism', 'ninety-five', 'calm', 'tokyo-night', 'paper'].filter(id => T.has(id) && id !== current && !recent.includes(id)).slice(0, 6 - Math.min(recent.length, 3));
     const sw = id => { const t = T.get(id), v = Object.assign({}, t.light || {}, t.vars || {}), p = t.preview || {};
       return `<button class="thq-t ${id === current ? 'on' : ''}" data-q="${E(id)}"><span class="thq-sw" style="background:${E(p.bg || v['--bg'] || '#f7f6f3')};border-color:${E(p.line || v['--line'] || '#ddd')}"><i style="background:${E(p.accent || v['--accent'] || '#5b5bd6')}"></i><i style="background:${E(p.text || v['--text'] || '#222')}"></i></span>${E(t.name)}</button>`; };
     const box = document.createElement('div'); box.className = 'thq';
@@ -238,7 +238,7 @@
   };
 
   // the built-in default: Cadence as it was designed (light/dark follow the moon toggle)
-  window.CadenceThemes.register({ id: 'cadence', name: 'THING', category: 'Useful', tagline: 'The original. Follows light and dark.',
+  window.CadenceThemes.register({ id: 'cadence', name: 'Classic', category: 'Useful', tagline: 'The original. Follows light and dark.',
     preview: { bg: '#f7f6f3', panel: '#fff', side: '#f0eee9', text: '#1d1c1a', accent: '#5b5bd6', line: '#e7e4dd' } });
   /* Theme packs left on the server (2026-11-18, lighter app download): only the pack with each space's current theme
      loads with the app. The rest show in the gallery from a small list the server sends (name, category, colours), and
@@ -342,7 +342,7 @@
         `;
         document.head.appendChild(s);
       }
-      api.views.add({ id: 'themes', title: 'Themes', icon: '◐', subtitle: 'One look for the whole app, on every device', wide: true, render: el => gallery(el) });
+      api.views.add({ id: 'themes', title: 'Themes', icon: '◐', subtitle: 'Make Music yours — from a quiet listening room to glorious chaos', wide: true, render: el => gallery(el) });
       api.commands.add({ title: 'Theme gallery', hint: 'Look & feel', run: () => api.ui.navigate('view-themes') });
       api.commands.add({ title: 'Next theme', run: () => { const l = [...T.keys()]; const id = l[(l.indexOf(current) + 1) % l.length]; window.CadenceThemes.apply(id); api.island.show({ icon: '◐', title: T.get(id).name, sub: T.get(id).tagline || '', ms: 2200 }); } });
       for (const t of T.values()) api.commands.add({ title: `Theme: ${t.name}`, run: () => window.CadenceThemes.apply(t.id) });
