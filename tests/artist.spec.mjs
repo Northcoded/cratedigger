@@ -165,21 +165,22 @@ test('an artist nobody knows still gets a calm page', async ({ page }) => {
   await expect(page.locator('#view')).toContainText('KEXP hasn\'t played them');
 });
 
-test('CRATE DIGGER opens on Today; the sidebar lists the music pages in five rooms; Artists remembers who you looked up', async ({ page }) => {
+test('Music opens on Today; the sidebar lists the music pages in six rooms; Artists remembers who you looked up', async ({ page }) => {
   await page.goto(B + '/');
   await expect(page.locator('#view h1')).toHaveText('Today');   // the front door (2026-12-10)
-  await expect(page.locator('#side-head .brand')).toContainText('Stereo');
+  await expect(page.locator('#side-head .brand')).toContainText('Music');
   await expect(page.locator('#side-head .space-sw')).toHaveCount(0);                    // no Work / Life here
-  // five rooms (2026-12-10): Listen, Discover, Lists and charts, Your music, and Behind the scenes folded away
-  await expect(page.locator('#side-main .sect')).toHaveText(['Listen', 'Discover', 'Lists and charts', 'Your music', 'Behind the scenes']);
+  // Appearance has its own room; Behind the scenes remains folded away
+  await expect(page.locator('#side-main .sect')).toHaveText(['Listen', 'Discover', 'Lists and charts', 'Your music', 'Appearance', 'Behind the scenes']);
   const nav = i => page.locator('#side-main nav').nth(i).locator('a');
   await expect(nav(0)).toHaveText(['Today', 'Crate mode', 'Radio', 'Friday mix', 'Podcasts']);
   await expect(nav(1)).toHaveText(['Music Radar', 'Artists', 'KEXP history', 'Time machine', 'Station histories', 'Writers', 'Said the Gramophone', 'Shows', 'The long way round']);
   await expect(nav(2)).toHaveText(['Charts', 'Year-end lists', 'Trends', 'KEXP through the years']);
   await expect(nav(3)).toHaveText(['Want to hear', 'Downloads', 'Beets', 'Your records', 'Your year']);
-  await expect(page.locator('#side-main nav').nth(4)).toBeHidden();                     // Behind the scenes starts folded
+  await expect(nav(4)).toHaveCount(1);
+  await expect(page.locator('#side-main nav').nth(5)).toBeHidden();                     // Behind the scenes starts folded
   await page.locator('#side-main .sect', { hasText: 'Behind the scenes' }).click();
-  await expect(nav(4).first()).toBeVisible();
+  await expect(nav(5).first()).toBeVisible();
   await expect(page.locator('#side-main nav a .ic svg')).toHaveCount(await page.locator('#side-main nav a').count());   // every entry has an icon
   const side = page.locator('#side-main nav a');
   await expect(page.locator('.mus-tabs')).toHaveCount(0);                                // the sidebar is the menu, no second row of tabs
@@ -310,8 +311,9 @@ test('with fanart: the hero, with the logo over the photo, the cut-out, and a ti
   const hero = page.locator('.ap-hero');
   await expect(hero).toHaveAttribute('style', /fanart%2Fgl\.jpg/);
   await expect(hero.locator('.ap-hlogo')).toHaveAttribute('src', /logo%2Fgl\.png/);
-  await expect(page.locator('.ap-head h2')).toHaveText('Glass Lantern');            // still there, for screen readers
-  await expect(page.locator('.ap-head h2')).toHaveClass(/ap-vh/);
+  await expect(page.locator('.ap-head h2')).toHaveText('Glass Lantern');            // visible name complements the original logo
+  await expect(page.locator('.ap-head h2')).toBeVisible();
+  await expect(page.locator('.ap-head h2')).not.toHaveClass(/ap-vh/);
   await expect(hero.locator('.ap-cut.ok')).toHaveAttribute('src', /^data:image\/png/);   // cleaned of its faint haze   // a real cut-out (see-through edges) shows
   await expect(hero).toHaveClass(/has-cut/);                                         // and the photo behind turns to a soft backdrop
   await expect(hero.locator('.ap-facts')).toContainText('4 members');
