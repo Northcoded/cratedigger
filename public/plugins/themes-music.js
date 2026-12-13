@@ -12,6 +12,25 @@
   const darkSide = (bg, panel, text, muted, faint, line) => `:skin .side{--bg:${bg};--panel:${panel};--side:${bg};--text:${text};--muted:${muted};--faint:${faint};--line:${line};--hover:rgba(255,255,255,.07);--accent-soft:rgba(255,255,255,.1);background:${bg};color:${text}}`;
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
 
+
+  /* Music signature: opt-in, adaptive, no effects or global overrides. */
+  R({ id: 'music-signature', name: 'Music', category: 'Useful', tagline: 'Artwork first. A quiet, modern listening room. Follows light and dark.',
+    vars: { '--ambient': 'off', '--r': '12px' },
+    dark: { '--bg':'#101113','--panel':'#191b1f','--side':'#131417','--text':'#f1f0ed','--muted':'#a5a6ad','--faint':'#92949d','--line':'#303238','--hover':'#24272c','--accent':'#d6b68b','--on-accent':'#17130e','--accent-soft':'#332b21','--shadow':'0 8px 28px #0005' },
+    light: { '--bg':'#f5f2eb','--panel':'#fffdf9','--side':'#ede9e1','--text':'#302d27','--muted':'#6e675d','--faint':'#756e63','--line':'#dcd6ca','--hover':'#e8e3da','--accent':'#795638','--on-accent':'#ffffff','--accent-soft':'#e9dccb','--shadow':'0 8px 28px #302d2710' },
+    preview: { bg:'#101113',panel:'#191b1f',side:'#131417',text:'#f1f0ed',accent:'#d6b68b',line:'#303238' },
+    css: `:skin .brand{font-size:21px;font-weight:750;letter-spacing:-.06em}
+      :skin .brand .logo{background:var(--accent);box-shadow:none}
+      :skin .brand .logo:before{background:var(--accent)}
+      :skin .brand .logo:after{background:var(--side)}
+      :skin .nav a{min-height:35px;border-radius:var(--r-m)}
+      :skin .nav a.on{color:var(--text);background:var(--accent-soft)}
+      :skin .sect{font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+      :skin .head h1{letter-spacing:-.045em;font-weight:750}
+      :skin .btn{transition:background-color .16s,color .16s,border-color .16s}
+      :skin :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+      @media(prefers-reduced-motion:reduce){:skin .btn,:skin .nav a{transition:none}}` });
+
   /* ---------------- Now Playing: the theme takes its colours from the cover of what's playing ---------------- */
   // A 24×24 copy of the cover, its pixels grouped into rough colours; the most common becomes the background (darkened),
   // the most colourful readable one the accent. Covers from servers that don't allow it (no CORS) keep the last colours.
