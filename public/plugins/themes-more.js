@@ -11,7 +11,8 @@
       '--ok': '#23a55a', '--client': '#f0b232', '--client-soft': 'rgba(240,178,50,.15)', '--shadow': '0 8px 16px rgba(0,0,0,.24)' },
     preview: { bg: '#313338', panel: '#2b2d31', side: '#1e1f22', text: '#dbdee1', accent: '#5865f2', line: '#3f4147', r: '8px' },
     enhance: (ctx) => discordEnhance(ctx),
-    css: `:skin body{font-size:14.5px}
+    css: `:skin #pc-mini{border:1px solid var(--line);box-shadow:none} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{font-size:14.5px}
       /* the server rail (built by enhance) + channel list */
       :skin .app{grid-template-columns:314px 1fr} @media (max-width:1180px){:skin .app{grid-template-columns:290px 1fr}}
       :skin .side{position:relative;background:#2b2d31;border-right:0;padding-left:84px}
@@ -95,7 +96,8 @@
       '--hover': 'rgba(255,255,255,.08)', '--accent': '#0a84ff', '--on-accent': '#fff', '--accent-soft': 'rgba(10,132,255,.22)', '--danger': '#ff453a', '--danger-soft': 'rgba(255,69,58,.18)', '--ok': '#32d74b', '--client': '#ffb340', '--client-soft': 'rgba(255,179,64,.16)',
       '--shadow': '0 12px 48px rgba(0,0,0,.45)', '--lg-edge': 'rgba(255,255,255,.16)', '--lg-hi': 'rgba(255,255,255,.28)', '--lg-lo': 'rgba(255,255,255,.04)', '--lg-m1': '#1f4bb8', '--lg-m2': '#7a1f5c', '--lg-m3': '#0f6b52', '--lg-m4': '#6b4a12' },
     preview: { bg: 'linear-gradient(135deg,#9ec5ff,#ffc2e0 50%,#b8f0d8)', panel: 'rgba(255,255,255,.6)', side: 'rgba(255,255,255,.45)', text: '#111318', accent: '#0a84ff', line: 'rgba(255,255,255,.8)', r: '18px' },
-    css: `
+    css: `:skin #pc-mini{border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #0002} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      
       /* soft colour under the glass, slowly drifting */
       :skin body{background:radial-gradient(60vmax 50vmax at 8% 10%,var(--lg-m1),transparent 60%),radial-gradient(55vmax 45vmax at 92% 18%,var(--lg-m2),transparent 60%),
         radial-gradient(60vmax 50vmax at 80% 95%,var(--lg-m3),transparent 60%),radial-gradient(50vmax 40vmax at 15% 90%,var(--lg-m4),transparent 60%),var(--bg) fixed;background-attachment:fixed}
@@ -231,7 +233,8 @@
       '--accent': '#2f62b8', '--on-accent': '#fff', '--accent-soft': '#d7e5f7', '--danger': '#d32f2f', '--danger-soft': '#fbe1e1', '--ok': '#3aa63a', '--client': '#e08a00', '--client-soft': '#fff1d6', '--shadow': '0 2px 6px rgba(47,98,184,.18)' },
     preview: { bg: 'linear-gradient(180deg,#d8e6f8,#fff 40%)', panel: '#fff', side: '#eef4fc', text: '#000', accent: MSN_BLUE, line: '#a5bcd9', r: '6px' },
     enhance: msnEnhance,
-    css: `:skin body{font-size:12.5px;background:
+    css: `:skin #pc-mini{border:1px solid var(--accent);box-shadow:inset 0 2px 0 #ffffff66} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{font-size:12.5px;background:
           radial-gradient(60% 18% at 22% 16%,rgba(255,255,255,.85),transparent 70%),radial-gradient(40% 12% at 70% 10%,rgba(255,255,255,.7),transparent 70%),radial-gradient(30% 10% at 88% 26%,rgba(255,255,255,.55),transparent 70%),
           radial-gradient(130% 60% at 30% 108%,#69b33d 0 48%,#4a9a2b 62%,transparent 63%),radial-gradient(120% 55% at 85% 112%,#5aa833 0 46%,transparent 47%),
           linear-gradient(180deg,#2f6fd0 0%,#4c8fe0 30%,#86bcf0 62%,#bfdcf6 78%) fixed}
@@ -318,7 +321,8 @@
       '--accent': LIME, '--on-accent': '#fff', '--accent-soft': '#dff2cc', '--danger': '#c62f1c', '--danger-soft': '#f8dcd6', '--ok': '#3d8f0e', '--client': '#c27a00', '--client-soft': '#fbecc9', '--shadow': 'none' },
     preview: { bg: '#eef0ea', panel: '#fff', side: 'linear-gradient(180deg,#f2f3ef,#d3d7cc)', text: '#1d1f1a', accent: LIME, line: '#a8ad9f', r: '3px' },
     enhance: lwEnhance,
-    css: `:skin body{font-size:12.5px}
+    css: `:skin #pc-mini{border:1px solid var(--line);border-radius:4px;box-shadow:inset 0 2px 0 #ffffff55} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin body{font-size:12.5px}
       :skin .side{background:linear-gradient(180deg,#f5f6f2,#dfe2d8);border-right:1px solid #9aa08f}
       :skin #side-head .brand{color:#2f6b0b;font-weight:700} :skin #side-head .brand .logo{background:radial-gradient(circle at 35% 30%,#c8f07a,#5aa516 55%,#2f6b0b)!important;border-radius:50%}
       :skin .main{display:flex;flex-direction:column} :skin #view{flex:1;overflow:auto;width:100%;box-sizing:border-box}
