@@ -731,7 +731,7 @@
         const thumbHero = !!(ad && !ad.fanart && ad.photo), hero = !!(ad && ad.fanart) || thumbHero;
         const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(thumbHero ? ad.photo : ad.fanart))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i></div>
             ${thumbHero ? `<img class="ap-tphoto" src="${E(kept(ad.photo))}" alt="" onerror="this.remove()">` : ad.cutout ? `<img class="ap-cut" src="${E(kept(ad.cutout))}" alt="" onerror="this.remove()" data-cut>` : ''}
-            <div class="ap-hero-txt">${ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2${ad.logo ? ' class="ap-vh"' : ''}>${E(d.name)}</h2>
+            <div class="ap-hero-txt">${ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2>${E(d.name)}</h2>
               ${mb && mb.disambiguation ? `<p class="ap-dis">${E(mb.disambiguation)}</p>` : ''}${facts.length ? `<p class="ap-facts">${facts.map(E).join(' · ')}</p>` : ''}
               ${tags.length ? `<div class="ap-tags">${tags.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}</div></section>` : '';
         // nobody by this name anywhere Stereo looks (an old link, a typo): the close spellings, at the top (2026-12-10)
@@ -761,6 +761,7 @@
           <div class="ap-pane">${pane[T] || pane.overview}</div>
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
         el.querySelectorAll('[data-aptab]').forEach(b => b.onclick = () => { AP.tab = b.dataset.aptab; api.ui.refresh(); window.scrollTo({ top: Math.min(window.scrollY, (el.querySelector('.ap-tabs') || el).offsetTop - 60) }); });
+        if (hero) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(thumbHero ? ad.photo : ad.fanart); }
         if (hero) tintFor(kept(ad.photo || ad.fanart), c => { const a = el.querySelector('.ap'); if (a && c) a.style.setProperty('--ap-tint', c); });
         // the cut-out only when it really is one (2026-12-10: Big Thief's "cut-out" is a whole photo, which looked pasted
         // on): its edges must be mostly see-through
@@ -885,13 +886,15 @@
         .ap-hero.has-cut .ap-hero-bg{inset:-16px;filter:blur(5px) grayscale(1) brightness(.5) contrast(1.05)} .ap-hero.has-cut .ap-hero-tint{opacity:.3}
         /* no cut-out: the logo moves up into the top-left corner, smaller, off the faces (2026-12-10, Big Thief's logo sat
            across a face); hidden while the cut-out check runs so it doesn't jump */
-        .ap-hero.no-cut .ap-hero-txt{position:static} .ap-hero.no-cut .ap-hlogo{position:absolute;z-index:1;top:24px;left:30px;max-height:72px;max-width:min(300px,38%);object-position:left top;margin:0}
+        .ap-hero.no-cut .ap-hero-txt{position:static}.ap-hero.no-cut .ap-hero-txt:has(.ap-hlogo){padding-top:110px} .ap-hero.no-cut .ap-hlogo{position:absolute;z-index:1;top:24px;left:30px;max-height:72px;max-width:min(300px,38%);object-position:left top;margin:0}
         .ap-hero:has(.ap-cut:not(.ok)) .ap-hlogo{opacity:0} .ap-hlogo{transition:opacity .3s ease}
         .ap-tphoto{position:absolute;right:5%;top:50%;transform:translateY(-50%);height:78%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-l);z-index:0;box-shadow:0 10px 40px rgba(0,0,0,.45)}
         .ap-thumbhero .ap-hero-bg{background-position:center}
         .ap-cut.ok{opacity:1} .ap-hlogo.dark{filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 0 10px rgba(255,255,255,.45)) drop-shadow(0 0 26px rgba(255,255,255,.2))} @media (prefers-reduced-motion:reduce){.ap-cut{transition:none}}
         .ap-hero-txt{position:relative;z-index:1;padding:26px 30px 28px;max-width:min(620px,62%);color:#fff}
         .ap-hlogo{display:block;max-height:104px;max-width:min(420px,100%);object-fit:contain;object-position:left bottom;margin:0 0 14px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(0,0,0,.6))}
+        .ap-hero.ap-art-missing:not(:has(.ap-cut.ok,.ap-tphoto)){min-height:190px}.ap-hero.ap-art-missing .ap-hero-clip{background:linear-gradient(135deg,var(--accent-soft),var(--panel),#101014)}
+        .ap-hero.ap-art-missing .ap-hero-bg{display:none}
         .ap-hero h2{font-size:clamp(32px,5.2vw,56px);line-height:.98;letter-spacing:-.01em;margin:0 0 10px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.5)}
         .ap-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
         .ap-hero .ap-dis{margin:0 0 4px;font-size:15px;color:rgba(255,255,255,.92)} .ap-hero .ap-facts{color:rgba(255,255,255,.72);margin:0 0 12px}
