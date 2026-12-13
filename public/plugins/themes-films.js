@@ -153,20 +153,23 @@
     fonts: [F('VT323', 'vt323-latin-400-normal.woff2')],
     vars: pal('#23232e', '#2e2e3c', '#191921', '#e8e8f0', '#a9a9bd', '#5bd85b', '#041204', '#4a4a5c', '2px', { '--client': '#e0c050' }),
     preview: { bg: '#23232e', panel: '#2e2e3c', side: '#191921', text: '#e8e8f0', accent: '#5bd85b', line: '#4a4a5c', r: '2px' },
-    css: `:skin .head h1{font-family:VT323,monospace;font-size:40px;color:#5bd85b;background:#000;display:inline-block;padding:0 10px;border:2px inset #4a4a5c;text-shadow:0 0 6px rgba(91,216,91,.6)}
+    css: `:skin #pc-mini{border:2px ridge var(--line);border-radius:0;box-shadow:inset 0 0 0 2px #0005} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin .head h1{font-family:VT323,monospace;font-size:40px;color:#5bd85b;background:#000;display:inline-block;padding:0 10px;border:2px inset #4a4a5c;text-shadow:0 0 6px rgba(91,216,91,.6)}
       :skin .task,:skin .card,:skin .btn{border:2px outset #4a4a5c;border-radius:0}:skin .btn:active{border-style:inset}` });
   R({ id: 'wii', name: 'Wii Menu', category: 'Brands', site: 'nintendo.com',
     tagline: 'Soft white and light grey, rounded channel tiles, a calm blue glow. Add the menu music yourself if you like.',
     fonts: [F('Nunito', 'nunito-latin-700-normal.woff2', 700)], font: 'Nunito,system-ui,sans-serif',
     vars: pal('#f3f4f6', '#ffffff', '#e7e9ed', '#3d434c', '#6b727d', '#29a8e0', '#fff', 'rgba(61,67,76,.12)', '18px'),
     preview: { bg: 'repeating-linear-gradient(0deg,#f3f4f6 0 4px,#ebedf0 4px 6px)', panel: '#ffffff', side: '#e7e9ed', text: '#3d434c', accent: '#29a8e0', line: '#d6dae0', r: '18px' },
-    css: `${glass}:skin body{background:repeating-linear-gradient(0deg,#f3f4f6 0 4px,#eef0f3 4px 6px)}
+    css: `:skin #pc-mini{border:2px solid var(--line);border-radius:18px} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${glass}:skin body{background:repeating-linear-gradient(0deg,#f3f4f6 0 4px,#eef0f3 4px 6px)}
       :skin .task,:skin .card{border-radius:18px;border:2px solid #d6dae0;box-shadow:0 2px 0 #d6dae0}:skin .task:hover{border-color:#29a8e0;box-shadow:0 0 0 3px rgba(41,168,224,.2)}` });
   R({ id: 'ps2', name: 'PS2', category: 'Brands', site: 'playstation.com',
     tagline: 'The boot screen: deep blue-black fog, slow glowing towers of light.',
     vars: pal('#05070f', 'rgba(12,16,30,.86)', 'rgba(5,7,15,.92)', '#e6ecff', '#9ba6c8', '#5c8dff', '#020615', 'rgba(230,236,255,.12)', '6px'),
     preview: { bg: 'radial-gradient(circle at 50% 70%,#1b2a66,#05070f 70%)', panel: '#0c101e', side: '#05070f', text: '#e6ecff', accent: '#5c8dff', line: '#1f2847', r: '6px' },
-    css: `${glass}:skin body{background:radial-gradient(900px 400px at 50% 100%,rgba(40,70,180,.45),transparent 70%),#05070f;background-attachment:fixed}
+    css: `:skin #pc-mini{border:1px solid var(--accent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${glass}:skin body{background:radial-gradient(900px 400px at 50% 100%,rgba(40,70,180,.45),transparent 70%),#05070f;background-attachment:fixed}
       :skin body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
         background:linear-gradient(transparent 30%,rgba(120,160,255,.22)) 12% 100%/26px 46% no-repeat,linear-gradient(transparent 20%,rgba(120,160,255,.18)) 28% 100%/22px 62% no-repeat,linear-gradient(transparent 40%,rgba(120,160,255,.2)) 71% 100%/30px 38% no-repeat,linear-gradient(transparent 25%,rgba(120,160,255,.16)) 86% 100%/20px 55% no-repeat;filter:blur(2px)}` });
   R({ id: 'system7', name: 'System 7', category: 'Brands', site: 'apple.com',
@@ -174,12 +177,14 @@
     fonts: [F('Sometype Mono', 'sometype-mono-latin-400-normal.woff2'), F('Sometype Mono', 'sometype-mono-latin-700-normal.woff2', 700)],
     vars: pal('#a8a8a8', '#ffffff', '#dddddd', '#000000', '#3a3a3a', '#3a3aa8', '#fff', '#000000', '0px', { '--faint': '#555', '--hover': '#e8e8e8' }),
     preview: { bg: 'repeating-conic-gradient(#a8a8a8 0 25%,#b8b8b8 0 50%) 0 0/4px 4px', panel: '#ffffff', side: '#dddddd', text: '#000000', accent: '#3a3aa8', line: '#000000', r: '0px' },
-    css: `${glass}:skin body{background:repeating-conic-gradient(#a8a8a8 0 25%,#b4b4b4 0 50%) 0 0/4px 4px}
+    css: `:skin #pc-mini{border:2px solid var(--text);border-radius:0;box-shadow:3px 3px var(--text)} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      ${glass}:skin body{background:repeating-conic-gradient(#a8a8a8 0 25%,#b4b4b4 0 50%) 0 0/4px 4px}
       :skin .head h1{font-family:"Sometype Mono",monospace;font-size:24px;font-weight:700;display:block;padding:2px 10px;background:repeating-linear-gradient(0deg,#fff 0 1px,#000 1px 2px);border:1px solid #000}
       :skin .task,:skin .card,:skin #qa{border:1px solid #000;border-radius:0;box-shadow:2px 2px 0 #000}` });
   R({ id: 'bandcamp', name: 'Bandcamp', category: 'Brands', site: 'bandcamp.com',
     tagline: 'Bandcamp’s clean white pages and that teal-blue, like browsing a label’s shop.',
     vars: pal('#ffffff', '#ffffff', '#f3f3f3', '#262626', '#5e5e5e', '#1da0c3', '#fff', '#e3e3e3', '4px'),
     preview: { bg: '#ffffff', panel: '#ffffff', side: '#f3f3f3', text: '#262626', accent: '#1da0c3', line: '#e3e3e3', r: '4px' },
-    css: `:skin .head h1{font-weight:700;letter-spacing:-.01em}:skin a{color:#1da0c3}` });
+    css: `:skin #pc-mini{border:1px solid var(--line);border-radius:3px;box-shadow:none} :skin .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+      :skin .head h1{font-weight:700;letter-spacing:-.01em}:skin a{color:#1da0c3}` });
 })();
