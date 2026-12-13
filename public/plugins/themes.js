@@ -369,16 +369,20 @@
         // a theme family (all 30 daisyUI palettes) is one card; its palettes are chosen inside it, under Current theme.
         // The card shows the palette you're on, or the last one you picked from it.
         const famPick = api.storage.get('famPick') || {};
+        const favourites = new Set(api.storage.get('favourites') || []);
+        const personality = t => ({Useful:'Quiet & beautiful',Crazy:'Absolutely unhinged',Fun:'Playful',Live:'Living theme',Seasonal:'Seasonal'})[t.category] || 'Immersive';
         const membersOf = f => all.filter(x => x.family === f);
         const repOf = f => { const m = membersOf(f); return m.find(x => x.id === current) || m.find(x => x.id === famPick[f]) || m[0]; };
         const shown = list => { const out = [], seen = new Set(); for (const t of list) { if (!t.family) { out.push(t); continue; } if (seen.has(t.family)) continue; seen.add(t.family); out.push(repOf(t.family)); } return out; };
         const inCat = k => shown(all.filter(t => (t.category || 'Fun') === k));
         const card = t => { const f = t.family, m = f ? membersOf(f) : null;
           const q = (f ? f + ' ' + m.map(x => x.name).join(' ') + ' palettes' : t.name + ' ' + (t.tagline || '')) + ' ' + (t.category || '');
-          return `<button class="th-card ${t.id === current ? 'on' : ''}" data-th="${E(t.id)}" ${f ? `data-fam="${E(f)}"` : ''} data-tone="${f ? 'both' : toneOf(t)}" data-q="${E(q.toLowerCase())}">${preview(t)}<div class="th-meta"><b>${E(f || t.name)}</b><span>${E(f ? `${m.length} palettes · now ${t.name}` : t.tagline || '')}</span></div></button>`; };
+          return `<button class="th-card ${t.id === current ? 'on' : ''}" data-th="${E(t.id)}" ${f ? `data-fam="${E(f)}"` : ''} data-tone="${f ? 'both' : toneOf(t)}" data-q="${E((q + ' ' + personality(t)).toLowerCase())}">${preview(t)}<div class="th-meta"><b>${favourites.has(t.id) ? '★ ' : ''}${E(f || t.name)}</b><span>${E(f ? `${m.length} palettes · now ${t.name}` : t.tagline || '')}</span></div></button>`; };
         if (G.dense == null) { const sv = api.storage.get('gallery') || {}; G.dense = !!sv.dense; G.hover = sv.hover !== false; }
         el.innerHTML = `<div class="thg${G.dense ? ' thg-dense' : ''}">
           <aside class="thg-nav">
+            <h2 style="margin:0 0 12px">Theme Lab</h2>
+            <label class="thg-opt"><input type="checkbox" id="thg-favourites" ${G.favourites ? 'checked' : ''}> Favourites only</label>
             <input class="inp thg-q" id="thg-q" type="search" placeholder="Search ${shown(all).length} themes" value="${E(G.q)}" aria-label="Search themes" data-no-grammar>
             <div class="seg thg-tone">${[['all', 'Any'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${G.tone === k ? 'on' : ''}" data-tht="${k}">${l}</button>`).join('')}</div>
             <nav class="thg-idx" aria-label="Theme categories">
@@ -401,10 +405,10 @@
         function now() {
           const t = T.get(current) || cur, box = el.querySelector('#thg-now'), cc = api.storage.get('custom') || {};
           box.innerHTML = `<div class="thg-big">${preview(t)}</div>
-            <div class="thg-info"><div class="thg-k">Current theme · ${E(t.family || t.category || 'Fun')}</div><h2>${E(t.name)}</h2><p>${E(t.tagline || '')}</p>
+            <div class="thg-info"><div class="thg-k">Current theme · ${E(personality(t))}</div><h2>${E(t.name)}</h2><p>${E(t.tagline || '')}</p>
               ${t.family ? `<div class="thg-fam" role="listbox" aria-label="${E(t.family)} palettes">${membersOf(t.family).map(m => { const v = m.vars || {}; return `<button role="option" aria-selected="${m.id === current}" class="${m.id === current ? 'on' : ''}" data-fpick="${E(m.id)}" title="${E(m.name)}"><i style="background:${E(v['--bg'] || '#fff')}"><b style="background:${E(v['--accent'] || '#888')}"></b><s style="background:${E(v['--panel'] || v['--bg'] || '#fff')}"></s></i><span>${E(m.name)}</span></button>`; }).join('')}</div>` : ''}
               <div class="thg-row"><div class="seg">${[['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${(api.ui.colorMode() === k) ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
-                <button class="btn" id="thg-tw" aria-expanded="${G.open}">${api.ui.icon('sliders-horizontal')}Adjust</button></div></div>
+                <button class="btn" id="thg-fav" aria-pressed="${favourites.has(t.id)}">${favourites.has(t.id) ? '★ Saved' : '☆ Favourite'}</button><button class="btn" id="thg-tw" aria-expanded="${G.open}">${api.ui.icon('sliders-horizontal')}Adjust</button></div></div>
             <div class="th-cust" ${G.open ? '' : 'hidden'}>
               <div><label>Accent colour</label><input type="color" id="th-accent" value="${E(cc.accent || (token('--accent').match(/^#[0-9a-f]{6}$/i) ? token('--accent') : '#5b5bd6'))}"></div>
               <div><label>Font</label><select class="inp" id="th-font"><option value="">Theme's own</option>${[['sans', 'Inter'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']].map(([k, n]) => `<option value="${k}" ${cc.font === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -422,6 +426,7 @@
             </div>`;
           const save = patch => { api.storage.set('custom', Object.assign({}, api.storage.get('custom') || {}, patch)); custom(); };
           box.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { keepPlace(b, () => api.ui.setColorMode(b.dataset.mode)); });
+          box.querySelector('#thg-fav').onclick = () => { if (favourites.has(t.id)) favourites.delete(t.id); else favourites.add(t.id); api.storage.set('favourites', [...favourites]); const b = box.querySelector('#thg-fav'); b.setAttribute('aria-pressed', String(favourites.has(t.id))); b.textContent = favourites.has(t.id) ? '★ Saved' : '☆ Favourite'; el.querySelectorAll('.th-card').forEach(card => { const label = card.querySelector('.th-meta b'); if (label) label.textContent = (favourites.has(card.dataset.th) ? '★ ' : '') + label.textContent.replace(/^★ /, ''); }); filter(); };
           box.querySelector('#thg-tw').onclick = () => { G.open = !G.open; now(); };
           box.querySelectorAll('[data-fpick]').forEach(b => b.onclick = () => pick(b.dataset.fpick, b));
           box.querySelector('#th-accent').oninput = e => save({ accent: e.target.value });
@@ -517,11 +522,12 @@
         // ---- search and light/dark filter: hide, don't rebuild ----
         function filter() {
           const q = G.q.trim().toLowerCase();
-          el.querySelectorAll('.th-card').forEach(b => { b.hidden = !((!q || b.dataset.q.includes(q)) && (G.tone === 'all' || b.dataset.tone === G.tone || b.dataset.tone === 'both')); });
+          el.querySelectorAll('.th-card').forEach(b => { b.hidden = !((!G.favourites || favourites.has(b.dataset.th)) && (!q || b.dataset.q.includes(q)) && (G.tone === 'all' || b.dataset.tone === G.tone || b.dataset.tone === 'both')); });
           let any = false;
           el.querySelectorAll('.thg-sec').forEach(sec => { const n = sec.querySelectorAll('.th-card:not([hidden])').length; sec.hidden = !n; any = any || !!n; const sp = sec.querySelector('.th-cat span'); if (sp) sp.textContent = n; const nb = el.querySelector(`[data-go="${sec.querySelector('.th-cat').id}"]`); if (nb) { nb.hidden = !n; nb.querySelector('span').textContent = n; } });
           el.querySelector('.thg-none').hidden = any;
         }
+        el.querySelector('#thg-favourites').onchange = e => { G.favourites = e.target.checked; tryOn.stop(); filter(); };
         const qi = el.querySelector('#thg-q'); qi.oninput = () => { G.q = qi.value; filter(); };
         el.querySelectorAll('[data-tht]').forEach(b => b.onclick = () => { G.tone = b.dataset.tht; el.querySelectorAll('[data-tht]').forEach(x => x.classList.toggle('on', x === b)); filter(); });
         filter();
