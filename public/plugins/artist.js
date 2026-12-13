@@ -610,9 +610,16 @@
         if (d.error) { el.innerHTML = `<div class="ap"><h2>${E(current)}</h2><p class="muted">Couldn't load this artist right now.</p></div>`; return; }
         const mb = d.mb, k = d.kexp, ad = d.adb;
         // Artist signatures are page-local; never change the global skin.
-        const signatures = {'83d91898-7763-47d7-b03b-b92132375c47':'dark-side'};
+        const signatures = {"83d91898-7763-47d7-b03b-b92132375c47":"dark-side","a74b1b7f-71a5-4011-9441-d0b5e4122711":"kid-a","056e4f3e-d505-4dad-8ec1-d04f521cbb56":"discovery","9c9f1380-2516-4fc9-a3e6-f9f61941d090":"unknown-pleasures","5441c29d-3602-4898-b1a1-b77fa23b8e50":"starman","b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d":"pepper","5b11f4ce-a62d-471e-81fc-a69a8278c7da":"grunge"};
         const signature = signatures[mb && (mb.id || mb.mbid)] || '';
-        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L250 77" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M335 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : '';
+        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L250 77" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M335 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : signature ? `<div class="ap-signature-art ap-signature-graphic" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">${({
+          'kid-a': '<path d="M0 160 L90 45 150 110 260 12 350 100 430 35 600 160Z" fill="#d7dce1"/><path d="M0 160 L180 90 260 12 310 120 430 35 490 140 600 160Z" fill="#71818e"/><path d="M0 130 L600 130" stroke="#c94343" stroke-width="3"/>',
+          'discovery': '<g fill="none" stroke-width="5"><ellipse cx="300" cy="80" rx="180" ry="54" stroke="#a6b8ca"/><ellipse cx="300" cy="80" rx="145" ry="40" stroke="#e8c879"/><ellipse cx="300" cy="80" rx="110" ry="26" stroke="#e68bc9"/></g>',
+          'unknown-pleasures': Array.from({length:18},(_,i)=>'<path fill="none" stroke="#eee" stroke-width="1" d="M90 '+(25+i*6)+' '+Array.from({length:41},(_,j)=>'L'+(90+j*10)+' '+(25+i*6-Math.abs(Math.sin(j*2.7+i*.8))*Math.max(0,22-Math.abs(j-20)*2)).join(' ')+'"/>').join(''),
+          'starman': '<path d="M330 0 L210 90 285 90 245 160 390 55 310 55Z" fill="#ef5465"/><path d="M340 0 L220 90 295 90 255 160" fill="none" stroke="#5ccbdc" stroke-width="8"/>',
+          'pepper': Array.from({length:12},(_,i)=>'<circle cx="'+(25+i*50)+'" cy="80" r="44" fill="'+['#e65b54','#edbf58','#66a68b','#9d72c7'][i%4]+'" opacity=".85"/>').join(''),
+          'grunge': '<g fill="none" stroke="#d4b45e" stroke-width="3"><circle cx="300" cy="80" r="57"/><path d="M260 55l15 15m0-15-15 15m65-15 15 15m0-15-15 15M270 100q30 30 60 0"/></g>'
+        })[signature] || ''}</svg></div>` : '';
         // images from TheAudioDB go through the NAS (kept there), like every other logo
         const kept = u => (u ? 'api/logo?u=' + encodeURIComponent(u) : '');
         const formed = (mb && mb.since && year(mb.since)) || (ad && (ad.formed || ad.born)) || null;
@@ -876,6 +883,14 @@
         .ap-hashero .ap-head{flex-direction:column;align-items:stretch;gap:14px}
          .ap[data-artist-signature="dark-side"]{--accent:#ddd;--accent-soft:#252525;--on-accent:#101010}
         .ap[data-artist-signature="dark-side"] .ap-signature-art{background:#080808;border-radius:var(--r-l);overflow:hidden;width:100%;margin:12px 0;grid-column:1/-1}
+        .ap[data-artist-signature] .ap-head{flex-direction:column;align-items:stretch}
+        .ap-signature-graphic{width:100%;background:#101216;border-radius:var(--r-l);overflow:hidden}
+        .ap[data-artist-signature="kid-a"]{--accent:#b75c5c;--accent-soft:color-mix(in srgb,#b75c5c 18%,var(--panel))}
+        .ap[data-artist-signature="discovery"]{--accent:#a5a9e5;--accent-soft:color-mix(in srgb,#a5a9e5 18%,var(--panel))}
+        .ap[data-artist-signature="unknown-pleasures"] .ap-signature-graphic{background:#080808}
+        .ap[data-artist-signature="starman"]{--accent:#e56c83;--accent-soft:color-mix(in srgb,#e56c83 18%,var(--panel))}
+        .ap[data-artist-signature="pepper"]{--accent:#d28d47;--accent-soft:color-mix(in srgb,#d28d47 18%,var(--panel))}
+        .ap[data-artist-signature="grunge"]{--accent:#b99a51;--accent-soft:color-mix(in srgb,#b99a51 18%,var(--panel))}
         .ap-signature-art svg{display:block;width:100%;height:clamp(90px,13vw,160px)}
         .ap[data-artist-signature="dark-side"] .ap-hero-clip{box-shadow:inset 0 0 40px #000}
         .ap[data-artist-signature="dark-side"] .ap-signature-art::after{content:'';display:block;height:3px;background:linear-gradient(90deg,#ef4444,#f59e0b,#facc15,#22c55e,#3b82f6,#a855f7)}
