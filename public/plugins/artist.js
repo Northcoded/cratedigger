@@ -609,6 +609,10 @@
           <div class="ap-grid">${[0, 1, 2].map(() => `<section><i class="sk sk-l" style="width:40%;height:16px"></i>${[80, 64, 72, 58].map(w => `<i class="sk sk-l" style="width:${w}%"></i>`).join('')}</section>`).join('')}</div></div>`; return; }
         if (d.error) { el.innerHTML = `<div class="ap"><h2>${E(current)}</h2><p class="muted">Couldn't load this artist right now.</p></div>`; return; }
         const mb = d.mb, k = d.kexp, ad = d.adb;
+        // Artist signatures are page-local; never change the global skin.
+        const signatures = {'83d91898-7763-47d7-b03b-b92132375c47':'dark-side'};
+        const signature = signatures[mb && (mb.id || mb.mbid)] || '';
+        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L250 77" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M335 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : '';
         // images from TheAudioDB go through the NAS (kept there), like every other logo
         const kept = u => (u ? 'api/logo?u=' + encodeURIComponent(u) : '');
         const formed = (mb && mb.since && year(mb.since)) || (ad && (ad.formed || ad.born)) || null;
@@ -740,9 +744,9 @@
         const nk = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '');
         const alts = Array.isArray(near) ? near.filter(a => nk(a.name) !== nk(d.name)).slice(0, 5) : [];
         const meant = unknown && alts.length ? `<p class="ap-meant">Stereo doesn't know anyone called “${E(d.name)}”. Did you mean ${alts.map(a => `<a href="#view-artist" data-artist="${E(a.name)}">${E(a.name)}</a>`).join(', ')}?</p>` : '';
-        el.innerHTML = `<div class="ap${hero ? ' ap-hashero' : ''}">${meant}
+        el.innerHTML = `<div class="ap${hero ? ' ap-hashero' : ''}"${signature ? ` data-artist-signature="${signature}"` : ''}>${meant}
           ${!hero && ad && ad.banner ? `<img class="ap-banner" src="${E(kept(ad.banner))}" alt="" width="1000" height="185" onerror="this.remove()">` : ''}
-          <header class="ap-head">${heroHtml}${hero ? '' : art ? `<img class="ap-img" src="${E(art)}" alt="" width="150" height="150" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ap-img ap-noimg'}))">` : !ad && d.adbPending ? '<i class="ap-img sk"></i>' : `<i class="ap-img ap-noimg">${api.ui.icon('user')}</i>`}
+          <header class="ap-head">${heroHtml}${signatureArt}${hero ? '' : art ? `<img class="ap-img" src="${E(art)}" alt="" width="150" height="150" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ap-img ap-noimg'}))">` : !ad && d.adbPending ? '<i class="ap-img sk"></i>' : `<i class="ap-img ap-noimg">${api.ui.icon('user')}</i>`}
             <div class="ap-hd">${hero ? '' : `${ad && ad.logo && !ad.banner ? `<span class="ap-logo"><img src="${E(kept(ad.logo))}" alt="${E(d.name)} logo" onerror="this.parentNode.remove()"></span>` : ''}<h2>${E(d.name)}</h2>${mb && mb.disambiguation ? `<p class="muted ap-dis">${E(mb.disambiguation)}</p>` : ''}
               ${facts.length ? `<p class="ap-facts">${facts.map(E).join(' · ')}</p>` : ''}
               ${tags.length ? `<div class="ap-tags">${tags.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}`}
@@ -870,6 +874,12 @@
         .ap-sim{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 16px} .ap-sim li{display:flex;align-items:center;gap:8px;min-width:0} .ap-sim li>div{display:flex;flex-direction:column;min-width:0} .ap-sim .muted{font-size:12px} .ap-wide h3 svg{width:16px;height:16px;vertical-align:-2px;margin-right:6px;color:var(--muted)}
         .ap-called{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);margin:2px 0 6px} .ap-called svg{width:14px;height:14px;flex:none}
         .ap-hashero .ap-head{flex-direction:column;align-items:stretch;gap:14px}
+         .ap[data-artist-signature="dark-side"]{--accent:#ddd;--accent-soft:#252525;--on-accent:#101010}
+        .ap[data-artist-signature="dark-side"] .ap-signature-art{background:#080808;border-radius:var(--r-l);overflow:hidden;width:100%;margin:12px 0;grid-column:1/-1}
+        .ap-signature-art svg{display:block;width:100%;height:clamp(90px,13vw,160px)}
+        .ap[data-artist-signature="dark-side"] .ap-hero-clip{box-shadow:inset 0 0 40px #000}
+        .ap[data-artist-signature="dark-side"] .ap-signature-art::after{content:'';display:block;height:3px;background:linear-gradient(90deg,#ef4444,#f59e0b,#facc15,#22c55e,#3b82f6,#a855f7)}
+        .ap-hero:has(.ap-hlogo) h2{font-size:clamp(16px,2vw,23px);letter-spacing:0;font-weight:600}
         .ap-hero{position:relative;isolation:isolate;min-height:clamp(260px,32vw,380px);display:flex;align-items:flex-end;margin:0 0 2px}
         .ap-hero-clip{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-l);z-index:-1;background:#0c0c0f}
         /* the photo as a backdrop (2026-12-10: "looks thrown together", then The Shins in full colour looked right): the photo
