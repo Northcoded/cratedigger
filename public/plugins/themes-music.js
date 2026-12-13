@@ -20,13 +20,22 @@
     light: { '--bg':'#f5f2eb','--panel':'#fffdf9','--side':'#ede9e1','--text':'#302d27','--muted':'#6e675d','--faint':'#756e63','--line':'#dcd6ca','--hover':'#e8e3da','--accent':'#795638','--on-accent':'#ffffff','--accent-soft':'#e9dccb','--shadow':'0 8px 28px #302d2710' },
     preview: { bg:'#101113',panel:'#191b1f',side:'#131417',text:'#f1f0ed',accent:'#d6b68b',line:'#303238' },
     css: `:skin .brand{font-size:21px;font-weight:750;letter-spacing:-.06em}
-      :skin .brand .logo{background:var(--accent);box-shadow:none}
-      :skin .brand .logo:before{background:var(--accent)}
-      :skin .brand .logo:after{background:var(--side)}
+      :skin .brand .logo{width:30px;height:30px;background:var(--accent);box-shadow:none;border-radius:9px}
+      :skin .brand .logo:before{inset:0;width:auto;height:auto;margin:0;border-radius:0;background:var(--side);clip-path:polygon(18% 40%,25% 40%,25% 60%,18% 60%,18% 40%,32% 40%,32% 29%,39% 29%,39% 71%,32% 71%,32% 40%,46% 40%,46% 18%,53% 18%,53% 82%,46% 82%,46% 40%,60% 40%,60% 29%,67% 29%,67% 71%,60% 71%,60% 40%,74% 40%,81% 40%,81% 60%,74% 60%,74% 40%)}
+      :skin .brand .logo:after{display:none}
       :skin .nav a{min-height:35px;border-radius:var(--r-m)}
       :skin .nav a.on{color:var(--text);background:var(--accent-soft)}
       :skin .sect{font-size:11px;letter-spacing:.07em;text-transform:uppercase}
-      :skin .head h1{letter-spacing:-.045em;font-weight:750}
+      :skin .head h1{letter-spacing:-.045em;font-weight:750;font-size:clamp(26px,3vw,36px)}
+      :skin .side{padding-top:20px}
+      :skin .brand{padding-bottom:22px}
+      :skin .nav a{transition:background-color .16s,color .16s}
+      :skin .nav a.on:before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--accent)}
+      :skin .main{background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--accent) 5%,transparent),transparent 45%),var(--bg)}
+      :skin .th-card{border-radius:var(--r);transition:border-color .16s,box-shadow .16s}
+      :skin .th-card:hover{border-color:var(--accent)}
+      @media(min-width:901px){:skin .wrap{padding-top:42px}}
+      
       :skin .btn{transition:background-color .16s,color .16s,border-color .16s}
       :skin :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
       @media(prefers-reduced-motion:reduce){:skin .btn,:skin .nav a{transition:none}}` });
