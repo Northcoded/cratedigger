@@ -772,7 +772,7 @@
           <div class="ap-pane">${pane[T] || pane.overview}</div>
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
         el.querySelectorAll('[data-aptab]').forEach(b => b.onclick = () => { AP.tab = b.dataset.aptab; api.ui.refresh(); window.scrollTo({ top: Math.min(window.scrollY, (el.querySelector('.ap-tabs') || el).offsetTop - 60) }); });
-        if (hero) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
+        if (hero && ad && (ad.photo || ad.fanart)) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
         if (hero && ad) tintFor(kept(ad.photo || ad.fanart), c => { const a = el.querySelector('.ap'); if (a && c) a.style.setProperty('--ap-tint', c); });
         // the cut-out only when it really is one (2026-12-10: Big Thief's "cut-out" is a whole photo, which looked pasted
         // on): its edges must be mostly see-through
@@ -969,7 +969,34 @@
         .wh{max-width:760px} .wh-l{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px} .wh-l li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
         .wh-l li>div{display:flex;flex-direction:column} .wh-l .muted{font-size:12px} .wh .btn.primary{display:inline-flex;gap:6px;align-items:center} .ap-src-note{font-size:12px;margin-top:20px} .ap a{color:inherit}
         [data-artist]{cursor:pointer} .ar-link{color:inherit;text-decoration:none;font:inherit;background:none;border:0;padding:0} .ar-link:hover{text-decoration:underline}
-        @media (max-width:640px){.ap-head{flex-direction:column} .ap-list li{grid-template-columns:80px 1fr}}`;
+        @media (max-width:640px){.ap-head{flex-direction:column} .ap-list li{grid-template-columns:80px 1fr}}
+        /* Temporary artist environment, derived from the mounted profile. No saved skin changes. */
+        .main:has(.ap[data-artist-signature]){--bg:#101114;--panel:#191b20;--side:#111216;--text:#f4f3f1;--muted:#b0b1b8;--faint:#a0a2aa;--line:#34363e;--hover:#252831;--accent:#e4c68d;--accent-soft:#33303a;--on-accent:#111114;color:var(--text);background:radial-gradient(ellipse at 80% 0%,var(--artist-glow,#24252d),transparent 55%),var(--bg)}
+        .main:has(.ap[data-artist-signature="dark-side"]){--bg:#080809;--panel:#111113;--line:#303034;--hover:#202023;--artist-glow:#17171a;--accent:#eee;--accent-soft:#29292d}
+        .main:has(.ap[data-artist-signature="kid-a"]){--artist-glow:#344651;--accent:#f0a3a3}
+        .main:has(.ap[data-artist-signature="discovery"]){--artist-glow:#29294e;--accent:#c4c5ff}
+        .main:has(.ap[data-artist-signature="unknown-pleasures"]){--bg:#080808;--panel:#141414;--artist-glow:#242424;--accent:#eee}
+        .main:has(.ap[data-artist-signature="starman"]){--artist-glow:#492637;--accent:#ff9bac}
+        .main:has(.ap[data-artist-signature="pepper"]){--artist-glow:#49332b;--accent:#ffce83}
+        .main:has(.ap[data-artist-signature="grunge"]){--artist-glow:#393224;--accent:#e6c66e}
+        .main:has(.ap[data-artist-signature]) .wrap{max-width:1280px}
+        .ap[data-artist-signature]{max-width:none;--ap-tint:var(--accent);color:var(--text)}
+        .ap[data-artist-signature] .ap-tile{background:var(--panel);border-color:var(--line);padding:18px 16px;border-radius:12px}
+        .ap[data-artist-signature] .ap-tile b{font-size:clamp(22px,3vw,32px)}
+        .ap[data-artist-signature] .ap-tabs{gap:8px;padding:6px 0;background:var(--bg)}
+        .ap[data-artist-signature] .ap-tabs button{border-radius:8px 8px 0 0;padding:12px 14px}
+        .ap[data-artist-signature] .ap-tabs button.on{background:var(--panel);border-color:var(--accent)}
+        .ap[data-artist-signature] .ap-pane section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+        .ap[data-artist-signature] .ap-pane section section{background:none;border:0;padding:0}
+        .ap[data-artist-signature] .ap-pane h3{font-size:19px;letter-spacing:-.02em}
+        .ap[data-artist-signature] .ap-about p{font-size:15px;line-height:1.75}
+        .ap[data-artist-signature] .ap-jr li{padding-block:9px}
+        .ap[data-artist-signature] .ap-jr-i{background:var(--accent-soft);color:var(--accent)}
+        .ap[data-artist-signature] .ap-cover{border-radius:8px}
+        .ap[data-artist-signature] .ap-rel{gap:18px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+        .ap[data-artist-signature] .ap-acts .btn{border-radius:999px;padding:9px 15px}
+        @media(max-width:700px){.ap[data-artist-signature] .ap-pane section{padding:13px}.ap[data-artist-signature] .ap-tabs button{padding:9px 8px}.ap[data-artist-signature] .ap-rel{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
+`;
       document.head.appendChild(css);
       return () => { window.removeEventListener('cadence-artist', onOpen); window.removeEventListener('cadence-want', onWant); window.removeEventListener('cadence-follow', onWant); clearTimeout(fwT1); clearInterval(fwT2); clearTimeout(msT1); clearInterval(msT2); css.remove(); };
     },
