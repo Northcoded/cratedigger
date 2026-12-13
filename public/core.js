@@ -101,7 +101,7 @@
    The space you're in is per device; both sync through the same per-record sync. ---------- */
   /* which app this is: index.html sets window.CADENCE_APP = { name, home, tabs, groups }. Always the Life space (the data
      and sync still keep Work and Life apart, as THING did, so nothing already saved moves). */
-  const APP = Object.assign({ name: 'Stereo', home: 'view-radar', tabs: null }, window.CADENCE_APP || {});
+  const APP = Object.assign({ name: 'Music', home: 'view-radar', tabs: null }, window.CADENCE_APP || {});
   window.CadenceAppName = APP.name;   // for plugins' plain words ("Open CRATE DIGGER from the NAS")
   const SPACE = 'life';
   const LS_KEYS = { work: LS_KEY, life: 'cadence.life.v1' };
@@ -1973,7 +1973,7 @@
   }
   function renderSide() {
     const r = route();
-    const nav = (id, ic, label) => `<a class="${r === id ? 'on' : ''}" href="#${id}"><span class="ic">${ic}</span><span class="t">${label}</span></a>`;
+    const nav = (id, ic, label) => `<a class="${r === id ? 'on' : ''}" ${r === id ? 'aria-current="page"' : ''} href="#${id}"><span class="ic">${ic}</span><span class="t">${label}</span></a>`;
     if (!$('#side-head').firstChild) $('#side-head').innerHTML = `<div class="brand"><span class="logo"></span>${esc(APP.name)}<kbd title="Command palette">⌘K</kbd></div>`;
     $('#side-main').innerHTML = sideViews(r, nav);
     $('#side-foot').innerHTML = `<div class="foot-row"><span class="sync ${Store.status === 'synced' ? 'ok' : ''}" id="sync"><i></i><span>${Store.status === 'synced' ? (Store.server ? 'Synced to NAS' : 'Synced') : 'This browser'}</span></span></div>
