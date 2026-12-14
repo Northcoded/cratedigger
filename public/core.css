@@ -732,7 +732,7 @@ html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px
 @media(max-width:600px){.ap-disc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
 
 /* Desert Radio poster edition */
-.ap[data-artist-signature="desert-radio"] .qotsa-print{background:#15100e url("qotsa-desert.png") center/cover no-repeat,url("qotsa-desert.svg") center/cover no-repeat}
+.ap[data-artist-signature="desert-radio"] .qotsa-print{background:url("qotsa-desert.png") center/cover no-repeat,#15100e url("qotsa-desert.svg") center/cover no-repeat}
 .ap[data-artist-signature="desert-radio"] .qotsa-print svg{display:none}
 .ap[data-artist-signature="desert-radio"] .ap-hero-txt:has(.ap-hlogo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ap[data-artist-signature="desert-radio"] .ap-hero .ap-hlogo{width:min(510px,100%);max-height:210px;margin-bottom:28px}
