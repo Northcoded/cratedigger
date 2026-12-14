@@ -13,7 +13,18 @@
   };
   const button=(label,action)=>'<button type="button" data-mp-action="'+action+'">'+E(label)+'</button>';
   const image=url=>url && /^(https?:\/\/|\/(?!\/)|api\/)/i.test(url)?'<img loading="lazy" alt="" src="'+E(url)+'">':'<span class="mp-placeholder">♫</span>';
-  const actions=(a,t,k)=> (window.CadenceGet?.button(a,t,k)||'') ;
+  const actions=(a,t,k)=> '<span class="mp-get" data-a="'+E(a)+'" data-t="'+E(t)+'" data-kind="'+E(k)+'">'+(window.CadenceGet?.button(a,t,k)||'')+'</span>';
+  async function sync(){
+    if(!panel||panel.hidden||!window.CadenceGet)return;
+    await window.CadenceGet.load();
+    if(panel.hidden)return;
+    for(const n of panel.querySelectorAll('.mp-get')){
+      if(n.contains(document.activeElement))continue;
+      const html=window.CadenceGet.button(n.dataset.a,n.dataset.t,n.dataset.kind);
+      if(n.innerHTML!==html)n.innerHTML=html;
+    }
+  }
+  setInterval(sync,4000);
   function position(){
     if(!panel||panel.hidden||!anchor)return;
     const r=anchor.getBoundingClientRect(), w=panel.offsetWidth,h=panel.offsetHeight;
@@ -51,6 +62,12 @@
       const selected=albums.find(x=>x.title.toLowerCase()===String(v.title||'').toLowerCase());
       panel.innerHTML=head()+'<div class="mp-body"><div class="mp-hero">'+image(v.kind==='album'?selected?.cover:d.art)+'<div><h3>'+E(v.title||d.name||v.artist)+'</h3><p>'+E(v.title?v.artist:[d.mb?.area,d.mb?.type].filter(x=>typeof x==='string').join(' · '))+'</p></div></div><div class="mp-actions">'+button('Listen','play')+button('Artist profile','profile')+(v.title?actions(v.artist,v.title,v.kind):'')+'</div>'+
       (v.kind==='artist'?'<h4>Discography</h4>'+(albums.length?albums.map(x=>'<div class="mp-release">'+image(x.cover)+'<button data-mp-action="album" data-title="'+E(x.title)+'"><b>'+E(x.title)+'</b><small>'+E(String(x.date||'').slice(0,4))+'</small></button>'+actions(v.artist,x.title,'album')+'</div>').join(''):'<p class="muted">No albums found.</p>'):v.kind==='album'?'<p class="muted">'+E(selected?.date||'')+'</p>':'')+'</div>';position();
+      if(v.kind==='album')fetch('api/radar/local-shop').then(r=>r.json()).then(shop=>{
+        if(token!==seq)return;
+        const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+        const matches=(shop.items||[]).filter(x=>x.format==='vinyl'&&norm(x.artist)===norm(v.artist)&&norm(x.title)===norm(v.title));
+        if(matches.length)panel.querySelector('.mp-body').insertAdjacentHTML('beforeend','<h4>Something Else Records</h4>'+matches.map(x=>'<p><a target="_blank" rel="noopener" href="'+E(x.url)+'">'+E(x.raw)+'</a> · Check availability</p>').join(''));
+      }).catch(()=>{});
     }catch{if(token===seq){panel.innerHTML=base()+'<p class="muted">Music details unavailable. Try again later.</p></div>';position();}}
   }
   function enter(el){clearTimeout(closing);clearTimeout(timer);if(pinned||el===anchor&&panel&&!panel.hidden)return;timer=setTimeout(()=>{anchor=el;history=[];show(entity(el));},400);}
