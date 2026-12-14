@@ -1952,6 +1952,13 @@
     for (const v of vs) if (!seen.has(v.id)) (secs.find(x => x.id === (v.group === 'music' ? 'discover' : 'behind')) || secs[secs.length - 1]).list.push(v);
     const ic = v => { const n = (APP.icons || {})[v.id], line = n ? icon(n) : esc(v.icon || '');
       return v.site ? `${line}${logoHtml(v.site, { size: 16 })}` : line; };
+    if(APP.destinations){
+      return '<nav class="nav music-destinations">'+secs.filter(x=>x.list.length).map(x=>{
+        const d=APP.destinations[x.id], here=x.list.some(v=>r==='view-'+v.id);
+        const target=x.list.find(v=>v.id===d?.[0])||x.list[0];
+        return '<div class="music-destination'+(here?' current':'')+'">'+nav('view-'+target.id,icon(d?.[2]||'circle'),esc(d?.[1]||x.name))+(here&&x.list.length>1?'<div class="music-subnav">'+x.list.map(v=>nav('view-'+v.id,ic(v),esc(v.title))).join('')+'</div>':'')+'</div>';
+      }).join('')+'</nav>';
+    }
     return secs.filter(x => x.list.length).map(x => {
       const here = x.list.some(v => r === 'view-' + v.id), shut = !here && (x.id in f ? f[x.id] : x.folded);
       return `<button class="sect fold${shut ? ' shut' : ''}" data-sect="${esc(x.id)}" aria-expanded="${!shut}">${esc(x.name)}${icon('chevron-down')}</button>
