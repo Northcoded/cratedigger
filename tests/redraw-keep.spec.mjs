@@ -45,3 +45,22 @@ test('a redraw keeps focus, typing, cursor, loaded pictures and station logos', 
   await page.evaluate(() => { location.hash = 'view-radar'; });
   await expect(page.locator('#rd-q')).toHaveCount(0);
 });
+
+test('shop keeps price, individual grades and filtered cards on a mobile redraw', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  const item = {artist:'Test', title:'Album', format:'vinyl', url:'https://www.somethingelserecords.ca/example.html'};
+  await page.route('**/api/radar/local-shop', r => r.fulfill({json:{items:[
+    {...item, want:true, price:'C$14.99', grades:[{grade:'VG+'},{grade:'VG',note:'corner wear'}]}, {...item,title:'Second'}
+  ]}}));
+  await page.goto(B+'/#view-local-shop');
+  await expect(page.locator('.ls-card')).toHaveCount(2);
+  await page.locator('[data-ls-filter=want]').click();
+  const card = page.locator('.ls-card:visible');
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('.ls-grades span')).toHaveText(['Record VG+', 'Sleeve VG']);
+  await expect(card.locator('footer strong')).toHaveText('C$14.99');
+  const before = await card.elementHandle();
+  await redraw(page);
+  await expect(card.locator('.ls-jacket')).toHaveAttribute('data-peek','album');
+  expect(await before.evaluate(n => n.isConnected && n.getBoundingClientRect().right <= innerWidth)).toBe(true);
+});

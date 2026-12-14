@@ -562,6 +562,11 @@
         fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(v => { XT[url] = v; }, e => { XT[url] = { error: e.message }; })
           .then(() => { if (api.ui.currentRoute() === 'view-artist') api.ui.refresh(); }); return null; };
       const fmtDay = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+      const reviewDate = value => {
+        if (!value) return '';
+        const date = new Date(value);
+        return Number.isFinite(date.getTime()) ? ', ' + fmtDay(date.toISOString().slice(0, 10)) : '';
+      };
       const extras = d => {
         const mbid = d.mb && d.mb.mbid, out = [];
         const lv = mbid ? xt('api/radio/artist-extra/live?mbid=' + encodeURIComponent(mbid)) : null;
@@ -577,7 +582,7 @@
         const rv = mbid ? xt('api/radio/artist-extra/reviews?mbid=' + encodeURIComponent(mbid)) : null;
         if (rv && !rv.error && !rv.none) out.push(`<section class="ap-wide"><h3>${api.ui.logo('critiquebrainz.org')}Reviews from CritiqueBrainz</h3><div class="ap-rv">${rv.list.slice(0, 6).map(r => `<article>
             <h4>${r.about.kind === 'artist' ? 'On ' + E(d.name) : E(r.about.title)}${r.about.date ? ` <span class="muted">(${E(String(r.about.date).slice(0, 4))})</span>` : ''}${r.rating != null ? ` <span class="muted">· ${r.rating} out of 5</span>` : ''}</h4>
-            <p>${E(r.text)}</p><p class="muted ap-src-note">${E(r.by)}${r.at ? ', ' + E(fmtDay(String(r.at).slice(0, 10))) : ''} · <a href="${E(r.url)}" target="_blank" rel="noopener">${r.long ? 'Read it all' : 'On CritiqueBrainz'}</a>${r.licence ? ` · ${r.licence.url ? `<a href="${E(r.licence.url)}" target="_blank" rel="noopener">${E(r.licence.name)}</a>` : E(r.licence.name)}` : ''}</p></article>`).join('')}</div></section>`);
+            <p>${E(r.text)}</p><p class="muted ap-src-note">${E(r.by)}${E(reviewDate(r.at))} · <a href="${E(r.url)}" target="_blank" rel="noopener">${r.long ? 'Read it all' : 'On CritiqueBrainz'}</a>${r.licence ? ` · ${r.licence.url ? `<a href="${E(r.licence.url)}" target="_blank" rel="noopener">${E(r.licence.name)}</a>` : E(r.licence.name)}` : ''}</p></article>`).join('')}</div></section>`);
         return out.join('');
       };
       const again = (name, k, ms) => setTimeout(() => { if (current && current.toLowerCase() === k && api.ui.currentRoute() === 'view-artist') load(name, true); }, ms);
@@ -601,7 +606,7 @@
       const onOpen = () => { if (api.ui.currentRoute() === 'view-artist') api.ui.refresh(); };
       window.addEventListener('cadence-artist', onOpen);
 
-      api.views.add({ id: 'artist', group: 'music', order: 99, title: 'Artist', icon: '🎤', hidden: true, wide: true, render: el => {
+      api.views.add({ id: 'artist', keepMounted: true, group: 'music', order: 99, title: 'Artist', icon: '🎤', hidden: true, wide: true, render: el => {
         if (!current) { try { current = sessionStorage.getItem('cadence.artist'); } catch (e) {} }
         if (!current) { el.innerHTML = '<p class="muted">Pick an artist from Music Radar, Radio or KEXP history.</p>'; return; }
         if (api.system().mode !== 'nas') { el.innerHTML = '<p class="muted">Artist pages need the NAS.</p>'; return; }
@@ -612,9 +617,9 @@
         const mb = d.mb, k = d.kexp, ad = d.adb;
         // Artist signatures are page-local; never change the global skin.
         const signatures = {"83d91898-7763-47d7-b03b-b92132375c47":"dark-side","a74b1b7f-71a5-4011-9441-d0b5e4122711":"kid-a","056e4f3e-d505-4dad-8ec1-d04f521cbb56":"discovery","9c9f1380-2516-4fc9-a3e6-f9f61941d090":"unknown-pleasures","5441c29d-3602-4898-b1a1-b77fa23b8e50":"starman","b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d":"pepper","5b11f4ce-a62d-471e-81fc-a69a8278c7da":"grunge"};
-        const namedSignatures = {'queens of the stone age':'desert-radio','the tragically hip':'canadiana','tragically hip':'canadiana','pup':'punk-zine','led zeppelin':'physical-graffiti','geese':'getting-killed','david bowie':'starman'};
+        const namedSignatures = {'pink floyd':'dark-side','queens of the stone age':'desert-radio','the tragically hip':'canadiana','tragically hip':'canadiana','pup':'punk-zine','led zeppelin':'physical-graffiti','geese':'getting-killed','david bowie':'starman'};
         const signature = signatures[mb && (mb.id || mb.mbid)] || namedSignatures[String(d.name || '').trim().toLowerCase()] || '';
-        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L250 77" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M335 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : signature && !['desert-radio','canadiana','punk-zine','physical-graffiti','getting-killed'].includes(signature) ? `<div class="ap-signature-art ap-signature-graphic" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">${({
+        const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L263 82" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M337 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : signature && !['desert-radio','canadiana','punk-zine','physical-graffiti','getting-killed'].includes(signature) ? `<div class="ap-signature-art ap-signature-graphic" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">${({
           'kid-a': '<path d="M0 160 L90 45 150 110 260 12 350 100 430 35 600 160Z" fill="#d7dce1"/><path d="M0 160 L180 90 260 12 310 120 430 35 490 140 600 160Z" fill="#71818e"/><path d="M0 130 L600 130" stroke="#c94343" stroke-width="3"/>',
           'discovery': '<g fill="none" stroke-width="5"><ellipse cx="300" cy="80" rx="180" ry="54" stroke="#a6b8ca"/><ellipse cx="300" cy="80" rx="145" ry="40" stroke="#e8c879"/><ellipse cx="300" cy="80" rx="110" ry="26" stroke="#e68bc9"/></g>',
           'unknown-pleasures': Array.from({length:18},(_,i)=>'<path fill="none" stroke="#eee" stroke-width="1" d="M90 '+(25+i*6)+' '+Array.from({length:41},(_,j)=>'L'+(90+j*10)+' '+(25+i*6-Math.abs(Math.sin(j*2.7+i*.8))*Math.max(0,22-Math.abs(j-20)*2))).join(' ')+'"/>').join(''),
@@ -690,8 +695,8 @@
         const TABS = [['overview', 'Overview', 'route'], ['radio', 'Radio', 'radio-tower'], ['charts', 'Charts and lists', 'trending-up'], ['writing', 'Writing', 'notebook-pen'], ['releases', 'Releases', 'disc-3'], ['live', 'Live', 'mic-vocal']];
         const hip = signature === 'canadiana';
         const record = (r, compact = false) => `<article class="ap-disc-record">
-          <button class="ap-disc-sleeve" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}" aria-label="Explore ${E(r.title)}">
-            <span class="ap-cover">${r.cover?`<img src="${E(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:''}${api.ui.icon('disc-3')}${compact ? `<span class="hip-title">${E(r.title)}</span>` : ''}</span>
+          <button class="ap-disc-sleeve" data-cover="${E(r.cover || '')}" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}" aria-label="Explore ${E(r.title)}">
+            <span class="ap-cover">${r.cover?`<img src="${E(r.cover)}" alt="" loading="lazy" onerror="if(this.src.endsWith('/front-250'))this.src=this.src.replace('/front-250','/front-500');else this.remove()">`:''}${api.ui.icon('disc-3')}${compact || hip ? `<span class="hip-title">${E(r.title)}</span>` : ''}</span>
           </button>
           ${compact ? '' : `<button class="ap-disc-title" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">${E(r.title)}</button>
           <small>${E(year(r.date)||'Year unknown')}</small>
@@ -766,9 +771,11 @@
         const nk = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '');
         const alts = Array.isArray(near) ? near.filter(a => nk(a.name) !== nk(d.name)).slice(0, 5) : [];
         const meant = unknown && alts.length ? `<p class="ap-meant">Stereo doesn't know anyone called “${E(d.name)}”. Did you mean ${alts.map(a => `<a href="#view-artist" data-artist="${E(a.name)}">${E(a.name)}</a>`).join(', ')}?</p>` : '';
-        const previousHero = el.querySelector(".ap-hero");
-        const preserveHero = previousHero && previousHero.dataset.renderKey === heroHtml;
-        const nextMarkup = `<div class="ap${hero ? ' ap-hashero' : ''}"${signature ? ` data-artist-signature="${signature}"` : ''}>${meant}
+        const root = el.querySelector('.ap');
+        const sameArtist = root?.dataset.artistName === d.name;
+        const previousHero = sameArtist && root.querySelector('.ap-hero');
+        const preserveHero = window.Idiomorph && previousHero && previousHero.dataset.renderKey === heroHtml;
+        const nextMarkup = `<div data-artist-name="${E(d.name)}" class="ap${hero ? ' ap-hashero' : ''}"${signature ? ` data-artist-signature="${signature}"` : ''}>${meant}
           ${!hero && ad && ad.banner ? `<img class="ap-banner" src="${E(kept(ad.banner))}" alt="" width="1000" height="185" onerror="this.remove()">` : ''}
           <header class="ap-head">${heroHtml}${hero ? '' : art ? `<img class="ap-img" src="${E(art)}" alt="" width="150" height="150" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ap-img ap-noimg'}))">` : !ad && d.adbPending ? '<i class="ap-img sk"></i>' : `<i class="ap-img ap-noimg">${api.ui.icon('user')}</i>`}
             <div class="ap-hd">${hero ? '' : `${ad && ad.logo && !ad.banner ? `<span class="ap-logo"><img src="${E(kept(ad.logo))}" alt="${E(d.name)} logo" onerror="this.parentNode.remove()"></span>` : ''}<h2>${E(d.name)}</h2>${mb && mb.disambiguation ? `<p class="muted ap-dis">${E(mb.disambiguation)}</p>` : ''}
@@ -786,18 +793,39 @@
               ${d.mainstream ? `<p class="muted">Hidden from Music Radar by your mainstream filter.</p>` : ''}</div></header>
           ${tiles.length || origin ? `<div class="ap-tiles">${tiles.map(([t, n, l, sub]) => `<button class="ap-tile" data-aptab="${t}"><b>${E(n)}</b><span>${E(l)}</span>${sub ? `<span class="muted">${E(sub)}</span>` : ''}</button>`).join('')}${origin}</div>` : ''}
           <div class="ap-tabs" role="tablist">${TABS.map(([id, l, i]) => `<button role="tab" data-aptab="${id}" aria-selected="${T === id}" class="${T === id ? 'on' : ''}">${api.ui.icon(i)}${l}</button>`).join('')}</div>
-          <div class="ap-pane">${pane[T] || pane.overview}</div>
+          <div class="ap-pane" data-pane="${T}">${pane[T] || pane.overview}</div>
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
-        // Keep the live hero node (including decoded artwork and animation state) across metadata updates.
+        // Reconcile in place. Moving the hero into a template disconnects its
+        // decoded images and can restart logo detection on every late response.
+        if (sameArtist && root.lastMarkup === nextMarkup) return;
         const fragment = document.createElement('template');
         fragment.innerHTML = nextMarkup;
-        const nextHero = fragment.content.querySelector('.ap-hero');
-        if (preserveHero && nextHero) nextHero.replaceWith(previousHero);
-        else if (nextHero) nextHero.dataset.renderKey = heroHtml;
-        el.replaceChildren(fragment.content);
+        const next = fragment.content.firstElementChild;
+        const nextHero = next.querySelector('.ap-hero');
+        if (nextHero) nextHero.dataset.renderKey = heroHtml;
+        // A changed portrait needs fresh nodes. Late cutout and logo callbacks
+        // must never mutate a replacement photo.
+        if (sameArtist && window.Idiomorph && (preserveHero || (!nextHero && !previousHero))) {
+          const tint = root.style.getPropertyValue('--ap-tint');
+          if (tint) next.style.setProperty('--ap-tint', tint);
+          window.Idiomorph.morph(root, next, { callbacks: {
+            beforeNodeMorphed: (old, fresh) => {
+              if (preserveHero && old === previousHero && fresh === nextHero) return false;
+              // Keep the decoded jacket or its fallback when the same pressing is still visible.
+              if (old.classList?.contains('ap-disc-sleeve') && fresh.classList?.contains('ap-disc-sleeve')
+                  && old.dataset.t === fresh.dataset.t && old.dataset.cover === fresh.dataset.cover) return false;
+              if (old.nodeType === 1 && old.isEqualNode(fresh)) return false;
+            },
+            beforeAttributeUpdated: (attr, node) => !(attr === 'open' && node.tagName === 'DETAILS'),
+          } });
+        } else el.replaceChildren(next);
+        el.querySelector('.ap').lastMarkup = nextMarkup;
         el.querySelectorAll('[data-aptab]').forEach(b => b.onclick = () => { AP.tab = b.dataset.aptab; api.ui.refresh(); window.scrollTo({ top: Math.min(window.scrollY, (el.querySelector('.ap-tabs') || el).offsetTop - 60) }); });
         if (!preserveHero && hero && ad && (ad.photo || ad.fanart)) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
-        if (hero && ad) tintFor(kept(ad.photo || ad.fanart), c => { const a = el.querySelector('.ap'); if (a && c) a.style.setProperty('--ap-tint', c); });
+        if (!preserveHero && hero && ad) {
+          const page = el.querySelector('.ap');
+          tintFor(kept(ad.photo || ad.fanart), c => { if (page.isConnected && c) page.style.setProperty('--ap-tint', c); });
+        }
         // the cut-out only when it really is one (2026-12-10: Big Thief's "cut-out" is a whole photo, which looked pasted
         // on): its edges must be mostly see-through
         const lg = preserveHero ? null : el.querySelector('.ap-hlogo'); if (lg) logoDark(lg, dark => { if (dark) lg.classList.add('dark'); });

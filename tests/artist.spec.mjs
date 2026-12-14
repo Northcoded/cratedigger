@@ -276,6 +276,9 @@ test('artist pages: shows from setlist.fm, live recordings, reviews; Shows lists
   await expect(lv).toContainText('no setlist yet');
   await expect(page.locator('.ap section', { hasText: 'Live recordings' })).toContainText('Horseshoe Tavern');
   const rv = page.locator('.ap section', { hasText: 'Reviews from CritiqueBrainz' });
+  await expect(rv).not.toContainText('Invalid Date');
+  await expect(rv).toContainText('2025', { useInnerText: true });
+  await expect(rv.locator('.ap-src-note').first()).toContainText('2025');
   await expect(rv).toContainText('Loud, slow and lovely.'); await expect(rv).toContainText('Night Swim (2025) · 4 out of 5');
   await expect(rv.getByRole('link', { name: 'Creative Commons Attribution-ShareAlike 3.0' })).toBeVisible();
   const loc = await (await fetch(B + '/api/radio/artist-extra/local')).json();
@@ -370,7 +373,20 @@ for (const width of [1672, 390]) {
     expect(await page.locator('.main').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
     if (width > 1500) expect((await shelf.boundingBox()).width).toBeGreaterThan(1280);
     else expect(await shelf.evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
+    await page.evaluate(() => {
+      const hero = document.querySelector('.ap-hero'), shelf = document.querySelector('.hip-records');
+      window.removedArtistNodes = [];
+      new MutationObserver(changes => {
+        for (const change of changes) for (const node of change.removedNodes) {
+          if (node.contains(hero) || node.contains(shelf)) window.removedArtistNodes.push(node.nodeName);
+        }
+      }).observe(document.querySelector('#view'), { childList:true, subtree:true });
+      window.dispatchEvent(new Event('cadence-artist'));
+    });
+    expect(await page.evaluate(() => window.removedArtistNodes)).toEqual([]);
+    const hero = await page.locator('.ap-hero').elementHandle();
     await page.locator('.hip-shelf header button').click();
+    expect(await hero.evaluate(e => e.isConnected)).toBe(true);
     await expect(page.locator('.ap-disc-actions [data-pv]')).toHaveCount(3);
     await expect(shelf).toHaveCount(0);
     await page.evaluate(() => window.CadenceArtist.open('Glass Lantern'));
@@ -378,3 +394,58 @@ for (const width of [1672, 390]) {
     await expect(page.locator('.ap-head h2')).toHaveText('Glass Lantern');
   });
 }
+
+for (const [name, signature] of [['Pink Floyd', 'dark-side'], ['Queens of the Stone Age', 'desert-radio']]) {
+  test(name + ' uses the wide theme without an ID and keeps the hero through late data', async ({ page }) => {
+    await page.setViewportSize({width:1835,height:860});
+    await page.route('**/api/radar/artist?*', r => r.fulfill({json:{name,mentions:[],picks:[],similar:[],mb:{releases:[]}}}));
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/api/radio/archive/artist?*', async r => {
+      await gate;
+      await r.fulfill({json:{stations:[{name:'Test',plays:915,first:'2022-01',last:'2022-05'}],songs:[]}});
+    });
+    await page.goto(B + '/');
+    await page.evaluate(n => window.CadenceArtist.open(n), name);
+    const hero = page.locator('.ap[data-artist-signature="'+signature+'"] .ap-hero');
+    await expect(hero).toBeVisible();
+    const before = await hero.elementHandle();
+    release();
+    await expect(page.locator('.ap-tiles')).toContainText('915');
+    expect(await before.evaluate(n => n.isConnected && n.clientWidth > 1350)).toBe(true);
+    if (signature === 'desert-radio') {
+      await expect(hero.locator('.qotsa-print')).toHaveCSS('background-image', /qotsa-desert\.webp/);
+      expect(await page.evaluate(async () => {
+        const img = new Image();
+        img.src = 'qotsa-desert.webp';
+        await img.decode();
+        return img.naturalWidth;
+      })).toBeGreaterThan(1000);
+    }
+  });
+}
+
+test('closing search retires pending answers even when another palette opens', async ({page}) => {
+  await page.goto(B + '/#view-radar');
+  await expect(page.locator('#sync')).toBeVisible();
+  await page.waitForFunction(() => !!window.CadenceArtist);
+  let resume;
+  const gate = new Promise(resolve => { resume = resolve; });
+  await page.route(/api\/radar\/find\?q=delayed/, async route => {
+    await gate;
+    await route.fulfill({json:[{name:'Old palette result'}]});
+  });
+  await page.keyboard.press('Control+k');
+  const started = page.waitForRequest(/api\/radar\/find\?q=delayed/);
+  await page.locator('#pal-in').fill('delayed');
+  await started;
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#pal-in')).toHaveValue('');
+  const first = await page.locator('.pal-item').first().elementHandle();
+  const answered = page.waitForResponse(/api\/radar\/find\?q=delayed/);
+  resume();
+  await (await answered).finished();
+  await page.waitForTimeout(300);
+  expect(await first.evaluate(n => n.isConnected)).toBe(true);
+});

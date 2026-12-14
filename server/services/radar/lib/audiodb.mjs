@@ -19,16 +19,17 @@ const queue = new Map(); let running = false;
 export function audiodbFor(name, mbid = null) {
   if (!name || !ON()) return { info: null, pending: false };
   const k = K(name); let c = null; try { c = getKv(k); } catch { return { info: null, pending: false }; }
-  const stale = !c || Date.now() - (c.at || 0) > (c.none ? RETRY : KEEP) || (mbid && c.none && !c.triedMbid);
+  const stale = !c || (!c.none && !c.bio && !c.bioChecked) || Date.now() - (c.at || 0) > (c.none ? RETRY : KEEP) || (mbid && c.none && !c.triedMbid);
   if (stale && !queue.has(k) && queue.size < MAXQ) { queue.set(k, { name, mbid }); if (!running) pump(); }
   return { info: c && !c.none ? c : null, pending: stale && queue.has(k) };
 }
 async function pump() {
   running = true;
   while (queue.size) {
-    const [k, v] = queue.entries().next().value; queue.delete(k);
+    const [k, v] = queue.entries().next().value;
     try { setKv(k, (await lookup(v.name, v.mbid)) || { none: true, triedMbid: !!v.mbid, at: Date.now() }); }
     catch { /* offline or rate-limited: asked again next time the page is opened */ }
+    queue.delete(k);
     await new Promise((r) => setTimeout(r, GAP).unref?.());
   }
   running = false;
@@ -49,7 +50,7 @@ export async function lookup(name, mbid) {
   return {
     id: a.idArtist, name: a.strArtist, mbid: a.strMusicBrainzID || null,
     logo: https(a.strArtistLogo), photo: https(a.strArtistThumb), banner: https(a.strArtistBanner), fanart: https(a.strArtistFanart || a.strArtistFanart2), cutout: https(a.strArtistCutout),
-    bio: (t(a.strBiographyEN) || t(a.strBiography))?.slice(0, 4000) || null,
+    bioChecked: true, bio: (t(a.strBiographyEN) || t(a.strBiography))?.slice(0, 4000) || null,
     formed: n(a.intFormedYear), born: n(a.intBornYear), died: n(a.intDiedYear), disbanded: t(a.strDisbanded),
     country: t(a.strCountry), genre: t(a.strGenre), style: t(a.strStyle), mood: t(a.strMood), label: t(a.strLabel), members: n(a.intMembers), gender: t(a.strGender),
     links, page: `https://www.theaudiodb.com/artist/${a.idArtist}`, at: Date.now(),

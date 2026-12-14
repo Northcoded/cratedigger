@@ -1,15 +1,72 @@
 (() => {
- const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
- Cadence.registerPlugin({id:'local-shop',name:'Local record shop',category:'Media',setup(api){
- api.views.add({id:'local-shop',group:'music',title:'Record shop',icon:'💿',render:async el=>{
- el.innerHTML='<p>Checking the latest shop listings…</p>';
- try{
- const r=await fetch('api/radar/local-shop');if(!r.ok)throw Error('Shop unavailable');const d=await r.json();if(d.error)throw Error(d.error);
- const items=d.items.filter(x=>x.format==='vinyl'||x.format==='likely vinyl').sort((a,b)=>Number(b.want)-Number(a.want)||Number(b.familiar&&!b.own)-Number(a.familiar&&!a.own));
- el.innerHTML='<section class="ls-hero"><small>YOUR LOCAL DIG</small><h2>Something Else Records</h2><p>New arrivals, wanted records and interesting pressings.</p><button class="btn" data-crate="local">Flip through vinyl</button></section><p class="muted">'+items.filter(x=>x.want).length+' wantlist matches · '+items.length+' recent listings'+(d.stale?' · Cached feed':'')+'</p><div class="ls-filters"><button data-ls-filter="all">All arrivals</button><button data-ls-filter="want">Wantlist</button><button data-ls-filter="familiar">For you</button><button data-ls-filter="own">Already owned</button><button data-ls-filter="vinyl">Confirmed vinyl</button></div><div class="ls-grid">'+items.map(x=>'<article data-familiar="'+Number(x.familiar&&!x.own)+'" data-want="'+Number(x.want)+'" data-own="'+Number(x.own)+'" data-format="'+E(x.format)+'">'+(x.cover?'<img loading="lazy" src="'+E(x.cover)+'" alt="">':'')+'<div><a href="#" data-artist="'+E(x.artist)+'">'+E(x.artist)+'</a><h3 data-peek="album" data-a="'+E(x.artist)+'" data-t="'+E(x.title)+'">'+E(x.title)+'</h3><p class="muted">'+E(x.raw)+'</p><small>'+E([x.want?'Wantlist match':'',x.own?'On your shelf':'',x.familiar&&!x.own&&!x.want?'Artist from your collection or wantlist':'',x.format==='likely vinyl'?'Format unverified':'Vinyl',x.reserve?'Reservation listing':'',x.pressingYear?'Pressing '+x.pressingYear:'',x.country||'',x.condition||''].filter(Boolean).join(' · '))+'</small><p><a href="'+E(x.url)+'" target="_blank" rel="noopener">View shop listing ↗</a></p></div></article>').join('')+'</div><p class="muted">RSS listings are not live stock confirmation.</p>';
- el.querySelector('.ls-filters').addEventListener('click',e=>{const b=e.target.closest('[data-ls-filter]');if(!b)return;const f=b.dataset.lsFilter;for(const n of el.querySelectorAll('.ls-grid article'))n.hidden=!(f==='all'||f==='vinyl'&&n.dataset.format==='vinyl'||f==='want'&&n.dataset.want==='1'||f==='own'&&n.dataset.own==='1'||f==='familiar'&&n.dataset.familiar==='1');for(const x of el.querySelectorAll('[data-ls-filter]'))x.setAttribute('aria-pressed',String(x===b));});
- }catch(e){el.textContent='Could not load the shop: '+e.message;}
- }});
- const css=document.createElement('style');css.textContent='.ls-hero{padding:36px;background:var(--accent-soft);border-radius:16px}.ls-hero h2{font-size:clamp(28px,4vw,48px);margin:10px 0}.ls-filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.ls-filters button{background:var(--panel);color:inherit;border:1px solid var(--line);padding:8px 14px;border-radius:20px;cursor:pointer}.ls-filters button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.ls-grid article[hidden]{display:none}.ls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.ls-grid article{display:flex;gap:14px;padding:14px;background:var(--panel);border-radius:12px}.ls-grid img{width:90px;height:90px;object-fit:cover;border-radius:5px}.ls-grid h3{margin:4px 0;cursor:help}.ls-grid p{font-size:12px}.ls-grid small{color:var(--accent)}';document.head.append(css);
- }});
+  const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+  const filters = [
+    ['all', 'All arrivals', () => true],
+    ['want', 'Wantlist', x => x.want],
+    ['familiar', 'For you', x => x.familiar && !x.own],
+    ['own', 'Already owned', x => x.own],
+    ['vinyl', 'Confirmed vinyl', x => x.format === 'vinyl'],
+  ];
+
+  function card(x) {
+    const grades = x.grades || [];
+    const tags = [x.want && 'Wantlist match', x.own && 'On your shelf',
+      x.familiar && !x.own && !x.want && 'Familiar artist', x.reserve && 'Reservation',
+      x.format === 'vinyl' ? 'Vinyl' : 'Format unverified',
+      x.pressingYear && (x.pressingYear.length === 2 ? '’' : '') + x.pressingYear,
+      x.country, ...(x.tags || []), !grades.length && x.condition].filter(Boolean);
+    const peek = `data-peek="album" data-a="${E(x.artist)}" data-t="${E(x.title)}"`;
+    return `<article class="ls-card">
+      <div class="ls-info">
+        <button class="ls-jacket" ${peek} aria-label="Explore ${E(x.title)}">${x.cover ? `<img loading="lazy" src="${E(x.cover)}" alt="" onerror="this.remove()">` : ''}</button>
+        <div><a href="#view-artist" data-artist="${E(x.artist)}">${E(x.artist)}</a>
+          <h3><button ${peek}>${E(x.title)}</button></h3>
+          <div class="ls-tags">${tags.map(t => `<span>${E(t)}</span>`).join('')}</div>
+        </div>
+      </div>
+      ${grades.length ? `<div class="ls-grades">${grades.map(({grade,note}, i) => `<div><span>${grades.length === 1 ? 'Grade' : i ? 'Sleeve' : 'Record'} <b>${E(grade)}</b></span>${note ? `<small>${E(note)}</small>` : ''}</div>`).join('')}</div>` : ''}
+      <footer><strong>${E(x.price || 'Check shop')}</strong><a href="${E(x.url)}" target="_blank" rel="noopener">View listing ↗</a></footer>
+    </article>`;
+  }
+
+  Cadence.registerPlugin({ id:'local-shop', name:'Local record shop', category:'Media', setup(api) {
+    let active = 'all';
+    api.views.add({ id:'local-shop', group:'music', title:'Record shop', keepMounted:true, render:async el => {
+      if (el.loading || Date.now() - el.checkedAt < 60000) return;
+      el.loading = true;
+      if (!el.firstChild) el.textContent = 'Checking the latest shop listings…';
+      try {
+        const r = await fetch('api/radar/local-shop');
+        if (!r.ok) throw Error('Shop unavailable');
+        const d = await r.json();
+        if (d.error) throw Error(d.error);
+        if (!el.isConnected) return;
+        el.checkedAt = Date.now();
+        const items = d.items.filter(x => ['vinyl','likely vinyl'].includes(x.format))
+          .sort((a,b) => Number(b.want)-Number(a.want) || Number(b.familiar&&!b.own)-Number(a.familiar&&!a.own));
+        const stamp = d.at ? new Date(d.at).toLocaleString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+        el.innerHTML = `<section class="ls-hero"><div><small>Kingston, ON</small><h2>Something Else Records</h2>
+          <p>${items.length} recent listings · Prices in CAD${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
+          <button class="btn" data-crate="local">Flip through vinyl</button></section>
+          <div class="ls-filters">${filters.map(([id,label,match]) => `<button data-ls-filter="${id}">${label} <b>${items.filter(match).length}</b></button>`).join('')}</div>
+          <div class="ls-grid">${items.map(card).join('')}</div>
+          <p class="muted ls-empty" hidden>No listings match this filter.</p>
+          <p class="muted">Prices and availability can change. Check the shop listing before buying.</p>`;
+        const cards = [...el.querySelectorAll('.ls-card')];
+        const apply = () => {
+          const match = filters.find(([id]) => id === active)[2];
+          cards.forEach((n,i) => n.hidden = !match(items[i]));
+          el.querySelector('.ls-empty').hidden = items.some(match);
+          for (const b of el.querySelectorAll('[data-ls-filter]')) b.setAttribute('aria-pressed', String(b.dataset.lsFilter === active));
+        };
+        el.querySelector('.ls-filters').onclick = e => {
+          const b = e.target.closest('[data-ls-filter]');
+          if (b) { active = b.dataset.lsFilter; apply(); }
+        };
+        apply();
+      } catch (e) {
+        if (!el.querySelector('.ls-grid')) el.textContent = 'Could not load the shop. ' + e.message;
+      } finally { el.loading = false; }
+    }});
+  }});
 })();
