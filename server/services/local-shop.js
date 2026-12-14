@@ -16,12 +16,26 @@ function parse(xml){
  }return out;
 }
 let cache=null, pending=null;
+const store=()=>import('./radar/lib/store.mjs');
 async function view(){
+ if(!cache)cache=(await store()).getKv('local-shop:latest',null);
  if(!cache||Date.now()-cache.at>900000){
- if(!pending)pending=(async()=>{try{const r=await fetch(FEED,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);const xml=await r.text();if(xml.length>2000000||!/<rss\b/i.test(xml))throw Error('Invalid RSS');cache={at:Date.now(),items:parse(xml)};}finally{pending=null;}})();
+ if(!pending)pending=(async()=>{try{const r=await fetch(FEED,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);const xml=await r.text();if(xml.length>2000000||!/<rss\b/i.test(xml))throw Error('Invalid RSS');cache={at:Date.now(),items:parse(xml)};await (await store()).setKv('local-shop:latest',cache);}finally{pending=null;}})();
  try{await pending}catch(e){if(!cache)return {items:[],error:e.message};}
  }
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
  return {...cache,stale:Date.now()-cache.at>900000,items:cache.items.map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title))}))};
 }
-module.exports={parse,view};
+async function check(){
+ const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
+ const S=await store(), prior=S.getKv('local-shop:history',null), history=prior||{};
+ const fresh=d.items.filter(x=>x.format==='vinyl'&&x.want&&!history[x.url]?.notified);
+ for(const x of d.items)history[x.url]={...x,lastSeen:d.at,notified:history[x.url]?.notified||false};
+ if(prior&&fresh.length){
+ await require('./push').pushAll({title:'Vinyl on your wantlist at Something Else',body:fresh.slice(0,4).map(x=>x.artist+' – '+x.title).join('; '),tag:'local-shop-wants',url:'/#view-local-shop'});
+ }
+ for(const x of fresh)history[x.url].notified=true;
+ await S.setKv('local-shop:history',Object.fromEntries(Object.entries(history).sort((a,b)=>b[1].lastSeen-a[1].lastSeen).slice(0,5000)));
+ return {done:true,note:d.items.length+' shop listings; '+fresh.length+' new wantlist matches'};
+}
+module.exports={parse,view,check};
