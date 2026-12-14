@@ -46,7 +46,7 @@
       if(a==='back'){const prev=history.pop();if(prev)show(prev);return;}
       if(a==='profile'){const name=current.artist;close();window.CadenceArtist?.open(name);return;}
       if(a==='play'){window.CadencePreview?.play(current.artist,current.title||'');return;}
-      if(a==='artist'||a==='album'||a==='song'){history.push(current);show({kind:a,artist:current.artist,title:b.dataset.title});}
+      if(a==='artist'||a==='album'||a==='song'){clearTimeout(closing);pinned=true;history.push(current);show({kind:a,artist:current.artist,title:b.dataset.title});}
     });
   }
   async function show(v){
