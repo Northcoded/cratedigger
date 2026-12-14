@@ -134,11 +134,13 @@ function ask(method, p, body, ms = 8000) {
   });
 }
 // the Background work page: the music process's own jobs and the jobs process's, all shown as the music side's
+let lastJobs = [], lastJobsAt = null;
 async function jobsList() {
   const mine = require('./scheduler').list('music');
   if (!SPLIT || ROLE !== 'music') return mine;
   const r = await ask('GET', '/api/radar/jobs?here=1');
-  return [...mine, ...(r && Array.isArray(r.body) ? r.body : [])];
+  if (r && r.status === 200 && Array.isArray(r.body)) { lastJobs = r.body; lastJobsAt = Date.now(); return [...mine, ...lastJobs]; }
+  return [...mine, ...lastJobs.map(j => ({ ...j, stale: true, staleAt: lastJobsAt, waiting: 'Background worker is reconnecting' }))];
 }
 async function control(name, b) {
   const S = require('./scheduler');
