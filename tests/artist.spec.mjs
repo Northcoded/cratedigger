@@ -80,8 +80,11 @@ test('artist page: from a Radar pick to everything about them', async ({ page })
   await page.locator('.ap-tabs [data-aptab="writing"]').click();   // its tab (2026-12-10)
   await expect(page.locator('section', { hasText: 'Where they\'re showing up' }).locator('.ap-list li').first()).toBeVisible();
   await page.locator('.ap-tabs [data-aptab="releases"]').click();   // its tab (2026-12-10)
-  await expect(page.locator('.cf-it')).toHaveCount(1);                      // the live album is left out (Cover Flow, 2026-11-18)
-  await expect(page.locator('.cf-cap')).toContainText('Night Swim');
+  await expect(page.locator('.ap-disc-record')).toHaveCount(1); // studio catalogue excludes live albums
+  const record = page.locator('.ap-disc-record');
+  await expect(record.locator('.ap-disc-title')).toHaveText('Night Swim');
+  await expect(record.locator('.ap-disc-sleeve')).toHaveAttribute('data-peek', 'album');
+  await expect(record.locator('.ap-disc-actions [data-pv]')).toBeVisible();
   // KEXP: plays, songs, who plays them, and the way into KEXP history
   await page.locator('.ap-tabs [data-aptab="radio"]').click();   // its tab (2026-12-10)
   const kx = page.locator('section', { hasText: 'On KEXP' });
