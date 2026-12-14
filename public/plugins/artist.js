@@ -347,12 +347,13 @@
               <button class="btn sm ghost" data-vpdel="${i}">Remove</button></li>`).join('')}</ul>` : ''}
             <form class="sh-vpadd"><input class="inp" name="n" placeholder="Venue name" maxlength="80" required><input class="inp" name="u" type="url" placeholder="Its events page, https://…" required><button class="btn">Add</button></form></div></details>`;
         el.innerHTML = `<div class="sg sh">
+          <section class="music-hero live-hero"><small>Live music · ${E(c.place)}</small><h2>Go hear something.</h2><p>Find a night out, discover a local artist, or catch someone you already love.</p><div class="live-counts"><b>${d.matches.length} personal matches</b><span>${(d.local||[]).length} local listings</span></div></section>
           <div class="sh-bar"><label>Around ${E(c.place)}, within <select class="inp" id="sh-km">${dist.map(([v, l]) => `<option value="${v}" ${c.radiusKm === v ? 'selected' : ''}>${l}</option>`).join('')}${dist.some(x => x[0] === c.radiusKm) ? '' : `<option selected value="${c.radiusKm}">${c.radiusKm} km</option>`}</select></label>
             ${!noKey ? `<button class="linkish" id="sh-again">${api.ui.icon('refresh-cw')}Check again</button>` : ''}</div>
           ${noKey ? '<p>Shows need Kingston inside your circle, or a free key from Ticketmaster or Bandsintown. Here\'s how:</p>' + setup : `
           ${(d.errors || []).map(x => `<p class="muted" title="${E(x)}">${E(x.split(':')[0])} couldn't be reached just now. It'll try again on the next check.</p>`).join('')}
           <h3>By artists you care about</h3>
-          ${d.matches.length ? `<ul class="sh-l">${d.matches.map(e => showRow(e, true)).join('')}</ul>` : '<p class="muted">Nobody from your lists is playing nearby right now. Shows by artists in Want to hear, climbing on Radar, played a lot on KEXP, or that you look up will show here.</p>'}
+          ${d.matches.length ? `<ul class="sh-l">${d.matches.map(e => showRow(e, true)).join('')}</ul>` : '<p class="muted">No matches from your lists right now. Explore the local listings below and discover someone new.</p>'}
           ${(d.local || []).length ? `<h3>${api.ui.logo('kingstonlive.ca')}Kingston Live</h3><ul class="sh-l sh-kl">${d.local.map(e => showRow(e, false)).join('')}</ul>` : ''}
           ${(d.venues || []).length ? `<h3>From venue pages</h3><ul class="sh-l sh-kl">${d.venues.map(e => showRow(e, false)).join('')}</ul>` : ''}
           ${(() => { if (!SH.local) { SH.local = 'busy'; fetch('api/radio/artist-extra/local').then(r => r.json()).then(v => { SH.local = v; }, () => { SH.local = { none: true }; }).then(() => { if (api.ui.currentRoute() === 'view-shows') api.ui.refresh(); }); }
