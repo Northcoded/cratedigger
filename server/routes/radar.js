@@ -35,6 +35,19 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
     return send(res, 404, { error: 'Not found' });
   }
   if (p === '/api/radar/local-shop' && req.method === 'GET') return send(res, 200, await require('../services/local-shop').view());
+  if (p === '/api/radar/peek-tracks' && req.method === 'GET') {
+    const artist=url.searchParams.get('artist'), title=url.searchParams.get('title');
+    if(!artist||!title||artist.length>300||title.length>300)return send(res,400,{error:'Artist and album required'});
+    const D=await import('../services/radar/lib/discogs.mjs'), SK=require('../lib/songkey');
+    if(!D.discogsOn())return send(res,200,{tracks:[]});
+    const key=SK.songKey(artist,title), data=D.discogsData();
+    let hit=[...(data?.collection||[]),...(data?.wants||[])].find(x=>SK.songKey(x.artist,x.title)===key);
+    if(!hit){const list=await D.search({artist,release_title:title});hit=list.find(x=>SK.songKey(artist,x.title.replace(/^.*? - /,''))===key);}
+    if(!hit)return send(res,200,{tracks:[]});
+    const release=await D.release(hit.rid);
+    if(SK.songKey(release.artist,release.title)!==key)return send(res,200,{tracks:[]});
+    return send(res,200,{tracks:release.tracks||[],rid:release.rid});
+  }
   // Pitchfork reviews (services/pitchfork.js, data/pitchfork.db)
   if (p.startsWith('/api/radar/pitchfork')) {
     const PF = require('../services/pitchfork'), q = Object.fromEntries(url.searchParams);
