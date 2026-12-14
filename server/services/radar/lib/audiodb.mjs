@@ -49,7 +49,7 @@ export async function lookup(name, mbid) {
   return {
     id: a.idArtist, name: a.strArtist, mbid: a.strMusicBrainzID || null,
     logo: https(a.strArtistLogo), photo: https(a.strArtistThumb), banner: https(a.strArtistBanner), fanart: https(a.strArtistFanart || a.strArtistFanart2), cutout: https(a.strArtistCutout),
-    bio: t(a.strBiographyEN) ? String(a.strBiographyEN).trim().slice(0, 4000) : null,
+    bio: (t(a.strBiographyEN) || t(a.strBiography))?.slice(0, 4000) || null,
     formed: n(a.intFormedYear), born: n(a.intBornYear), died: n(a.intDiedYear), disbanded: t(a.strDisbanded),
     country: t(a.strCountry), genre: t(a.strGenre), style: t(a.strStyle), mood: t(a.strMood), label: t(a.strLabel), members: n(a.intMembers), gender: t(a.strGender),
     links, page: `https://www.theaudiodb.com/artist/${a.idArtist}`, at: Date.now(),
