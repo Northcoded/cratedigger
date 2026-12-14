@@ -732,7 +732,7 @@ html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px
 @media(max-width:600px){.ap-disc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
 
 /* Desert Radio poster edition */
-.ap[data-artist-signature="desert-radio"] .qotsa-print{background:#15100e url("qotsa-desert.svg") center/cover no-repeat}
+.ap[data-artist-signature="desert-radio"] .qotsa-print{background:#15100e url("qotsa-desert.png") center/cover no-repeat,url("qotsa-desert.svg") center/cover no-repeat}
 .ap[data-artist-signature="desert-radio"] .qotsa-print svg{display:none}
 .ap[data-artist-signature="desert-radio"] .ap-hero-txt:has(.ap-hlogo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ap[data-artist-signature="desert-radio"] .ap-hero .ap-hlogo{width:min(510px,100%);max-height:210px;margin-bottom:28px}
@@ -741,3 +741,10 @@ html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px
 .ap[data-artist-signature="desert-radio"] .ap-tiles .ap-tile{background:#e8dbc1!important;color:#171313!important;border-color:#b92624!important;--muted:#514137}
 .ap[data-artist-signature="desert-radio"] .ap-tiles .ap-tile span,.ap[data-artist-signature="desert-radio"] .ap-tiles .ap-tile b{color:#171313!important}
 @media(max-width:700px){.ap[data-artist-signature="desert-radio"] .ap-hero-txt{max-width:85%}}
+
+/* Vintage black printed record sleeve; retain the live prism artwork. */
+.ap[data-artist-signature="dark-side"] .ap-hero-clip{background-color:#090909;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.11' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");}
+.ap[data-artist-signature="dark-side"] .ap-hero-bg{opacity:0}
+.ap[data-artist-signature="dark-side"] .ap-hero-clip::after{background:linear-gradient(90deg,#08080988,transparent 48%),linear-gradient(0deg,#080809,transparent 18%,transparent 88%,#08080988)}
+.ap[data-artist-signature="dark-side"] .ap-hero .ap-hlogo{width:min(360px,100%);max-height:130px;object-fit:contain;object-position:left}
+.ap[data-artist-signature="dark-side"] .ap-hero-txt:has(.ap-hlogo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
