@@ -1032,6 +1032,29 @@
         .ap[data-artist-signature="dark-side"] .ap-tabs button.on{background:transparent;border-image:linear-gradient(90deg,#e44,#fa3,#ed4,#4b8,#48e,#a5e) 1}
         .ap[data-artist-signature="dark-side"] .ap-jr-i{background:#171719}
         @media(max-width:700px){.ap[data-artist-signature="dark-side"] .ap-hero{min-height:260px}.ap[data-artist-signature="dark-side"] .ap-hero-clip .ap-signature-art{inset:0 0 35% 20%;opacity:.45}}
+
+        html:has(.ap[data-artist-signature="canadiana"]){--bg:#201b15;--side:#201b15;--panel:#2b241b;--text:#f4eadb;--muted:#c4b5a0;--faint:#b5a48e;--line:#514334;--hover:#382e23;--accent:#e5c391;--accent-soft:#493927;--on-accent:#201b15}
+        html:has(.ap[data-artist-signature="canadiana"]) .side{background:var(--side);border-color:var(--line)}
+        html:has(.ap[data-artist-signature="canadiana"]) #pc-mini{background:#2b241b;border-color:#514334;color:#f4eadb}
+        .main:has(.ap[data-artist-signature="canadiana"]){background:radial-gradient(ellipse at 80% 0%,#493925,transparent 65%),#201b15}
+        .ap[data-artist-signature="canadiana"] .ap-hero{min-height:clamp(330px,37vw,470px);border-radius:0}
+        .ap[data-artist-signature="canadiana"] .ap-hero-clip{border-radius:0;background:transparent}
+        .ap[data-artist-signature="canadiana"] .ap-hero-bg{filter:sepia(.16) saturate(.82)}
+        .ap[data-artist-signature="canadiana"] .ap-hero-clip::after{background:linear-gradient(90deg,#201b15 0%,rgba(32,27,21,.75) 20%,transparent 65%),linear-gradient(0deg,#201b15 0%,transparent 35%,transparent 85%,rgba(32,27,21,.35))}
+        .ap[data-artist-signature="canadiana"] .ap-hero-txt{padding-left:0}
+        .ap[data-artist-signature="canadiana"] .ap-hero.no-cut .ap-hlogo{left:0;max-height:100px;max-width:min(380px,45%)}
+        .ap[data-artist-signature="canadiana"] .ap-hero h2{font-size:clamp(30px,4vw,52px);font-family:Georgia,serif}
+        .ap[data-artist-signature="canadiana"] .ap-tiles{gap:0;border-block:1px solid var(--line);padding:12px 0}
+        .ap[data-artist-signature="canadiana"] .ap-tile{background:transparent;border:0;border-radius:0;border-inline-end:1px solid var(--line)}
+        .ap[data-artist-signature="canadiana"] .ap-tile:last-child{border-inline-end:0}
+        .ap[data-artist-signature="canadiana"] .ap-tile b,.ap[data-artist-signature="canadiana"] .ap-pane h3{font-family:Georgia,serif}
+        .ap[data-artist-signature="canadiana"] .ap-pane h3{font-size:25px;font-weight:normal;border-bottom:1px solid var(--line);padding-bottom:12px}
+        .ap[data-artist-signature="canadiana"] .ap-pane section{background:transparent;border:0;border-radius:0;padding:16px 0}
+        .ap[data-artist-signature="canadiana"] .ap-about p{font-family:Georgia,serif;font-size:17px;line-height:1.8}
+        .ap[data-artist-signature="canadiana"] .ap-jr-d{font-family:Georgia,serif;color:#e5c391}
+        .ap[data-artist-signature="canadiana"] .ap-jr li{padding-block:12px}
+        .ap[data-artist-signature="canadiana"] .ap-tabs button.on{background:transparent}
+        @media(max-width:700px){.ap[data-artist-signature="canadiana"] .ap-hero{min-height:300px}.ap[data-artist-signature="canadiana"] .ap-hero-txt{padding:18px}.ap[data-artist-signature="canadiana"] .ap-hero.no-cut .ap-hlogo{left:18px;max-height:65px}}
 `;
       document.head.appendChild(css);
       return () => { window.removeEventListener('cadence-artist', onOpen); window.removeEventListener('cadence-want', onWant); window.removeEventListener('cadence-follow', onWant); clearTimeout(fwT1); clearInterval(fwT2); clearTimeout(msT1); clearInterval(msT2); css.remove(); };
