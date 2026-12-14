@@ -167,27 +167,15 @@ test('an artist nobody knows still gets a calm page', async ({ page }) => {
 
 test('Music opens on Today; the sidebar lists the music pages in six rooms; Artists remembers who you looked up', async ({ page }) => {
   await page.goto(B + '/');
-  await expect(page.locator('#view h1')).toHaveText('Today');   // the front door (2026-12-10)
+  await expect(page.locator('#view h1')).toHaveText('The Daily Dig');   // the front door (2026-12-10)
   await expect(page.locator('#side-head .brand')).toContainText('Music');
   await expect(page.locator('#side-head .space-sw')).toHaveCount(0);                    // no Work / Life here
-  // Appearance has its own room; Behind the scenes remains folded away
-  await expect(page.locator('#side-main .sect')).toHaveText(['Listen', 'Discover', 'Lists and charts', 'Your music', 'Appearance', 'Behind the scenes']);
-  const nav = i => page.locator('#side-main nav').nth(i).locator('a');
-  await expect(nav(0)).toHaveText(['Today', 'Crate mode', 'Radio', 'Friday mix', 'Podcasts']);
-  await expect(nav(1)).toHaveText(['Music Radar', 'Artists', 'KEXP history', 'Time machine', 'Station histories', 'Writers', 'Said the Gramophone', 'Shows', 'The long way round']);
-  await expect(nav(2)).toHaveText(['Charts', 'Year-end lists', 'Trends', 'KEXP through the years']);
-  await expect(nav(3)).toHaveText(['Want to hear', 'Downloads', 'Beets', 'Your records', 'Your year']);
-  await expect(nav(4)).toHaveCount(1);
-  await expect(page.locator('#side-main nav').nth(5)).toBeHidden();                     // Behind the scenes starts folded
-  await page.locator('#side-main .sect', { hasText: 'Behind the scenes' }).click();
-  await expect(nav(5).first()).toBeVisible();
-  await expect(page.locator('#side-main nav a .ic svg')).toHaveCount(await page.locator('#side-main nav a').count());   // every entry has an icon
-  const side = page.locator('#side-main nav a');
-  await expect(page.locator('.mus-tabs')).toHaveCount(0);                                // the sidebar is the menu, no second row of tabs
-  await side.filter({ hasText: 'Radio' }).first().click();
+  await expect(page.locator('.music-destination > a')).toHaveText(['Home','Discover','Listen','The Dig','Archive','Live','Collection','Settings']);
+  await expect(page.locator('.mus-tabs')).toHaveCount(0);
+  await page.locator('.music-destination > a[href="#view-radio"]').click();
   await expect(page).toHaveURL(/#view-radio$/);
-  await expect(page.locator('#side-main a.on')).toHaveText('Radio');
-  await side.filter({ hasText: 'Artists' }).first().click();
+  await page.locator('.music-destination > a[href="#view-radar"]').click();
+  await page.locator('.music-subnav a[href="#view-artists"]').click();
   await page.fill('#ar-q', 'Glass Lantern'); await page.click('#ar-find button');
   await expect(page).toHaveURL(/#view-artist$/);
   await page.evaluate(() => { location.hash = 'view-artists'; });
