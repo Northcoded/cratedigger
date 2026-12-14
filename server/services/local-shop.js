@@ -115,6 +115,13 @@ async function check(){
  const S=await store(), prior=S.getKv('local-shop:history',null), history=prior||{};
  const fresh=d.items.filter(x=>x.format==='vinyl'&&x.want&&!history[x.url]?.notified);
  for(const x of d.items)history[x.url]={...x,lastSeen:d.at,notified:history[x.url]?.notified||false};
+ const inventoryEvents=d.events.filter(x=>x.type==='price-drop'||x.type==='restock');
+ const matches=new Map(d.items.filter(x=>x.want).map(x=>[x.url,x]));
+ const sent=S.getKv('local-shop:alerts',{});
+ const alerts=inventoryEvents.filter(x=>matches.has(x.url)&&!sent[x.url+'|'+x.at+'|'+x.type]);
+ if(prior&&alerts.length){await require('./push').pushAll({title:'Wanted vinyl: price drops or returning stock',body:alerts.slice(0,4).map(x=>x.artist+' – '+x.title+(x.to?' '+x.to:'')).join('; '),tag:'local-shop-changes',url:'/#view-local-shop'});}
+ for(const x of alerts)sent[x.url+'|'+x.at+'|'+x.type]=Date.now();
+ S.setKv('local-shop:alerts',Object.fromEntries(Object.entries(sent).sort((a,b)=>b[1]-a[1]).slice(0,5000)));
  if(prior&&fresh.length){
  await require('./push').pushAll({title:'Vinyl on your wantlist at Something Else',body:fresh.slice(0,4).map(x=>x.artist+' – '+x.title).join('; '),tag:'local-shop-wants',url:'/#view-local-shop'});
  }
