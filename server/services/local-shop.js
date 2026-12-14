@@ -14,7 +14,8 @@ function catalogue(html) {
     if (!url.startsWith(HOST)) continue;
     const image = block.match(/data-original=["']([^"']+)/i)?.[1];
     const money = block.match(/<span\b[^>]*class=["']money["'][^>]*>\s*C\$\s*([\d,]+\.\d{2})\s*<\/span>/i);
-    const extra = {};
+    const raw = decode((block.match(/<a\b[^>]*class=["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/a>/i)?.[1] || block.match(/<a\b[^>]*\btitle=["']([^"']+)/i)?.[1] || '').replace(/<[^>]+>/g,'').trim());
+    const extra = {raw};
     if (image?.startsWith(CDN)) extra.cover = decode(image);
     if (money && Number.isFinite(Number(money[1].replaceAll(',', '')))) extra.price = 'C$' + money[1];
     listings.set(url, extra);
@@ -64,7 +65,7 @@ function parse(xml, listings = new Map()) {
     const image = desc.match(/<img[^>]+src="([^"]+)"/i)?.[1];
     out.push({ artist: parts[0], raw, url, date: tag('pubDate'), reserve: /reserve/i.test(detail),
       format: vinyl ? 'vinyl' : info.condition || info.pressingYear ? 'likely vinyl' : 'unknown',
-      cover: image?.startsWith(CDN) ? image : null, ...info, ...listings.get(url) });
+      cover: image?.startsWith(CDN) ? image : null, ...info, ...Object.fromEntries(Object.entries(listings.get(url)||{}).filter(([k])=>k!=='raw')) });
   }
   return out;
 }
@@ -103,8 +104,11 @@ async function view(){
    if (!pending) pending = refresh().finally(() => { pending = null; });
    try { await pending; } catch (e) { if (!cache) return { items: [], error: e.message }; }
  }
+ const inventory=(await store()).getKv('local-shop:inventory',null);
+ const merged=new Map((inventory?Object.values(inventory.rows).filter(x=>!x.removed):[]).map(x=>[x.url,x]));
+ for(const x of cache.items)if(!inventory?.rows[x.url]?.removed)merged.set(x.url,{...merged.get(x.url),...x});
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
- return {...cache,stale:Date.now()-cache.at>900000,items:cache.items.filter(x=>x.format==='vinyl').map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
+ return {...cache,stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
@@ -118,4 +122,60 @@ async function check(){
  await S.setKv('local-shop:history',Object.fromEntries(Object.entries(history).sort((a,b)=>b[1].lastSeen-a[1].lastSeen).slice(0,5000)));
  return {done:true,note:d.items.length+' shop listings; '+fresh.length+' new wantlist matches'};
 }
-module.exports = { parse, catalogue, view, check };
+// A complete scan is committed only after both categories reach a verified end.
+function reconcile(prior, items, at) {
+  const rows = {...(prior?.rows || {})}, events = [];
+  for (const x of items) {
+    const old = rows[x.url];
+    const event = !old ? 'arrival' : old.removed ? 'restock' : old.price && x.price && old.price !== x.price ? (amount(x.price)<amount(old.price)?'price-drop':'price-rise') : null;
+    if (prior && event) events.push({type:event,url:x.url,artist:x.artist,title:x.title,at,from:old?.price,to:x.price});
+    rows[x.url]={...old,...x,firstSeen:old?.firstSeen||at,lastSeen:at,missing:0,removed:false,change:event||old?.change,changedAt:event?at:old?.changedAt,prices:[...(old?.prices||[]),...(!old||old.price!==x.price?[{at,price:x.price}]:[])].slice(-100)};
+  }
+  const seen = new Set(items.map(x=>x.url));
+  for (const [url,x] of Object.entries(rows)) if (!seen.has(url)&&!x.removed) {
+    rows[url]={...x,missing:(x.missing||0)+1};
+    if(rows[url].missing>=2){rows[url].removed=true;events.push({type:'removed',url,artist:x.artist,title:x.title,at});}
+  }
+  return {at,rows,events:[...events,...(prior?.events||[])].slice(0,10000)};
+}
+const amount = p => Number(String(p||'').replace(/[^0-9.]/g,''))||0;
+async function scanInventory(){
+  // Explicit opt-in until the operator verifies shop access rules.
+  if(process.env.SHOP_INVENTORY_ENABLED!=='1') return {done:true,note:'Full inventory disabled; set SHOP_INVENTORY_ENABLED=1 after checking shop access rules'};
+  const S=await store(), items=new Map();
+  const robots=await readPage(HOST+'robots.txt');
+  if(!robots.trim()||/<html/i.test(robots))throw Error('Cannot verify crawl rules');
+  // Conservative: refuse any potentially relevant disallow rather than bypass it.
+  if(/^\s*Disallow:\s*\/(?:\s*$|records|\*)/im.test(robots))throw Error('Shop crawl rules restrict catalogue access');
+  const delay=Math.max(2100,...Array.from(robots.matchAll(/Crawl-delay:\s*([\d.]+)/gi),m=>Number(m[1])*1000));
+  for(const kind of ['new','used']){
+    const seen=new Set();
+    let complete=false;
+    for(let page=1;page<=250;page++){
+      await new Promise(r=>setTimeout(r,delay));
+      const url=HOST+'records/'+kind+'/'+(page===1?'':'page'+page+'.html');
+      const html=await readPage(url), listings=catalogue(html);
+      if(!listings.size)throw Error('Empty or unrecognized '+kind+' catalogue page '+page);
+      let added=0;
+      for(const [link,x] of listings){
+        const parts=x.raw.split(/\s+[-–—]\s+/);
+        if(parts.length<2)throw Error('Unrecognized listing title on '+kind+' page '+page);
+        if(seen.has(link))continue;
+        seen.add(link);added++;
+        const title=parts.slice(1).join(' - ');
+        if(/\b(?:cassette|new cd|used cd|compact disc)\b/i.test(title))continue;
+        items.set(link,{...x,...details(title),artist:parts[0],url:link,format:'vinyl',kind});
+      }
+      if(!added)throw Error('Repeated catalogue page');
+      const next=html.match(/href=["']([^"']*page(?:\d+)\.html[^"']*)["']/gi)||[];
+      if(!next.some(x=>new RegExp('page'+(page+1)+'\\.html(?:[?"\\x27]|$)').test(x))){complete=true;break;}
+    }
+    if(!complete)throw Error('Catalogue page limit reached');
+  }
+  const prior=S.getKv('local-shop:inventory',null);
+  if(prior && items.size<Object.values(prior.rows).filter(x=>!x.removed).length*0.6)throw Error('Unexpected inventory shrink; preserving prior snapshot');
+  const snapshot=reconcile(prior,[...items.values()],Date.now());
+  S.setKv('local-shop:inventory',snapshot);
+  return {done:true,note:items.size+' vinyl listings; '+snapshot.events.filter(x=>x.at===snapshot.at).length+' changes'};
+}
+module.exports = { parse, catalogue, view, check, scanInventory, reconcile };
