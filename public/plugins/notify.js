@@ -63,10 +63,10 @@
         return t >= t0 ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : t >= t0 - 6 * 864e5 ? d.toLocaleDateString([], { weekday: 'short' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
       function center(btn) {
         if (panel) return close();
-        panel = document.createElement('div'); panel.id = 'nt-panel'; document.body.appendChild(panel);
-        const pill = (window.CadenceIsland && window.CadenceIsland.pill()) || btn, r = pill.getBoundingClientRect(), W = Math.min(380, innerWidth - 16);
+        panel = document.createElement('div'); panel.id = 'nt-panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-label','The Press Desk'); document.body.appendChild(panel);
+        const pill = (window.CadenceIsland && window.CadenceIsland.pill()) || btn, r = pill.getBoundingClientRect(), W = Math.min(560, innerWidth - 24);
         panel.style.width = W + 'px';
-        if (pill.closest && pill.closest('#side-head')) { panel.style.left = Math.min(innerWidth - W - 8, r.right + 10) + 'px'; panel.style.top = r.top + 'px'; }   // the Island in the sidebar: open beside it
+        if (pill.closest && pill.closest('#side-head')) { panel.style.left = Math.min(innerWidth - W - 8, r.right + 10) + 'px'; panel.style.top = Math.max(12,Math.min(r.top,innerHeight-360)) + 'px'; }   // the Island in the sidebar: open beside it
         else { panel.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; panel.style.top = (r.bottom + 8) + 'px'; }
         draw();
         setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
@@ -78,13 +78,20 @@
         // the same notice again (Radar's weekly picks) is one row: the newest, with how many times before
         const groups = []; const byKey = new Map();
         for (const n of l) { const k = n.pid + '\u0000' + n.title; const g = byKey.get(k); if (g) { g.more++; if (!n.read) g.unread = true; } else { const x = { n, more: 0, unread: !n.read }; byKey.set(k, x); groups.push(x); } }
-        const row = g => { const n = g.n; return `<button class="nt-it ${g.unread ? 'new' : ''}" data-id="${esc(n.id)}"><span class="nt-ic">${iconOf(n.pid)}</span><span class="nt-tx"><span class="nt-src">${esc(nameOf(n.pid))}</span><b>${esc(n.title)}</b>${n.body ? `<span class="nt-b">${esc(n.body)}</span>` : ''}${g.more ? `<span class="nt-more">and ${g.more} time${g.more === 1 ? '' : 's'} before</span>` : ''}</span><span class="nt-t">${ago(n.at)}</span></button>`; };
-        const sec = (title, xs) => xs.length ? `<div class="nt-sec">${title}</div>` + xs.map(row).join('') : '';
-        panel.innerHTML = `<header><b>THE PRESS DESK</b>${inQuiet() ? '<span class="nt-q">Quiet hours</span>' : ''}<span class="sp"></span><button data-nt="read" title="Mark all read">Mark read</button><button data-nt="clear" title="Clear all">Clear</button><button data-nt="cfg" title="Settings">${api.ui.icon('settings')}</button></header>
-          <div class="nt-list">${l.length ? sec('Today', groups.filter(g => g.n.at >= t0)) + sec('Earlier', groups.filter(g => g.n.at < t0)) : '<div class="nt-empty">You’re all caught up.</div>'}</div>`;
+        const classify = n => {
+          const m = n.title.match(/^(.+?):\s+(.+?) played (?:them (?:once|twice|\d+ times): latest )?[“"](.+?)[”"](.*)$/i);
+          if(m)return {category:'ON AIR',headline:m[1],detail:m[3],source:m[2],extra:m[4],mark:'FM'};
+          if(/friday mix/i.test(n.title))return {category:'YOUR WEEKLY EDITION',headline:n.title,mark:'45'};
+          if(/vinyl|wantlist|record shop/i.test(n.title+' '+n.body))return {category:'THE DIG',headline:n.title,mark:'LP'};
+          if(/download/i.test(n.title))return {category:'ACQUISITIONS',headline:n.title,mark:'↓'};
+          return {category:'NEWSWIRE',headline:n.title,mark:'M.'};
+        };
+        const row = g => {const n=g.n,c=classify(n);return `<button class="nt-it ${g.unread?'new':''}" data-id="${esc(n.id)}"><span class="nt-ic nt-print" aria-hidden="true">${esc(c.mark)}</span><span class="nt-tx"><span class="nt-src">${esc(c.category)}${c.source?' / '+esc(c.source):''}</span><b>${esc(c.headline)}</b>${c.detail?`<span class="nt-song">${esc(c.detail)}</span>`:''}${c.extra?`<span class="nt-b">${esc(c.extra)}</span>`:''}${n.body?`<span class="nt-b">${esc(n.body)}</span>`:''}${g.more?`<span class="nt-more">+${g.more} earlier updates</span>`:''}${n.route?'<span class="nt-jump">EXPLORE →</span>':''}</span><span class="nt-t">${ago(n.at)}</span></button>`;};
+        const sec=(title,xs)=>xs.length?`<div class="nt-sec">${title}</div>`+xs.map(row).join(''):'';
+        panel.innerHTML=`<header><span class="nt-edition">MUSIC. / YOUR PERSONAL NEWSWIRE</span><span class="sp"></span><button data-nt="cfg" title="Settings">${api.ui.icon('settings')}</button><button data-nt="close" aria-label="Close Press Desk">✕</button></header><div class="nt-mast"><h2>THE PRESS<br>DESK.</h2><span class="nt-stamp">${unread()}<small>NEW</small></span></div><div class="nt-edition-line">${esc(new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'}))}${inQuiet()?' / QUIET HOURS':''}</div><div class="nt-list">${l.length?sec('LATEST / UNREAD',groups.filter(g=>g.unread))+sec('THE ARCHIVE',groups.filter(g=>!g.unread)):'<div class="nt-empty">You’re all caught up.</div>'}</div><footer><button data-nt="read">MARK ALL READ</button><button data-nt="clear">CLEAR HISTORY</button></footer>`;
         panel.onclick = e => {
           const b = e.target.closest('[data-nt]'), it = e.target.closest('.nt-it');
-          if (b) { const k = b.dataset.nt; if (k === 'read') setList(list().map(n => ({ ...n, read: true }))); if (k === 'clear') setList([]); if (k === 'cfg') { close(); G.settings(); return; } draw(); return; }
+          if (b) { const k = b.dataset.nt; if(k==='close'){close();return;} if (k === 'read') setList(list().map(n => ({ ...n, read: true }))); if (k === 'clear') setList([]); if (k === 'cfg') { close(); G.settings(); return; } draw(); return; }
           if (it) { const n = list().find(x => x.id === it.dataset.id); setList(list().map(x => n && x.pid === n.pid && x.title === n.title ? { ...x, read: true } : x)); close(); if (n) go(n); }
         };
         // opening the centre marks things as seen (dots stay until you click or mark read)
@@ -165,7 +172,22 @@
         .nt-acts{grid-column:1/-1;display:flex;gap:6px;margin-top:5px}.nt-acts i{font-style:normal;font:600 11.5px Inter,system-ui;border:1px solid var(--line);border-radius:var(--r-s);padding:2px 9px;background:var(--bg)}.nt-acts i:hover{border-color:var(--accent);color:var(--accent)}
         .nt-empty{padding:34px 14px;text-align:center;color:var(--muted);font-size:13px}
         .nt-grid{display:grid;grid-template-columns:1fr auto auto;gap:6px 18px;align-items:center;font-size:13px}.nt-grid b{font-size:11px;color:var(--muted);font-weight:600}.nt-grid input{justify-self:center}`;
-        document.head.appendChild(st);
+        st.textContent += `
+#nt-panel{max-height:min(84vh,820px);background:#e9e3d5;color:#191919;box-shadow:8px 8px 0 #0009;border:1px solid #191919;border-top:6px solid #c5a044}
+#nt-panel header{padding:12px 18px;border:0}.nt-edition{font-size:10px;font-weight:900;letter-spacing:.12em}
+.nt-mast{display:flex;align-items:center;justify-content:space-between;padding:12px 22px 18px;background:radial-gradient(circle,#19191918 .6px,transparent .8px) 0 0/4px 4px}
+.nt-mast h2{font:italic 900 clamp(42px,6vw,76px)/.82 Impact,'Arial Narrow',sans-serif;letter-spacing:-.055em;margin:0;color:#191919}
+.nt-stamp{display:grid;place-items:center;background:#c5a044;color:#191919;padding:10px 18px;transform:rotate(7deg);font:900 38px/1 Impact,sans-serif;box-shadow:3px 3px 0 #191919}.nt-stamp small{font:900 10px system-ui;letter-spacing:.15em}
+.nt-edition-line{background:#191919;color:#e9e3d5;padding:8px 18px;text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:.09em}
+.nt-list{padding:0 18px}.nt-sec{background:#c5a044;color:#191919;padding:7px 10px;margin:12px 0 0;font-weight:900}
+.nt-it{grid-template-columns:66px minmax(0,1fr) auto;gap:12px;padding:16px 0;border-bottom:1px solid #b8ae99}.nt-it:hover{background:#dcd1bb}
+.nt-it .nt-print{width:62px;height:62px;border-radius:0;background:repeating-radial-gradient(circle at center,#191919 0 3px,#45413a 4px 5px);color:#e9e3d5;font:italic 900 25px Impact,sans-serif;box-shadow:3px 3px 0 #c5a044;transform:rotate(-2deg)}
+.nt-it .nt-src{font-size:10px;font-weight:900;letter-spacing:.09em;color:#615745}.nt-it b,.nt-it.new b{font-size:19px;line-height:1.1;font-weight:850;color:#191919;margin:4px 0}.nt-song{font-size:15px;font-weight:650}.nt-jump{font-size:10px;font-weight:900;margin-top:7px;color:#685019}.nt-it:not(.new){opacity:.78}
+#nt-panel footer{display:flex;justify-content:space-between;padding:12px 18px;border-top:2px solid #191919}#nt-panel footer button{border:0;background:none;color:#191919;font-size:11px;font-weight:900;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){#nt-panel{animation:pressUnfold .3s cubic-bezier(.16,1,.3,1) both;transform-origin:top left}@keyframes pressUnfold{from{opacity:0;transform:translateX(-12px) rotate(-2deg) scale(.97)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){#nt-panel{animation:none}}
+@media(max-width:480px){.nt-mast h2{font-size:48px}.nt-it{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.nt-it .nt-print{width:44px;height:44px}}
+`;document.head.appendChild(st);
       }
       G.list = list;
     },
