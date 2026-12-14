@@ -108,3 +108,23 @@ test('HTTP 502 from an outside site: tried again quietly, a failure only when it
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
   expect(r).toEqual({ fails: 0, ok: true, note: "The other end didn't answer this time (HTTP 502). Trying again in 5 minutes.", inMin: 5 });
 });
+
+test('scheduler bounds concurrency and prioritizes manual requests', () => {
+  const d = mkdtempSync(join(tmpdir(), 'music-sched-cap-'));
+  try {
+    const out = spawnSync(process.execPath, ['-e', `
+      const S = require('./server/lib/scheduler'), order = [];
+      let active = 0, peak = 0, release;
+      S.add('hold', async () => { active++; peak = Math.max(peak, active); await new Promise(r => release = r); active--; }, { first: 0 });
+      for (const name of ['normal', 'manual']) S.add(name, async () => { order.push(name); active++; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 30)); active--; }, { first: 0 });
+      S._tick();
+      S.control('manual', { action: 'run' });
+      release();
+      setTimeout(() => { console.log(JSON.stringify({ order, peak })); process.exit(0); }, 500);
+    `], { env: { ...process.env, DATA_DIR: d, JOBS_MAX_RUNNING: '1', SCHEDULER_TICK: '20' }, encoding: 'utf8' });
+    expect(out.status, out.stderr).toBe(0);
+    const result = JSON.parse(out.stdout.trim().split('\\n').pop());
+    expect(result.peak).toBe(1);
+    expect(result.order).toEqual(['manual', 'normal']);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
