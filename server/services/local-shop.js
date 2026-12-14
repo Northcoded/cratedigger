@@ -18,7 +18,7 @@ function parse(xml){
 let cache=null, pending=null;
 const store=()=>import('./radar/lib/store.mjs');
 async function view(){
- if(!cache)cache=(await store()).getKv('local-shop:latest',null);
+ const saved=(await store()).getKv('local-shop:latest',null);if(saved&&(!cache||saved.at>cache.at))cache=saved;
  if(!cache||Date.now()-cache.at>900000){
  if(!pending)pending=(async()=>{try{const r=await fetch(FEED,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);const xml=await r.text();if(xml.length>2000000||!/<rss\b/i.test(xml))throw Error('Invalid RSS');cache={at:Date.now(),items:parse(xml)};await (await store()).setKv('local-shop:latest',cache);}finally{pending=null;}})();
  try{await pending}catch(e){if(!cache)return {items:[],error:e.message};}
