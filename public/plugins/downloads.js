@@ -126,11 +126,17 @@
         if (!G.d) { el.innerHTML = api.ui.skeleton(3, 'Loading downloads'); load().then(changed); return; }
         const D = G.d, S = D.sources, ic = n => api.ui.icon(n);
         const src = (on, name, what) => `<li class="${on ? 'on' : ''}">${ic(on ? 'circle-check' : 'circle')}<b>${name}</b> <span class="muted">${what}</span></li>`;
+        const groups = [
+          {name:'On the way', hint:'Searching and transferring', jobs:D.jobs.filter(j=>['waiting','looking','getting'].includes(j.status))},
+          {name:'Awaiting library import', hint:'Downloaded, waiting for Beets', jobs:D.jobs.filter(j=>j.status==='done' && j.beets && !['filed','gone'].includes(j.beets.state))},
+          {name:'Needs attention', hint:'Retry or inspect what happened', jobs:D.jobs.filter(j=>['failed','none'].includes(j.status) || (j.status==='done' && j.beets?.state==='gone'))},
+          {name:'Ready and history', hint:'Completed and other requests', jobs:D.jobs.filter(j=>!['waiting','looking','getting','failed','none'].includes(j.status) && !(j.status==='done' && j.beets && j.beets.state!=='filed'))}
+        ];
         const row = j => {
           const busy = ['waiting', 'looking', 'getting'].includes(j.status), what = j.kind === 'album' ? `${E(j.album)} <span class="muted">(record)</span>` : E(j.title);
           const where = j.status === 'done' ? [j.source, j.format || j.qualityLabel, j.files && j.files.length > 1 ? `${j.files.length} files` : ''].filter(Boolean).join(' · ') : '';
           return `<li class="dl-r ${E(j.status)}"><span class="dl-i">${ic(busy ? 'loader' : j.status === 'done' ? 'circle-check' : j.status === 'waiting' ? 'clock' : 'circle')}</span>
-            <div class="dl-m"><b>${what}</b><span><a class="ar-link" href="#view-artist" data-artist="${E(j.artist)}">${E(j.artist)}</a> · ${E(LABEL[j.status] || j.status)}${j.note ? ' · ' + E(j.note) : ''}${where ? ' · ' + E(where) : ''}${j.from ? ' · ' + E(j.from) : ''} · ${ago(j.at || j.added)}</span>
+            <div class="dl-m"><b tabindex="0" data-peek="${j.kind === 'album' ? 'album' : 'song'}" data-a="${E(j.artist)}" data-t="${E(j.kind === 'album' ? j.album : j.title)}">${what}</b><span><a class="ar-link" href="#view-artist" data-artist="${E(j.artist)}">${E(j.artist)}</a> · ${E(LABEL[j.status] || j.status)}${j.note ? ' · ' + E(j.note) : ''}${where ? ' · ' + E(where) : ''}${j.from ? ' · ' + E(j.from) : ''} · ${ago(j.at || j.added)}</span>
             ${busy ? progHtml(j) : ''}${beetsLine(j, D.beets)}${stepsHtml(j)}
             ${j.status === 'done' && j.files && j.files[0] ? `<code class="dl-f">${E(j.files[0])}${j.files.length > 1 ? ' …' : ''}</code>` : ''}</div>
             <span class="dl-a">${j.status === 'done' && j.files && j.files[0] ? `<button class="btn sm" data-dl="play:${E(j.id)}">${ic('play')} Play</button>` : ''}
@@ -138,11 +144,12 @@
             ${['failed', 'none'].includes(j.status) ? `<button class="btn sm" data-dl="retry:${E(j.id)}">${ic('refresh-cw')} Try again</button>` : ''}
             ${busy ? '' : `<button class="btn sm ghost" data-dl="remove:${E(j.id)}" title="Take it off this list (the file stays in your music)" aria-label="Take it off this list">${ic('x')}</button>`}</span></li>`;
         };
-        el.innerHTML = `<div class="dl">
+        el.innerHTML = `<div class="dl dl-dashboard">
+          <div class="dl-overview">${groups.map(g=>`<a href="#dl-group-${groups.indexOf(g)}" class="dl-metric" data-dl-group="${groups.indexOf(g)}"><strong>${g.jobs.length}</strong><b>${E(g.name)}</b><small>${E(g.hint)}</small></a>`).join('')}</div>
           <form class="dl-add" id="dl-add"><input class="inp" id="dl-ar" placeholder="Artist" autocomplete="off" data-no-grammar><input class="inp" id="dl-ti" placeholder="Song, or a record" autocomplete="off" data-no-grammar>
             <div class="seg" id="dl-k"><button type="button" class="on" data-k="track">Song</button><button type="button" data-k="album">Record</button></div><button class="btn pri" type="submit">${ic('download')} Get it</button></form>
           ${D.music && !D.music.ok ? `<p class="dl-note">${ic('info')} ${E(D.music.note)}</p>` : ''}
-          ${D.jobs.length ? `<ul class="dl-l">${D.jobs.map(row).join('')}</ul>` : `<p class="muted">Nothing yet. Press ${ic('download')} beside a song in Music Radar, or type one above.</p>`}
+          ${D.jobs.length ? groups.map((g,i)=>g.jobs.length ? `<section class="dl-group" id="dl-group-${i}"><header><h3>${E(g.name)}</h3><span>${g.jobs.length}</span></header><ul class="dl-l">${g.jobs.map(row).join('')}</ul></section>` : '').join('') : `<p class="muted">Nothing yet. Press ${ic('download')} beside a song in Music Radar, or type one above.</p>`}
           <details class="dl-set"><summary>Sources and settings</summary>
             <ul class="dl-src">${src(S.slskd, 'Soulseek', 'through your slskd: songs and records, often lossless. Looked at first.')}${src(S.ytdlp, 'YouTube Music, YouTube and SoundCloud', 'through yt-dlp, kept up to date on the NAS: songs.')}${src(S.usenet, 'Usenet', `a newznab indexer and ${S.usenetClient || 'SABnzbd or NZBGet'}: records.`)}</ul>
             <p class="muted">Addresses and keys go in Settings → Connections. The music folder is <code>${E((D.music && D.music.path) || '/music')}</code> inside CRATE DIGGER: set MUSIC_PATH in .env on the NAS to your music share, and point Navidrome, Plex or Jellyfin at the same folder.</p>
@@ -151,7 +158,7 @@
             <label class="dl-tg"><input type="checkbox" id="dl-singles" ${D.settings && D.settings.newSingles ? 'checked' : ''}> Get new singles from artists you follow when they come out</label>
             <p class="muted">Songs from YouTube or SoundCloud are looked for again on Soulseek after a week, and swapped for a better copy when there is one.</p>
           </details></div>
-          <style>.dl-add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.dl-add .inp{flex:1 1 160px;min-width:0}.dl-l{list-style:none;padding:0;margin:0}
+          <style>.dl-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:0 0 24px}.dl-metric{display:flex;flex-direction:column;gap:5px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none}.dl-metric strong{font-size:36px;line-height:1;color:var(--accent)}.dl-metric small{color:var(--muted)}.dl-group{margin:24px 0}.dl-group header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}.dl-group h3{font-size:20px;margin:0}.dl-group header span{color:var(--muted)}.dl-dashboard .dl-r{padding:16px 12px;gap:14px}.dl-dashboard .dl-r.failed,.dl-dashboard .dl-r.none{border-left:3px solid #b66b55}.dl-dashboard .dl-r.getting{border-left:3px solid var(--accent)}.dl-dashboard .dl-m>b{font-size:16px;cursor:pointer}.dl-dashboard .dl-bar{height:9px;max-width:620px}.dl-add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.dl-add .inp{flex:1 1 160px;min-width:0}.dl-l{list-style:none;padding:0;margin:0}
           .dl-r{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.dl-i{color:var(--muted);padding-top:2px}.dl-r.done .dl-i{color:var(--accent)}
           .dl-r.looking .dl-i svg,.dl-r.getting .dl-i svg{animation:dl-spin 1.6s linear infinite}@keyframes dl-spin{to{transform:rotate(360deg)}}
           .dl-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dl-m>span{font-size:12.5px;color:var(--muted)}.dl-f{font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -163,6 +170,7 @@
           .dl-st li{display:flex;gap:6px;align-items:flex-start;color:var(--muted)}.dl-st li svg{width:14px;height:14px;flex:none;margin-top:1px}.dl-st li.ok svg{color:var(--accent)}.dl-st-t{min-width:58px;color:var(--faint);font-variant-numeric:tabular-nums}
           @media (prefers-reduced-motion:reduce){.dl-bar-i i{animation:none}.dl-bar i{transition:none}}
           @media (max-width:640px){.dl-r{flex-wrap:wrap}.dl-a{width:100%;justify-content:flex-start;padding-left:26px}}</style>`;
+        el.querySelectorAll('[data-dl-group]').forEach(b=>b.onclick=e=>{e.preventDefault();el.querySelector('#dl-group-'+b.dataset.dlGroup)?.scrollIntoView({block:'start'});});
         let kind = 'track';
         el.querySelectorAll('#dl-k button').forEach(b => b.onclick = () => { kind = b.dataset.k; el.querySelectorAll('#dl-k button').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#dl-ti').placeholder = kind === 'album' ? 'Record' : 'Song'; });
         el.querySelector('#dl-add').onsubmit = e => { e.preventDefault(); const a = el.querySelector('#dl-ar').value.trim(), t = el.querySelector('#dl-ti').value.trim(); if (!a || !t) return;
