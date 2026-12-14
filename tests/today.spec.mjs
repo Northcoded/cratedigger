@@ -49,7 +49,7 @@ test('the page: the home, with the date, the years past and the shared buttons; 
   const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto(B + '/');
   // the home: opened with no page named
-  await expect(page.locator('.td-day')).toHaveText(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), { timeout: 15000 });
+  await expect(page.locator('.td-day')).toHaveText(new Date().toLocaleDateString('en-US', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }), { timeout: 15000 });
   const past = page.locator('.td-c', { hasText: 'This week in years past' });
   await expect(past).toContainText('Blackstar'); await expect(past).toContainText('#1 on the Billboard 200');
   await expect(past).toContainText("KEXP's most played (3 plays)");
