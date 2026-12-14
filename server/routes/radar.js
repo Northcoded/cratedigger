@@ -34,6 +34,7 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
     if (p === '/api/radar/get/file' && req.method === 'GET') return G.stream(req, res, url.searchParams.get('p'));
     return send(res, 404, { error: 'Not found' });
   }
+  if (p === '/api/radar/local-shop' && req.method === 'GET') return send(res, 200, await require('../services/local-shop').view());
   // Pitchfork reviews (services/pitchfork.js, data/pitchfork.db)
   if (p.startsWith('/api/radar/pitchfork')) {
     const PF = require('../services/pitchfork'), q = Object.fromEntries(url.searchParams);
