@@ -16,7 +16,7 @@
   const actions=(a,t,k)=> '<span class="mp-get" data-a="'+E(a)+'" data-t="'+E(t)+'" data-kind="'+E(k)+'">'+(window.CadenceGet?.button(a,t,k)||'')+'</span>';
   async function sync(){
     if(!panel||panel.hidden||!window.CadenceGet)return;
-    await window.CadenceGet.load();
+    try{await window.CadenceGet.load();}catch{return;}
     if(panel.hidden)return;
     for(const n of panel.querySelectorAll('.mp-get')){
       if(n.contains(document.activeElement))continue;
@@ -46,7 +46,7 @@
       if(a==='back'){const prev=history.pop();if(prev)show(prev);return;}
       if(a==='profile'){const name=current.artist;close();window.CadenceArtist?.open(name);return;}
       if(a==='play'){window.CadencePreview?.play(current.artist,current.title||'');return;}
-      if(a==='artist'||a==='album'){history.push(current);show({kind:a,artist:current.artist,title:b.dataset.title});}
+      if(a==='artist'||a==='album'||a==='song'){history.push(current);show({kind:a,artist:current.artist,title:b.dataset.title});}
     });
   }
   async function show(v){
@@ -62,6 +62,13 @@
       const selected=albums.find(x=>x.title.toLowerCase()===String(v.title||'').toLowerCase());
       panel.innerHTML=head()+'<div class="mp-body"><div class="mp-hero">'+image(v.kind==='album'?selected?.cover:d.art)+'<div><h3>'+E(v.title||d.name||v.artist)+'</h3><p>'+E(v.title?v.artist:[d.mb?.area,d.mb?.type].filter(x=>typeof x==='string').join(' · '))+'</p></div></div><div class="mp-actions">'+button('Listen','play')+button('Artist profile','profile')+(v.title?actions(v.artist,v.title,v.kind):'')+'</div>'+
       (v.kind==='artist'?'<h4>Discography</h4>'+(albums.length?albums.map(x=>'<div class="mp-release">'+image(x.cover)+'<button data-mp-action="album" data-title="'+E(x.title)+'"><b>'+E(x.title)+'</b><small>'+E(String(x.date||'').slice(0,4))+'</small></button>'+actions(v.artist,x.title,'album')+'</div>').join(''):'<p class="muted">No albums found.</p>'):v.kind==='album'?'<p class="muted">'+E(selected?.date||'')+'</p>':'')+'</div>';position();
+      if(v.kind==='album'){
+        const slot=document.createElement('section');slot.innerHTML='<h4>Tracklist</h4><p class="muted">Looking up tracks…</p>';panel.querySelector('.mp-body').append(slot);
+        fetch('api/radar/peek-tracks?artist='+encodeURIComponent(v.artist)+'&title='+encodeURIComponent(v.title)).then(r=>r.json()).then(d=>{
+          if(token!==seq)return;
+          slot.innerHTML='<h4>Tracklist</h4>'+((d.tracks||[]).map((t,i)=>'<div class="mp-release"><small>'+(i+1)+'</small><button data-mp-action="song" data-title="'+E(t)+'">'+E(t)+'</button>'+actions(v.artist,t,'song')+'</div>').join('')||'<p class="muted">No verified tracklist available.</p>');
+        }).catch(()=>{if(token===seq)slot.textContent='Tracklist unavailable.';});
+      }
       if(v.kind==='album')fetch('api/radar/local-shop').then(r=>r.json()).then(shop=>{
         if(token!==seq)return;
         const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
