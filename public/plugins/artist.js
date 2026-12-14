@@ -1055,6 +1055,27 @@
         .ap[data-artist-signature="canadiana"] .ap-jr li{padding-block:12px}
         .ap[data-artist-signature="canadiana"] .ap-tabs button.on{background:transparent}
         @media(max-width:700px){.ap[data-artist-signature="canadiana"] .ap-hero{min-height:300px}.ap[data-artist-signature="canadiana"] .ap-hero-txt{padding:18px}.ap[data-artist-signature="canadiana"] .ap-hero.no-cut .ap-hlogo{left:18px;max-height:65px}}
+
+html:has(.ap[data-artist-signature="kid-a"]){--bg:#141b21;--side:#141b21;--panel:#202c34;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#f0a3a3 22%,#141b21);--hover:#202c34;--accent:#f0a3a3;--accent-soft:color-mix(in srgb,#f0a3a3 18%,#141b21);--on-accent:#141b21}
+html:has(.ap[data-artist-signature="discovery"]){--bg:#151526;--side:#151526;--panel:#24243e;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#c4c5ff 22%,#151526);--hover:#24243e;--accent:#c4c5ff;--accent-soft:color-mix(in srgb,#c4c5ff 18%,#151526);--on-accent:#151526}
+html:has(.ap[data-artist-signature="unknown-pleasures"]){--bg:#080808;--side:#080808;--panel:#141414;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#eeeeee 22%,#080808);--hover:#141414;--accent:#eeeeee;--accent-soft:color-mix(in srgb,#eeeeee 18%,#080808);--on-accent:#080808}
+html:has(.ap[data-artist-signature="starman"]){--bg:#211525;--side:#211525;--panel:#38243e;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#ff9bac 22%,#211525);--hover:#38243e;--accent:#ff9bac;--accent-soft:color-mix(in srgb,#ff9bac 18%,#211525);--on-accent:#211525}
+html:has(.ap[data-artist-signature="pepper"]){--bg:#261b20;--side:#261b20;--panel:#402b32;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#ffce83 22%,#261b20);--hover:#402b32;--accent:#ffce83;--accent-soft:color-mix(in srgb,#ffce83 18%,#261b20);--on-accent:#261b20}
+html:has(.ap[data-artist-signature="grunge"]){--bg:#1c1913;--side:#1c1913;--panel:#30291c;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#e6c66e 22%,#1c1913);--hover:#30291c;--accent:#e6c66e;--accent-soft:color-mix(in srgb,#e6c66e 18%,#1c1913);--on-accent:#1c1913}
+html:has(.ap[data-artist-signature="desert-radio"]){--bg:#160909;--side:#160909;--panel:#240e0e;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#ff7770 22%,#160909);--hover:#240e0e;--accent:#ff7770;--accent-soft:color-mix(in srgb,#ff7770 18%,#160909);--on-accent:#160909}
+html:has(.ap[data-artist-signature="punk-zine"]){--bg:#19121b;--side:#19121b;--panel:#261b29;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#ff9edb 22%,#19121b);--hover:#261b29;--accent:#ff9edb;--accent-soft:color-mix(in srgb,#ff9edb 18%,#19121b);--on-accent:#19121b}
+html:has(.ap[data-artist-signature="physical-graffiti"]){--bg:#201a14;--side:#201a14;--panel:#2e261d;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#e4bb83 22%,#201a14);--hover:#2e261d;--accent:#e4bb83;--accent-soft:color-mix(in srgb,#e4bb83 18%,#201a14);--on-accent:#201a14}
+html:has(.ap[data-artist-signature="getting-killed"]){--bg:#171918;--side:#171918;--panel:#222624;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#d5df9b 22%,#171918);--hover:#222624;--accent:#d5df9b;--accent-soft:color-mix(in srgb,#d5df9b 18%,#171918);--on-accent:#171918}
+html:has(.ap[data-artist-signature]) .side{background:var(--side);border-color:var(--line)}
+html:has(.ap[data-artist-signature]) #pc-mini{background:var(--panel);border-color:var(--line);color:var(--text)}
+.ap[data-artist-signature]:not([data-artist-signature="dark-side"]):not([data-artist-signature="canadiana"]) .ap-hero-clip{border-radius:0;background:transparent}
+.ap[data-artist-signature]:not([data-artist-signature="dark-side"]):not([data-artist-signature="canadiana"]) .ap-hero-clip::after{background:linear-gradient(90deg,var(--bg),transparent 70%),linear-gradient(0deg,var(--bg),transparent 35%)}
+.ap[data-artist-signature="punk-zine"] .ap-pane h3,.ap[data-artist-signature="desert-radio"] .ap-pane h3{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.045em}
+.ap[data-artist-signature="punk-zine"] .ap-tabs button.on{border-bottom:3px solid var(--accent);background:var(--accent-soft)}
+.ap[data-artist-signature="punk-zine"] .ap-tile{box-shadow:3px 3px 0 var(--line)}
+.ap[data-artist-signature="physical-graffiti"] .ap-pane h3,.ap[data-artist-signature="getting-killed"] .ap-pane h3{font-family:Georgia,serif;font-size:24px}
+.ap[data-artist-signature="unknown-pleasures"] .ap-pane section,.ap[data-artist-signature="getting-killed"] .ap-pane section{background:transparent;border:0;border-radius:0;padding-inline:0}
+.ap[data-artist-signature="unknown-pleasures"] .ap-tile{border-radius:0}
 `;
       document.head.appendChild(css);
       return () => { window.removeEventListener('cadence-artist', onOpen); window.removeEventListener('cadence-want', onWant); window.removeEventListener('cadence-follow', onWant); clearTimeout(fwT1); clearInterval(fwT2); clearTimeout(msT1); clearInterval(msT2); css.remove(); };
