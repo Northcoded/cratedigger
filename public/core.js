@@ -1974,7 +1974,12 @@
     const r = route();
     const nav = (id, ic, label) => `<a class="${r === id ? 'on' : ''}" ${r === id ? 'aria-current="page"' : ''} href="#${id}"><span class="ic">${ic}</span><span class="t">${label}</span></a>`;
     if (!$('#side-head').firstChild) $('#side-head').innerHTML = `<div class="brand"><span class="music-label-mark" aria-hidden="true"><i></i><b>M.</b></span><span class="music-wordmark">${esc(APP.name)}.</span><kbd title="Command palette">⌘K</kbd></div>`;
-    $('#side-main').innerHTML = sideViews(r, nav);
+    // Rebuilding identical navigation restarts its entrance animation.
+    const side = $('#side-main'), navigation = sideViews(r, nav);
+    if (side.lastNavigation !== navigation) {
+      side.innerHTML = navigation;
+      side.lastNavigation = navigation;
+    }
     $('#side-foot').innerHTML = `<div class="foot-row"><span class="sync ${Store.status === 'synced' ? 'ok' : ''}" id="sync"><i></i><span>${Store.status === 'synced' ? (Store.server ? 'Synced to NAS' : 'Synced') : 'This browser'}</span></span></div>
       <div class="foot-btns"><button data-act="shortcuts" title="Keyboard shortcuts (?)">${NAV_ICONS.keys}<span>Keys</span></button><button data-act="theme" title="Switch light or dark mode">${NAV_ICONS.palette}<span>Mode</span></button><button data-act="open-plugins" title="Plugins">${NAV_ICONS.puzzle}<span>Plugins</span></button><button data-act="settings" title="Settings">${NAV_ICONS.gear}<span>Settings</span></button></div>`;
     emit('render:side', {});
@@ -2033,6 +2038,7 @@
         if (img.hasAttribute('data-fresh')) continue;
         const l = k.imgs.get(img.getAttribute('src')); if (!l || !l.length) continue;
         const old = l.shift();
+        if (old.isConnected) continue;
         for (const at of [...old.attributes]) if (!img.hasAttribute(at.name)) old.removeAttribute(at.name);
         for (const at of [...img.attributes]) if (old.getAttribute(at.name) !== at.value) old.setAttribute(at.name, at.value);
         img.replaceWith(old);
@@ -2083,7 +2089,8 @@
       if (pv) {
         if (pv.group === 'music' && !pv.hidden && S.settings.musicTab !== pv.id) { S.settings.musicTab = pv.id; persistLocal(); }
         delete v.dataset.drawn;
-        v.innerHTML = `<div class="head ${r === 'view-home' ? 'dig-shell-heading' : ''}"><div><h1>${(pv.site ? logoHtml(pv.site, { size: 28, cls: 'h1-logo' }) : '') + esc(pv.title)}</h1>${pv.subtitle ? `<div class="sub">${esc(pv.subtitle)}</div>` : ''}</div></div><div id="pv"></div>`;
+        // Opt-in views reconcile their own content on same-route updates.
+        if (changed || !pv.keepMounted || !v.querySelector(':scope > #pv')) v.innerHTML = `<div class="head ${r === 'view-home' ? 'dig-shell-heading' : ''}"><div><h1>${(pv.site ? logoHtml(pv.site, { size: 28, cls: 'h1-logo' }) : '') + esc(pv.title)}</h1>${pv.subtitle ? `<div class="sub">${esc(pv.subtitle)}</div>` : ''}</div></div><div id="pv"></div>`;
         try {
           pv.render($('#pv'), makeApi(pv.pid));
         } catch (e) {
