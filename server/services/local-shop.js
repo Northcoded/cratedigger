@@ -80,7 +80,7 @@ async function readPage(url) {
 async function refresh() {
   const xml = await readPage(FEED);
   if (!/<rss\b/i.test(xml)) throw Error('Invalid RSS');
-  const items = parse(xml);
+  const items = parse(xml).filter(x => x.format === 'vinyl');
   // Respect the shop's two-second crawl delay. Never request individual products.
   const pause = () => new Promise(resolve => setTimeout(resolve, 2100));
   for (const path of ['collection/?sort=newest&limit=48', 'collection/page2.html?limit=48&sort=newest']) {
@@ -92,19 +92,19 @@ async function refresh() {
       for (const item of items) if (!item.price) Object.assign(item, listings.get(item.url));
     } catch { break; } // Keep the feed usable if prices are unavailable.
   }
-  cache = { at: Date.now(), items, version: 2 };
+  cache = { at: Date.now(), items, version: 3 };
   (await store()).setKv('local-shop:latest', cache);
 }
 let cache=null, pending=null;
 const store=()=>import('./radar/lib/store.mjs');
 async function view(){
  const saved=(await store()).getKv('local-shop:latest',null);if(saved&&(!cache||saved.at>cache.at))cache=saved;
- if (!cache || cache.version !== 2 || Date.now() - cache.at > 900000) {
+ if (!cache || cache.version !== 3 || Date.now() - cache.at > 900000) {
    if (!pending) pending = refresh().finally(() => { pending = null; });
    try { await pending; } catch (e) { if (!cache) return { items: [], error: e.message }; }
  }
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
- return {...cache,stale:Date.now()-cache.at>900000,items:cache.items.map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
+ return {...cache,stale:Date.now()-cache.at>900000,items:cache.items.filter(x=>x.format==='vinyl').map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
