@@ -46,6 +46,8 @@
         const R = d.radar || {}, picks = R.picks || [], past = d.past || [];
         askArt([...picks, ...(d.wantlist || []), ...(d.released || []), ...past.flatMap(p => p.charts.filter(c => c.kind === 'album').map(c => ({ artist: first(c.artist), title: c.title })))]);
         const top = [];
+        top.push('<section class="td-c" data-local-today><h3>Something Else Records</h3><a href="#view-local-shop">Browse your local vinyl arrivals →</a></section>');
+        fetch('api/radar/local-shop').then(r=>r.json()).then(shop=>{const n=el.querySelector('[data-local-today]');if(!n)return;const matches=(shop.items||[]).filter(x=>x.want&&x.format==='vinyl').slice(0,6);if(matches.length)n.insertAdjacentHTML('beforeend','<p>On your vinyl wantlist</p><ul class="td-l">'+matches.map(x=>item(x,'album','Local shop','<a href="'+E(x.url)+'" target="_blank" rel="noopener">Check shop availability</a>')).join('')+'</ul>');}).catch(()=>{});
         if (d.friday) top.push(`<a class="td-fri" href="#view-mix">${ic('disc-3')}<span><b>Your Friday mix is ready.</b> <span class="muted">New picks for you, and new music from people you follow.</span></span></a>`);
         // the shelf: new on Radar, covers first
         if (picks.length) top.push(`<section class="td-c td-new"><h3>${ic('radar')}New on Radar <button class="btn sm ghost td-flip" data-crate="radar">${ic('gallery-horizontal')} Flip through</button></h3>
