@@ -1013,6 +1013,25 @@
         .main:has(.ap[data-artist-signature="starman"]){--artist-glow:#42234a;--accent:#ff9bac;--accent-soft:#4b2948}
         .ap[data-artist-signature="starman"] .ap-hero h2{font-family:Georgia,serif;font-style:italic;letter-spacing:-.04em}
         .ap[data-artist-signature="starman"] .ap-tabs button.on{border-image:linear-gradient(90deg,#f45c78,#72cde8) 1}
+
+        /* Let the temporary artist palette reach the shell and floating playback surfaces. */
+        html:has(.ap[data-artist-signature="dark-side"]){--bg:#080809;--side:#080809;--panel:#111113;--text:#f4f4f4;--muted:#aaa;--faint:#999;--line:#28282b;--hover:#1b1b1e;--accent:#eee;--accent-soft:#252528;--on-accent:#080809}
+        html:has(.ap[data-artist-signature="dark-side"]) .side{background:#080809;border-color:#242426}
+        html:has(.ap[data-artist-signature="dark-side"]) #pc-mini{background:#111113;border-color:#303034;color:#eee}
+        .main:has(.ap[data-artist-signature="dark-side"]){background:#080809}
+        .ap[data-artist-signature="dark-side"] .ap-hero{border-radius:0;min-height:300px}
+        .ap[data-artist-signature="dark-side"] .ap-hero-clip{background:transparent;box-shadow:none;border-radius:0}
+        .ap[data-artist-signature="dark-side"] .ap-hero-clip::after{background:linear-gradient(90deg,#080809 0%,transparent 48%),linear-gradient(0deg,#080809,transparent 20%,transparent 85%,#080809)}
+        .ap[data-artist-signature="dark-side"] .ap-hero::after{display:none}
+        .ap[data-artist-signature="dark-side"] .ap-hero-clip .ap-signature-art{inset:0 0 0 36%;opacity:.95}
+        .ap[data-artist-signature="dark-side"] .ap-hero-txt{padding-left:0}
+        .ap[data-artist-signature="dark-side"] .ap-tiles{gap:0;border-block:1px solid var(--line);padding:12px 0}
+        .ap[data-artist-signature="dark-side"] .ap-tile{background:transparent;border:0;border-radius:0;border-inline-end:1px solid var(--line)}
+        .ap[data-artist-signature="dark-side"] .ap-tile:last-child{border-inline-end:0}
+        .ap[data-artist-signature="dark-side"] .ap-pane section{background:transparent;border:0;border-radius:0;padding:16px 0}
+        .ap[data-artist-signature="dark-side"] .ap-tabs button.on{background:transparent;border-image:linear-gradient(90deg,#e44,#fa3,#ed4,#4b8,#48e,#a5e) 1}
+        .ap[data-artist-signature="dark-side"] .ap-jr-i{background:#171719}
+        @media(max-width:700px){.ap[data-artist-signature="dark-side"] .ap-hero{min-height:260px}.ap[data-artist-signature="dark-side"] .ap-hero-clip .ap-signature-art{inset:0 0 35% 20%;opacity:.45}}
 `;
       document.head.appendChild(css);
       return () => { window.removeEventListener('cadence-artist', onOpen); window.removeEventListener('cadence-want', onWant); window.removeEventListener('cadence-follow', onWant); clearTimeout(fwT1); clearInterval(fwT2); clearTimeout(msT1); clearInterval(msT2); css.remove(); };
