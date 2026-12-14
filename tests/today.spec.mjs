@@ -65,7 +65,7 @@ test('the page: the home, with the date, the years past and the shared buttons; 
 test('crate mode: flip with the keys and the buttons, the shared buttons on each record, Escape closes', async ({ page }) => {
   const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto(B + '/#view-crate');
-  await expect(page.locator('.crs-c')).toHaveText(['New on Radar', 'Worth hunting', "This year's most listed", 'The all-time lists', 'Your shelf', 'Want to hear']);
+  await expect(page.locator('.crs-c')).toHaveText(['Something Else Records', 'New on Radar', 'Worth hunting', "This year's most listed", 'The all-time lists', 'Your shelf', 'Want to hear']);
   await page.locator('.crs-c[data-crate="want"]').click();
   await expect(page.getByText('Nothing in this crate yet')).toBeVisible();          // an empty crate says so
   await page.evaluate(() => window.CadenceCrate.open([{ artist: 'David Bowie', title: 'Blackstar', year: 2016, why: 'On 3 lists' }, { artist: 'Elbow', title: 'The Seldom Seen Kid' }, { artist: 'Feist', title: 'The Reminder' }], { title: 'Test crate' }));
