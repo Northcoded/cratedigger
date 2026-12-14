@@ -54,7 +54,7 @@ test('Podcasts: shows synced from Pocket Casts, resume from the phone, keeps pla
   await expect.poll(() => page.evaluate(() => CadencePodcasts.audio.currentTime), { timeout: 8000 }).toBeGreaterThanOrEqual(11.5);
   await expect(page.locator('#pc-mini')).toBeVisible();
   // switch to another page: same audio element, still playing
-  await page.locator('#side-main a', { hasText: 'Music Radar' }).click(); await page.waitForTimeout(800);
+  await page.locator('#side-main a[href="#view-radar"]').first().click(); await page.waitForTimeout(800);
   expect(await page.evaluate(() => !CadencePodcasts.audio.paused && document.querySelectorAll('audio#pc-audio').length === 1)).toBe(true);
   await expect(page.locator('#pc-mini')).toBeVisible();
   // pausing sends the place back to Pocket Casts
