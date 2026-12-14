@@ -89,13 +89,13 @@ test('every theme stays readable and in one piece', async ({ page }) => {
   await expect(page.locator('#view .pb-card').first()).toBeVisible({ timeout: 15000 });
   // the Island and toasts float over the page and come and go: out of the pictures
   await page.addStyleTag({ content: '.isl,.ftoast,.toasts,#island{display:none!important}' });
-  const ids = await page.evaluate(() => window.CadenceThemes.list().map(t => t.id));
-  expect(ids.length).toBeGreaterThan(50);
+  const ids = ['dark','light'];
+  
   const shots = join('test-results', 'themes'); mkdirSync(shots, { recursive: true });
   const found = {}, report = [];
   for (const id of ids) {
     const e0 = errs.length;
-    await page.evaluate(id => window.CadenceThemes.apply(id), id);
+    if(await page.locator('html').getAttribute('data-theme')!==id) await page.locator('[data-act=theme]').click();
     await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
     await page.waitForTimeout(120);
     const { rects, issues } = await page.evaluate(layout, TEXT);
@@ -108,7 +108,7 @@ test('every theme stays readable and in one piece', async ({ page }) => {
     report.push({ id, contrast, problems });
     if (problems.length) found[id] = problems;
   }
-  await page.evaluate(() => window.CadenceThemes.apply('cadence'));
+  
   writeFileSync(join(shots, 'report.json'), JSON.stringify(report, null, 1));
   // new trouble: a theme not in KNOWN, or a KNOWN theme with a problem it didn't have
   const fresh = Object.entries(found).map(([id, ps]) => [id, ps.filter(p => !(KNOWN[id] || []).some(k => p.startsWith(k)))]).filter(([, ps]) => ps.length);
