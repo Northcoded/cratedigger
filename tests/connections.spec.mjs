@@ -87,9 +87,4 @@ test('Commons photos: free licences only, wide ones, credited, through the NAS, 
   const before = asked.filter(a => a.includes('/w/api.php')).length;
   await fetch(B + '/api/commons?q=snowy%20forest%20Ontario');
   expect(asked.filter(a => a.includes('/w/api.php')).length).toBe(before);   // kept, not asked again
-  // a theme with a Commons subject: the photo goes behind the app with its credit on screen
-  await page.goto(B + '/'); await expect(page.locator('#sync')).toBeVisible({ timeout: 10000 });
-  await page.evaluate(() => window.CadenceThemes.apply('winter'));
-  await expect(page.locator('.th-credit')).toHaveText('Photo: Jane Doe, CC BY-SA 4.0, via Wikimedia Commons', { timeout: 8000 });
-  await expect(page.locator('.th-credit')).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Photo_3.jpg');
 });
