@@ -730,3 +730,14 @@ html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px
 .ap-disc-title:hover{color:var(--accent);text-decoration:underline}
 @media(prefers-reduced-motion:no-preference){.ap-disc-sleeve{transition:transform .24s cubic-bezier(.2,.8,.2,1)}.ap-disc-sleeve:hover,.ap-disc-sleeve:focus-visible{transform:translateY(-5px) rotate(-1deg)}}
 @media(max-width:600px){.ap-disc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
+
+/* Desert Radio poster edition */
+.ap[data-artist-signature="desert-radio"] .qotsa-print{background:#15100e url("qotsa-desert.svg") center/cover no-repeat}
+.ap[data-artist-signature="desert-radio"] .qotsa-print svg{display:none}
+.ap[data-artist-signature="desert-radio"] .ap-hero-txt:has(.ap-hlogo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ap[data-artist-signature="desert-radio"] .ap-hero .ap-hlogo{width:min(510px,100%);max-height:210px;margin-bottom:28px}
+.ap[data-artist-signature="desert-radio"] .ap-hero-txt{max-width:55%}
+.ap[data-artist-signature="desert-radio"] .ap-cut{filter:drop-shadow(2px 0 #e8d5ad) drop-shadow(-2px 0 #e8d5ad)}
+.ap[data-artist-signature="desert-radio"] .ap-tiles .ap-tile{background:#e8dbc1!important;color:#171313!important;border-color:#b92624!important;--muted:#514137}
+.ap[data-artist-signature="desert-radio"] .ap-tiles .ap-tile span,.ap[data-artist-signature="desert-radio"] .ap-tiles .ap-tile b{color:#171313!important}
+@media(max-width:700px){.ap[data-artist-signature="desert-radio"] .ap-hero-txt{max-width:85%}}
