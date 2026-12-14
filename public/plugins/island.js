@@ -141,6 +141,21 @@
   G.place = place;
   if (!G.placed) { G.placed = true; addEventListener('resize', () => { place(); if (!G.cur) idle(); }); dockQ.addEventListener && dockQ.addEventListener('change', () => { place(); if (!G.cur) idle(); }); }
   const esc = window.CadenceKit.esc;
+  // Keep the existing producer API, but separate the inbox anchor from transient activity.
+  const desk=document.createElement('button');desk.className='music-press-button';desk.type='button';desk.setAttribute('aria-label','Open notifications');desk.textContent='PRESS DESK';document.body.appendChild(desk);
+  desk.onclick=()=>G.panelFn&&G.panelFn(desk);
+  const positionDesk=()=>{const brand=document.querySelector('#side-head .brand');if(brand&&desk.parentNode!==brand.parentNode)brand.after(desk);};
+  new MutationObserver(positionDesk).observe(document.body,{childList:true,subtree:true});positionDesk();
+  const style=document.createElement('style');style.textContent=`
+  .music-press-button{display:block;width:100%;margin:4px 0 12px;padding:8px 10px;text-align:left;background:#c5a044;color:#191919;border:0;font-weight:900;font-size:11px;letter-spacing:.09em;cursor:pointer}
+  .isl-slot{display:none!important}.isl:not(.music-active){display:none!important}
+  .isl.music-active,.isl.dock.music-active{top:auto!important;left:auto!important;right:16px!important;bottom:100px;transform:none!important;z-index:80}
+  .isl.music-active .isl-pill{--isl-fg:#191919;--isl-sub:#554b39;--isl-line:#b9aa89;width:min(340px,calc(100vw - 32px))!important;height:auto!important;min-height:46px;background:#e9e3d5!important;border-radius:0!important;border-left:5px solid #c5a044;box-shadow:5px 5px 0 #0008!important;backdrop-filter:none!important;transform:none!important;overflow:visible}
+  .isl.music-active .isl-c{position:relative;inset:auto;min-height:46px;padding:10px 12px!important;white-space:normal}.isl.music-active .isl-c.leaving{display:none}.isl.music-active .isl-t b,.isl.music-active .isl-t small{white-space:normal!important}.isl.music-active .isl-pill:before,.isl.music-active .isl-pill:after,.isl-out,.isl-shine{display:none!important}
+  .isl.music-active .isl-bar i{background:#85651e}.isl.music-active .isl-acts button{border-radius:0;color:#191919}.isl.music-active .isl-check{background:#85651e}.isl.music-active .isl-ico{border-radius:0;background:#191919}
+  @media(prefers-reduced-motion:no-preference){.isl.music-active .isl-c.entering{transform:translateX(18px) rotate(-2deg);filter:none}}
+  @media(max-width:900px){.music-press-button{width:auto;position:fixed;right:12px;top:8px;z-index:81;margin:0}.isl.music-active{bottom:85px}}
+  `;document.head.appendChild(style);
   const checkSvg = '<span class="isl-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 
   /* ---- morph engine ---- */
@@ -178,7 +193,7 @@
   }
   // unread notifications: a bell in the pill (no number); clicking the pill opens the notification centre
   const bell = () => G.badge ? `<span class="isl-bell"><svg viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>` : '';   // no count (calm UI: no badge counts); the bell alone says there's something new
-  function idle() { if (G.cur) return; morph(idleView()); }
+  function idle() { if (G.cur) return; G.el.classList.remove('music-active'); morph(idleView()); }
   clearInterval(G.clock); G.clock = setInterval(() => { if (!G.cur) { const v = idleView(); const tEl = G.pill.querySelector('.isl-time'); const lt = G.pill.querySelector('[data-live-tick]'); if (tEl && !G.lives.size) tEl.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); else if (lt && v.tick) lt.textContent = v.tick(); else if (!tEl && !lt) idle(); } }, 1000);
 
   /* ---- transient notices ----
@@ -188,6 +203,7 @@
   const kept = q => q.sticky || q.keep || q.style === 'celebrate';
   function show(n) {
     n = Object.assign({}, n);
+    if (/^(Ready|Connected to NAS|Loading plugins|Back online)$/i.test(n.title||'')) return {update(){},done(){},dismiss(){}};
     if (n.key) { // same key: update in place instead of queueing another
       if (G.cur && G.cur.key === n.key) { Object.assign(G.cur, n); render(G.cur, true); return handle(G.cur); }
       const q = G.queue.find(x => x.key === n.key); if (q) { Object.assign(q, n); return handle(q); }
@@ -226,6 +242,7 @@
     return { html: stack ? `<div class="isl-row">${row}</div>${bar}${acts}` : row + acts, stack };
   }
   function render(n, soft) {
+    G.el.classList.add('music-active');
     // progress / text updates of the same notice: patch in place, no crossfade
     if (soft && G.pill.querySelector('.isl-c:not(.leaving) .isl-bar') && n.progress != null) {
       const c = G.pill.querySelector('.isl-c:not(.leaving)');
@@ -269,14 +286,14 @@
     setSync(s) { G.sync = s; const d = G.pill.querySelector('.isl-dot:not(.rec)'); if (d) d.className = 'isl-dot ' + s; },
     /* notifications: Island + notification centre. CadenceIsland.notify({ title, body, icon, route, taskId, source }) */
     notify(n) { return window.Cadence && window.Cadence.notify ? window.Cadence.notify(n) : show({ title: n.title, sub: n.body, icon: n.icon }); },
-    setBadge(n) { n = +n || 0; if (n === G.badge) return; G.badge = n; if (!G.cur) idle(); },
+    setBadge(n) { n = +n || 0; if (n === G.badge) return; G.badge = n; desk.textContent='PRESS DESK'+(n?' · '+n:''); if (!G.cur) idle(); },
     panel(fn) { G.panelFn = fn; if (!G.cur) idle(); },
-    pill: () => G.pill,
+    pill: () => desk,
     toast(msg, actions = [], opts = {}) { return show({ title: msg, actions, sticky: opts.sticky, icon: opts.icon, color: opts.color, check: /^(Completed|Added|Saved|Updated|Restored|Deleted|Copied|Removed|Imported)/.test(msg) }); },
   };
 
   Cadence.registerPlugin({
-    id: 'island', name: 'Island', version: '1.0.0', icon: '<rect x="3.5" y="9" width="17" height="6" rx="3"/><path d="M16.5 12h.01"/>', color: '#1c1b19', category: 'Look & feel', tagline: 'Dynamic-Island notifications',
+    id: 'island', name: 'Press Desk activity', version: '1.0.0', icon: '<rect x="3.5" y="9" width="17" height="6" rx="3"/><path d="M16.5 12h.01"/>', color: '#1c1b19', category: 'Look & feel', tagline: 'Record slips and notification access',
     description: 'A Dynamic-Island-style pill at the top: shows the time and sync, morphs open for messages and startup, and holds live activities like what is playing.',
     setup(api) {
       idle();
