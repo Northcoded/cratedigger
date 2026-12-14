@@ -85,7 +85,10 @@ async function textOf(pdf) {
     await run('pdftoppm', ['-r', '300', '-gray', '-png', f, path.join(dir, 'pg')]);
     const pngs = fs.readdirSync(dir).filter(x => x.endsWith('.png')).sort();
     const parts = []; for (const png of pngs) parts.push(await run('tesseract', [path.join(dir, png), 'stdout', '--psm', '6']));
-    return { text: parts.join('\n'), how: 'ocr' };
+    // Short text layers can still contain accurate names that OCR splits or joins.
+    // Retain both readings of this page for extraction and on-page verification.
+    const scan = parts.join('\n');
+    return { text: t.trim() && !scan.includes(t.trim()) ? t.trim() + '\n' + scan : scan, how: 'ocr' };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 // the AI's rows, kept only where the words are on the page

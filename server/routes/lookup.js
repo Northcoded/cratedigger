@@ -11,7 +11,14 @@ module.exports = async function lookupRoutes(req, res, { url, p }) {
   if (p === '/api/favicon') {
     const d = String(url.searchParams.get('d') || '').toLowerCase();
     if (!DOMAIN_RE.test(d)) return send(res, 400, { error: 'Bad domain' });
-    const buf = await getIcon(d);
+    // Slow third-party icon hosts must not occupy all browser connections.
+    // Let getIcon finish populating the NAS cache after the page moves on.
+    let timer;
+    const buf = await Promise.race([
+      getIcon(d),
+      new Promise(resolve => { timer = setTimeout(() => resolve(undefined), 300); }),
+    ]).finally(() => clearTimeout(timer));
+    if (buf === undefined) { res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
     if (!buf) { res.writeHead(404, { 'Cache-Control': 'max-age=3600' }); return res.end(); }
     res.writeHead(200, { 'Content-Type': sniff(buf), 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" });
     return res.end(buf);
