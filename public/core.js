@@ -90,7 +90,7 @@
     clients: [],
     tasks: [],
     meetings: [],
-    settings: { myName: '', theme: 'light', remindLead: 10 },
+    settings: { myName: '', theme: 'dark', remindLead: 10 },
     disabled: ['haunted'],
     userPlugins: [],
     pluginData: {},
@@ -1984,7 +1984,7 @@
     if (!$('#side-head').firstChild) $('#side-head').innerHTML = `<div class="brand"><span class="logo"></span>${esc(APP.name)}<kbd title="Command palette">⌘K</kbd></div>`;
     $('#side-main').innerHTML = sideViews(r, nav);
     $('#side-foot').innerHTML = `<div class="foot-row"><span class="sync ${Store.status === 'synced' ? 'ok' : ''}" id="sync"><i></i><span>${Store.status === 'synced' ? (Store.server ? 'Synced to NAS' : 'Synced') : 'This browser'}</span></span></div>
-      <div class="foot-btns"><button data-act="shortcuts" title="Keyboard shortcuts (?)">${NAV_ICONS.keys}<span>Keys</span></button><button data-act="theme" title="Theme">${NAV_ICONS.palette}<span>Theme</span></button><button data-act="open-plugins" title="Plugins">${NAV_ICONS.puzzle}<span>Plugins</span></button><button data-act="settings" title="Settings">${NAV_ICONS.gear}<span>Settings</span></button></div>`;
+      <div class="foot-btns"><button data-act="shortcuts" title="Keyboard shortcuts (?)">${NAV_ICONS.keys}<span>Keys</span></button><button data-act="theme" title="Switch light or dark mode">${NAV_ICONS.palette}<span>Mode</span></button><button data-act="open-plugins" title="Plugins">${NAV_ICONS.puzzle}<span>Plugins</span></button><button data-act="settings" title="Settings">${NAV_ICONS.gear}<span>Settings</span></button></div>`;
     emit('render:side', {});
   }
   // re-fit when the look changes size: theme switches, web fonts arriving
@@ -2066,6 +2066,9 @@
   function renderViewNow() {
     const r = route(),
       v = $('#view');
+    const changed = v.dataset.musicRoute !== r;
+    v.dataset.musicRoute = r;
+    if(changed){v.classList.remove('music-page-enter');void v.offsetWidth;v.classList.add('music-page-enter');}
     v.classList.remove('vw-wide');
     delete v.dataset.page;
     let html = '';
@@ -2662,7 +2665,7 @@
     let body = `<div class="tabs">${tabs.map(([k, l]) => `<button class="${settingsTab === k ? 'on' : ''}" data-act="set-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
     if (settingsTab === 'general') {
       body += `<div class="field"><label>Desktop notifications</label><button class="btn" data-act="notif">${'Notification' in window && Notification.permission === 'granted' ? '✓ Enabled' : 'Enable notifications'}</button><div class="muted" style="font-size:12px;margin-top:6px">Notices also appear in the app itself.</div></div>
-      <div class="field"><label>Theme</label><div class="seg"><button data-act="set-theme" data-v="light" class="${S.settings.theme === 'light' ? 'on' : ''}">Light</button><button data-act="set-theme" data-v="dark" class="${S.settings.theme === 'dark' ? 'on' : ''}">Dark</button></div></div>
+      <div class="field"><label>Appearance</label><div class="seg"><button data-act="set-theme" data-v="light" class="${S.settings.theme === 'light' ? 'on' : ''}">Light</button><button data-act="set-theme" data-v="dark" class="${S.settings.theme === 'dark' ? 'on' : ''}">Dark</button></div></div>
       <div class="field"><label>Motion</label><div class="row" style="align-items:center"><select class="inp" id="set-motion" style="width:auto">${[
         ['auto', 'Match system'],
         ['reduce', 'Reduced'],
