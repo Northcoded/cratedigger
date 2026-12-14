@@ -8,11 +8,12 @@ function parse(xml){
  if(parts.length<2||!url.startsWith('https://www.somethingelserecords.ca/'))continue;
  const detail=desc.replace(/<[^>]+>/g,' ').trim(), title=parts.slice(1).join(' - ');
  if(/\b(?:cassette|new cd|used cd|compact disc)\b/i.test(title+' '+detail))continue;
+ const pressing=title.match(/\(\s*['’]?(\d{2}|\d{4})\s*[, ]+([A-Z]{2,3})\b([^)]*)\)/);
  const grade=title.match(/\((?:NM|M|VG|G|F|P)[+ -]*(?:[,/][^)]*)?\)\s*$/i);
  const vinyl=/\b(?:vinyl|LP|[2-9]LP)\b|new 12"/i.test(title+' '+detail);
- const clean=title.replace(/\s*\([^)]*(?:vinyl|picture disc|reissue|remaster|anniversary|ann\.|price reduced|\b[2-9]LP\b)[^)]*\)/gi,'').replace(/\s*\('\d{2}[^)]*\)/g,'').replace(/\s*\((?:NM|M|VG|G|F|P)[+ -]*(?:[,/][^)]*)?\)\s*$/i,'').trim();
+ const clean=title.replace(/\(\s*['’]?(?:\d{2}|\d{4})\s*[, ]+[A-Z]{2,3}\b[^)]*\)/g,'').replace(/\s*\([^)]*(?:vinyl|picture disc|reissue|remaster|anniversary|ann\.|price reduced|\b[2-9]LP\b)[^)]*\)/gi,'').replace(/\s*\('\d{2}[^)]*\)/g,'').replace(/\s*\((?:NM|M|VG|G|F|P)[+ -]*(?:[,/][^)]*)?\)\s*$/i,'').trim();
  const cover=(desc.match(/<img[^>]+src="([^"]+)"/i)||[])[1];
- out.push({artist:parts[0],title:clean,raw,url,cover:cover?.startsWith('https://cdn.shoplightspeed.com/')?cover:null,date:tag('pubDate'),format:vinyl?'vinyl':grade?'likely vinyl':'unknown',reserve:/reserve/i.test(detail),condition:grade?.[0]||null});
+ out.push({artist:parts[0],title:clean,raw,url,cover:cover?.startsWith('https://cdn.shoplightspeed.com/')?cover:null,date:tag('pubDate'),format:vinyl?'vinyl':grade||pressing?'likely vinyl':'unknown',reserve:/reserve/i.test(detail),condition:grade?.[0]||pressing?.[3]?.trim()||null,pressingYear:pressing?.[1]||null,country:pressing?.[2]||null});
  }return out;
 }
 let cache=null, pending=null;
