@@ -35,7 +35,7 @@
         const item = { id: n.id, at: n.at, pid: n.pid, title: String(n.title || '').slice(0, 140), body: String(n.body || '').slice(0, 280), route: n.route || '', kind: n.kind || '', read: false };
         // the same notice twice in a row within a minute (e.g. a re-render) is one notice
         const l = list(); if (l[0] && l[0].title === item.title && l[0].pid === item.pid && item.at - l[0].at < 60e3) return;
-        setList([item, ...l]);
+        setList([item, ...l]); if(panel)draw();
         if (!n.quiet && !inQuiet() && window.CadenceIsland) toIsland(item, n);
         const wantDesk = n.desktop || c.desktop[n.pid];
         if (wantDesk && !inQuiet() && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
@@ -66,12 +66,12 @@
         panel = document.createElement('div'); panel.id = 'nt-panel'; document.body.appendChild(panel);
         const pill = (window.CadenceIsland && window.CadenceIsland.pill()) || btn, r = pill.getBoundingClientRect(), W = Math.min(380, innerWidth - 16);
         panel.style.width = W + 'px';
-        if (pill.closest && pill.closest('.isl.dock')) { panel.style.left = Math.min(innerWidth - W - 8, r.right + 10) + 'px'; panel.style.top = r.top + 'px'; }   // the Island in the sidebar: open beside it
+        if (pill.closest && pill.closest('#side-head')) { panel.style.left = Math.min(innerWidth - W - 8, r.right + 10) + 'px'; panel.style.top = r.top + 'px'; }   // the Island in the sidebar: open beside it
         else { panel.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; panel.style.top = (r.bottom + 8) + 'px'; }
-        draw(); if (unread()) setTimeout(() => { if (panel) { api.storage.set('items', list().map(n => ({ ...n, read: true }))); badge(); } }, 1500);
+        draw();
         setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
       }
-      const outside = e => { if (panel && !panel.contains(e.target) && !e.target.closest('.isl-pill')) close(); };
+      const outside = e => { if (panel && !panel.contains(e.target) && !e.target.closest('.isl-pill,.music-press-button')) close(); };
       function close() { panel && panel.remove(); panel = null; document.removeEventListener('pointerdown', outside, true); }
       function draw() {
         if (!panel) return; const l = list(), t0 = new Date().setHours(0, 0, 0, 0);
@@ -80,7 +80,7 @@
         for (const n of l) { const k = n.pid + '\u0000' + n.title; const g = byKey.get(k); if (g) { g.more++; if (!n.read) g.unread = true; } else { const x = { n, more: 0, unread: !n.read }; byKey.set(k, x); groups.push(x); } }
         const row = g => { const n = g.n; return `<button class="nt-it ${g.unread ? 'new' : ''}" data-id="${esc(n.id)}"><span class="nt-ic">${iconOf(n.pid)}</span><span class="nt-tx"><span class="nt-src">${esc(nameOf(n.pid))}</span><b>${esc(n.title)}</b>${n.body ? `<span class="nt-b">${esc(n.body)}</span>` : ''}${g.more ? `<span class="nt-more">and ${g.more} time${g.more === 1 ? '' : 's'} before</span>` : ''}</span><span class="nt-t">${ago(n.at)}</span></button>`; };
         const sec = (title, xs) => xs.length ? `<div class="nt-sec">${title}</div>` + xs.map(row).join('') : '';
-        panel.innerHTML = `<header><b>Notifications</b>${inQuiet() ? '<span class="nt-q">Quiet hours</span>' : ''}<span class="sp"></span><button data-nt="read" title="Mark all read">Mark read</button><button data-nt="clear" title="Clear all">Clear</button><button data-nt="cfg" title="Settings">${api.ui.icon('settings')}</button></header>
+        panel.innerHTML = `<header><b>THE PRESS DESK</b>${inQuiet() ? '<span class="nt-q">Quiet hours</span>' : ''}<span class="sp"></span><button data-nt="read" title="Mark all read">Mark read</button><button data-nt="clear" title="Clear all">Clear</button><button data-nt="cfg" title="Settings">${api.ui.icon('settings')}</button></header>
           <div class="nt-list">${l.length ? sec('Today', groups.filter(g => g.n.at >= t0)) + sec('Earlier', groups.filter(g => g.n.at < t0)) : '<div class="nt-empty">You’re all caught up.</div>'}</div>`;
         panel.onclick = e => {
           const b = e.target.closest('[data-nt]'), it = e.target.closest('.nt-it');
@@ -147,10 +147,10 @@
       if (!document.getElementById('nt-css')) {
         const st = document.createElement('style'); st.id = 'nt-css';
         st.textContent = `
-        #nt-panel{position:fixed;z-index:85;max-height:min(70vh,560px);display:flex;flex-direction:column;color:var(--text);border-radius:22px;overflow:hidden;background:var(--panel,var(--bg,#fff));box-shadow:0 0 0 1px var(--line) inset,0 18px 40px -16px rgba(0,0,0,.45);animation:ntIn .16s ease-out}
+        #nt-panel{position:fixed;z-index:85;max-height:min(70vh,560px);display:flex;flex-direction:column;color:var(--text);border-radius:0;overflow:hidden;background:#e9e3d5;--text:#191919;--muted:#615745;--line:#c8bda5;--hover:#dcd1bb;--faint:#756b59;border-top:5px solid #c5a044;box-shadow:0 0 0 1px var(--line) inset,0 18px 40px -16px rgba(0,0,0,.45);animation:ntIn .16s ease-out}
         @keyframes ntIn{from{opacity:0;transform:translateY(-4px)}}
         #nt-panel header{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
-        #nt-panel header .sp{flex:1}#nt-panel header button{background:none;border:0;color:var(--muted);font:600 11.5px Inter,system-ui;cursor:pointer;padding:4px 6px;border-radius:var(--r-s);display:inline-flex;align-items:center}
+        #nt-panel header b{font-weight:900;font-style:italic;letter-spacing:-.03em}#nt-panel header .sp{flex:1}#nt-panel header button{background:none;border:0;color:var(--muted);font:600 11.5px Inter,system-ui;cursor:pointer;padding:4px 6px;border-radius:var(--r-s);display:inline-flex;align-items:center}
         #nt-panel header button:hover{background:var(--hover);color:var(--text)}#nt-panel header svg{width:15px;height:15px}
         .nt-q{font-size:11px;background:color-mix(in srgb,#6366f1 15%,transparent);color:#6366f1;border-radius:999px;padding:2px 7px;font-weight:700}
         .nt-list{overflow:auto;padding:4px 0}
