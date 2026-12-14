@@ -521,7 +521,7 @@
               ${!MX.week ? `<button class="btn ghost" id="mx-again">${api.ui.icon('refresh-cw')}Make a new one</button>` : ''}
               ${(MX.weeks || []).length > 1 ? `<select class="inp" id="mx-week">${MX.weeks.map(w => `<option value="${E(w)}" ${w === d.week ? 'selected' : ''}>${E(day(w))}</option>`).join('')}</select>` : ''}</div></div>
           ${items.length ? GROUPS.map(([g, label]) => { const l = items.filter(x => x.group === g); return l.length ? `<h3>${label}</h3><ol class="mx-l">${l.map(x => `<li>${window.CadencePreview.buttons(x.artist, x.title, x.type, 'Friday mix')}
-              <div class="mx-t"><span><a class="ar-link" href="#view-artist" data-artist="${E(x.artist)}"><b>${E(x.artist)}</b></a>${x.title ? ' — ' + E(x.title) : ''}${DG.chip(x.artist, x.title)}</span><span class="muted">${E(x.why)}</span></div>
+              <div class="mx-t"><span><a class="ar-link" href="#view-artist" data-artist="${E(x.artist)}"><b>${E(x.artist)}</b></a>${x.title ? ' — ' + (['album','song'].includes(x.type) ? `<span data-peek="${E(x.type)}" data-a="${E(x.artist)}" data-t="${E(x.title)}">${E(x.title)}</span>` : E(x.title)) : ''}${DG.chip(x.artist, x.title)}</span><span class="muted">${E(x.why)}</span></div>
               <a class="mx-bc" href="${E(bcUrl(x.artist))}" target="_blank" rel="noopener" title="Find ${E(x.artist)} on Bandcamp">${api.ui.logo('bandcamp.com', { size: 14 })}Bandcamp</a></li>`).join('')}</ol>` : ''; }).join('')
             : '<p class="muted">Nothing to put in it yet. Follow a few artists or let Music Radar run a couple of scans.</p>'}</div>`;
         const all = el.querySelector('#mx-all'); if (all) all.onclick = () => window.CadencePreview.playAll(items.map(x => ({ artist: x.artist, title: x.title })));
@@ -534,7 +534,7 @@
         const list = PV.want;
         if (!list) { el.innerHTML = api.ui.skeleton(4); wantList(true).then(() => api.ui.refresh()); return; }
         el.innerHTML = `<div class="wh">${list.length ? `<button class="btn primary" id="wh-all">${api.ui.icon('play')}Play all previews</button>
-          <ul class="wh-l">${list.map(x => `<li>${window.CadencePreview.buttons(x.artist, x.title, x.type, x.from)}<div><span><a class="ar-link" href="#view-artist" data-artist="${E(x.artist)}"><b>${E(x.artist)}</b></a>${x.title ? ' — ' + E(x.title) : ''}${DG.chip(x.artist, x.title)}</span>
+          <ul class="wh-l">${list.map(x => `<li>${window.CadencePreview.buttons(x.artist, x.title, x.type, x.from)}<div><span><a class="ar-link" href="#view-artist" data-artist="${E(x.artist)}"><b>${E(x.artist)}</b></a>${x.title ? ' — ' + (['album','song'].includes(x.type) ? `<span data-peek="${E(x.type)}" data-a="${E(x.artist)}" data-t="${E(x.title)}">${E(x.title)}</span>` : E(x.title)) : ''}${DG.chip(x.artist, x.title)}</span>
             <span class="muted">${x.from ? 'from ' + E(x.from) + ' · ' : ''}saved ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></div>
             ${x.title && window.CadenceDiscogs && !DG.owns(x.artist, x.title) ? `<button class="btn sm ghost dg-wb" data-dg-want="${E(x.artist)}" data-dg-title="${E(x.title)}" data-on="${DG.wants(x.artist, x.title) ? 1 : ''}">${DG.wants(x.artist, x.title) ? 'On your Discogs wantlist' : 'Add to my Discogs wantlist'}</button>` : ''}</li>`).join('')}</ul>`
           : '<p class="muted">Nothing saved yet. Use the bookmark next to any pick in Music Radar or on an artist page.</p>'}</div>`;
