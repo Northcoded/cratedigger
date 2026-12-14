@@ -713,3 +713,20 @@ html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px
 .ap[data-artist-signature="desert-radio"] .ap-tabs{border-bottom:3px solid #b92624}
 .ap[data-artist-signature="desert-radio"] .ap-pane h3{font:italic 900 25px/1.1 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.04em}
 @media(max-width:700px){.ap[data-artist-signature="desert-radio"] .ap-hero-txt{padding:18px;max-width:85%}.ap[data-artist-signature="desert-radio"] .ap-cut{opacity:.45}.qotsa-print span{font-size:9px}}
+
+/* Artist catalogue: record sleeves with persistent actions, independent of coverflow. */
+.ap .ap-discography{background:transparent;border:0;padding:0;min-width:0}
+.ap-disc-head{display:flex;justify-content:space-between;align-items:end;gap:12px;border-bottom:3px solid var(--accent);padding:12px 0;margin-bottom:22px}
+.ap-disc-head small{font:800 11px monospace;letter-spacing:.14em;color:var(--muted)}
+.ap .ap-disc-head h3{font:italic 900 clamp(32px,4vw,58px)/1 Inter,system-ui,sans-serif;margin:6px 0 0;letter-spacing:-.05em}
+.ap-disc-group{margin:0 0 30px}.ap-disc-group h4{font-size:17px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 14px}
+.ap-disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:24px 18px;align-items:start}
+.ap-disc-record{min-width:0;display:flex;flex-direction:column;gap:6px}
+.ap-disc-sleeve{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left}
+.ap .ap-disc-sleeve .ap-cover{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;position:relative;overflow:hidden;border-radius:0;background:var(--accent-soft);box-shadow:4px 4px 0 var(--line)}
+.ap .ap-disc-sleeve .ap-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.ap-disc-title{font:800 15px/1.25 Inter,system-ui,sans-serif;text-align:left;padding:5px 0 0;color:var(--text);background:none;border:0;cursor:pointer;overflow-wrap:anywhere}
+.ap-disc-record small{color:var(--muted)}.ap-disc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:4px}.ap-disc-actions .btn{font-size:11px;padding:6px 8px;border-radius:0}
+.ap-disc-title:hover{color:var(--accent);text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){.ap-disc-sleeve{transition:transform .24s cubic-bezier(.2,.8,.2,1)}.ap-disc-sleeve:hover,.ap-disc-sleeve:focus-visible{transform:translateY(-5px) rotate(-1deg)}}
+@media(max-width:600px){.ap-disc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
