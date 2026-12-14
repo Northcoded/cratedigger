@@ -10,11 +10,20 @@
   const G = { open: new Set(), d: null, owned: new Map(), asked: new Set(), want: new Set(), t: 0, poll: 0, api: null };
   const LABEL = { waiting: 'Waiting its turn', looking: 'Looking', getting: 'Getting it', done: 'In your music', none: "Couldn't find it", failed: "Didn't work" };
 
-  async function load() {
+  let loading = null;
+  function load() {
+    if (loading) return loading;
+    loading = loadOnce().finally(() => { loading = null; });
+    return loading;
+  }
+  async function loadOnce() {
+    const before = JSON.stringify(G.d?.jobs || []);
     try { G.d = await (await fetch('api/radar/get', { cache: 'no-store' })).json(); } catch { G.d = G.d || null; }
     for (const j of (G.d && G.d.jobs) || []) if (j.status === 'done' && j.kind === 'track' && j.files && j.files[0]) G.owned.set(key(j.artist, j.title), { p: j.files[0], q: j.quality });
-    clearTimeout(G.poll);
-    if (G.d && G.d.jobs.some(j => ['waiting', 'looking', 'getting'].includes(j.status))) G.poll = setTimeout(async () => { await load(); changed(); }, 4000);
+    if (before !== JSON.stringify(G.d?.jobs || [])) changed();
+    const busy = G.d && G.d.jobs.some(j => ['waiting', 'looking', 'getting'].includes(j.status));
+    if (!busy) { clearTimeout(G.poll); G.poll = 0; }
+    else if (!G.poll) G.poll = setTimeout(async () => { G.poll = 0; await load(); }, 4000);
     return G.d;
   }
   // redraw for new button states, but never while you're typing in the page (a redraw would wipe what you typed)
