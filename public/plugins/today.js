@@ -36,7 +36,7 @@
       const coverOf = x => x.cover || art.get(x.artist + '|' + x.title) || null;
       const sleeve = (x, cls = 'td-sl') => { const c = coverOf(x); return `<span class="${cls}">${c ? `<img src="${E(c)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ic('disc-3')}</span>`; };
       // one record: sleeve, title, artist, a quiet line; the shared buttons show on hover or focus (always on touch)
-      const item = (x, kind, from, sub) => `<li class="td-i rw-hover">${sleeve(x)}<div class="td-t"><b>${E(x.title)}</b><span>${artistA(x.artist)}</span>${sub ? `<small>${sub}</small>` : ''}</div>${row(x.artist, x.title, kind, from)}</li>`;
+      const item = (x, kind, from, sub) => `<li class="td-i rw-hover">${sleeve(x)}<div class="td-t"><b tabindex="0" data-peek="${E(kind)}" data-a="${E(x.artist)}" data-t="${E(x.title)}">${E(x.title)}</b><span>${artistA(x.artist)}</span>${sub ? `<small>${sub}</small>` : ''}</div>${row(x.artist, x.title, kind, from)}</li>`;
       const sec = (icon, h, body, foot = '', cls = '') => `<section class="td-c ${cls}"><h3>${ic(icon)}${h}</h3>${body}${foot ? `<p class="td-f">${foot}</p>` : ''}</section>`;
       api.views.add({ id: 'home', group: 'music', order: 1, title: 'Today', icon: '🌅', subtitle: '', wide: true, render: el => {
         if (!T.d || Date.now() - T.at > 10 * 60e3) load();
@@ -51,7 +51,7 @@
         if (d.friday) top.push(`<a class="td-fri" href="#view-mix">${ic('disc-3')}<span><b>Your Friday mix is ready.</b> <span class="muted">New picks for you, and new music from people you follow.</span></span></a>`);
         // the shelf: new on Radar, covers first
         if (picks.length) top.push(`<section class="td-c td-new"><h3>${ic('radar')}New on Radar <button class="btn sm ghost td-flip" data-crate="radar">${ic('gallery-horizontal')} Flip through</button></h3>
-          <ul class="td-shelf">${picks.map(p => `<li class="td-card rw-hover">${sleeve(p, 'td-big')}<div class="td-t"><b>${E(p.title)}</b><span>${artistA(p.artist)}</span><small>${p.subs.length} source${p.subs.length === 1 ? '' : 's'}: ${p.subs.map(E).join(', ')}</small></div>${row(p.artist, p.title, p.type, 'Today')}</li>`).join('')}</ul>
+          <ul class="td-shelf">${picks.map(p => `<li class="td-card rw-hover">${sleeve(p, 'td-big')}<div class="td-t"><b tabindex="0" data-peek="${E(p.type)}" data-a="${E(p.artist)}" data-t="${E(p.title)}">${E(p.title)}</b><span>${artistA(p.artist)}</span><small>${p.subs.length} source${p.subs.length === 1 ? '' : 's'}: ${p.subs.map(E).join(', ')}</small></div>${row(p.artist, p.title, p.type, 'Today')}</li>`).join('')}</ul>
           ${(R.risers || []).length ? `<p class="td-rise">${ic('trending-up')}<span class="muted">Climbing this week</span>${R.risers.map(r => `<a href="#" data-artist="${E(r.artist)}" class="td-chip" title="${E(r.sources.join(', '))}">${E(r.artist)}</a>`).join('')}<a href="#view-radar" class="td-more">All of Music Radar</a></p>` : ''}</section>`);
         const lists = [];
         if ((d.kexp || []).length) lists.push(sec('radio', 'KEXP played yours', `<ul class="td-l">${d.kexp.map(k => item(k, 'song', 'KEXP', `${E(clock(k.at))} · ${E(k.where)}`)).join('')}</ul>`, 'In the last day, against your library, Downloads and your shelf.'));
