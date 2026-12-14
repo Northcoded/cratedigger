@@ -632,3 +632,33 @@ html[data-theme=dark]{--bg:#121211;--panel:#1c1b19;--side:#151513;--text:#f4eee3
 .live-hero{margin-bottom:24px;background:radial-gradient(ellipse at 85% 10%,color-mix(in srgb,#a23e77 35%,transparent),transparent 60%),linear-gradient(115deg,var(--panel),var(--bg))}.live-counts{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted)}.live-counts b{color:var(--accent)}.vw-music .sh-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;padding:0}.vw-music .sh-l>li{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m)}.vw-music .sh-l .sh-d{width:auto;min-width:0;color:var(--accent);font-weight:600}.vw-music .sh-l .sh-a{font-size:17px}.vw-music .sh h3{font-size:21px;margin:28px 0 14px}
 
 .kx-hero{background:radial-gradient(ellipse at 90% 30%,#b47b2433,transparent 60%),var(--panel);margin-bottom:20px}.kx-hero h2{font-family:Inter,system-ui,sans-serif;font-weight:850}.kx-metric{display:flex;flex-direction:column;margin:12px 0}.kx-metric strong{font-size:clamp(28px,4vw,52px);font-variant-numeric:tabular-nums;letter-spacing:-.05em;color:var(--accent)}.kx-metric span{color:var(--muted)}.kx-sum{font-size:12px}.vw-music .kx{max-width:none}
+
+/* MUS / screen-print identity. Keep navigation available; expand the active chapter. */
+:root{--bg:#e9e3d5;--panel:#f3eddf;--side:#191919;--text:#191919;--muted:#655f54;--faint:#756e62;--line:#c9c0af;--accent:#85651e;--accent-soft:#e4d3a3;--on-accent:#fff8e9;--hover:#ded5c3;--r:3px;--r-m:4px;--music-ink:#191919;--music-paper:#e9e3d5;--music-mustard:#c5a044}
+html[data-theme=dark]{--bg:#191919;--panel:#25241f;--side:#141414;--text:#e9e3d5;--muted:#b9b09f;--faint:#a59c8d;--line:#49443a;--accent:#c5a044;--accent-soft:#40351d;--on-accent:#191919;--hover:#302e27}
+.music-destinations{counter-reset:chapter;gap:9px}
+.music-destination{counter-increment:chapter}
+.music-destination>a{position:relative;isolation:isolate;color:var(--music-paper)!important;font-size:17px;font-weight:900;font-stretch:condensed;font-style:italic;text-transform:uppercase;letter-spacing:-.045em;border-radius:0!important;min-height:44px;padding-inline:12px;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.music-destination>a:before{content:'';position:absolute;inset:2px 0;z-index:-1;background:#30302c;clip-path:polygon(4% 0,100% 0,95% 100%,0 100%)}
+.music-destination.current>a{color:#191919!important;background:none!important;box-shadow:none!important;transform:translateX(4px)}
+.music-destination.current>a:before{background:var(--music-mustard);clip-path:polygon(3% 8%,100% 0,94% 90%,0 100%)}
+.music-destination>a:hover{transform:translateX(5px)}
+.music-subnav{border-color:#756b54;color:var(--music-paper)}
+.music-subnav a{color:#d9d0bd!important}.music-subnav a[aria-current]{color:#f2ce70!important}
+.music-hero{border-radius:0;background:var(--panel);border:1px solid var(--line);min-height:260px}
+.music-hero:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,currentColor .45px,transparent .7px);background-size:5px 5px;opacity:.07}
+.music-hero:after{right:-7%;top:-40%;width:48%;opacity:.7;background:repeating-radial-gradient(circle,var(--line) 0 1px,transparent 2px 7px)}
+.music-hero h2,.vw-music .head h1{font-family:Impact,'Arial Narrow',system-ui,sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.045em}
+.music-hero h2{font-size:clamp(38px,6vw,84px);max-width:85%}
+.music-hero small{font-weight:800}
+.music-portal-grid a{border-radius:0;border-top:4px solid var(--music-mustard);transition:transform .22s,box-shadow .22s}
+.music-portal-grid a:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:4px 4px 0 var(--music-mustard)}
+@media(prefers-reduced-motion:no-preference){
+.music-page-enter{animation:mus-sleeve-in .36s cubic-bezier(.16,1,.3,1) both}
+@keyframes mus-sleeve-in{from{opacity:.3;transform:translate(18px,9px) skewX(-2deg)}to{opacity:1;transform:none}}
+.music-page-enter .music-hero h2{animation:mus-headline .48s cubic-bezier(.16,1,.3,1) both}
+@keyframes mus-headline{from{transform:translateX(24px) skewX(-8deg);opacity:0}to{transform:none;opacity:1}}
+.music-destination.current .music-subnav{animation:mus-unfold .26s ease-out both}
+@keyframes mus-unfold{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.music-destination>a,.music-portal-grid a{transition:none;transform:none!important}.music-page-enter{animation:none}}
