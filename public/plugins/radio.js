@@ -120,7 +120,7 @@
         el.innerHTML = `<div class="rd">
           ${live ? `<div class="pc-card rd-now">${n && n.art ? `<img src="${E(n.art)}" alt="" onerror="this.style.visibility='hidden'">` : stLogo({ art: live.art, home: live.home }, 72, true)}
             <div class="rd-t"><span class="muted">${P.failed ? "Can't reach this station right now" : P.audio.paused ? 'Paused' : 'Live'}${live.now && live.now.airbreak ? ' · DJ talking' : ''}</span>
-              <b>${E(n ? n.song : live.title)}</b><span class="muted">${n ? `${n.artist ? `<a class="ar-link" href="#view-artist" data-artist="${E(n.artist)}">${E(n.artist)}</a> · ` : ''}${n.album ? E(n.album) + ' · ' : ''}${E(live.title)}` : E(live.podcastTitle)}${noTitles && live.station !== 'kexp' ? ' · this station doesn\'t share song titles' : ''}</span>
+              <b ${n?.artist&&n?.song?`tabindex="0" data-peek="song" data-a="${E(n.artist)}" data-t="${E(n.song)}"`:""}>${E(n ? n.song : live.title)}</b><span class="muted">${n ? `${n.artist ? `<a class="ar-link" href="#view-artist" data-artist="${E(n.artist)}">${E(n.artist)}</a> · ` : ''}${n.album ? `<span tabindex="0" data-peek="album" data-a="${E(n.artist)}" data-t="${E(n.album)}">${E(n.album)}</span> · ` : ''}${E(live.title)}` : E(live.podcastTitle)}${noTitles && live.station !== 'kexp' ? ' · this station doesn\'t share song titles' : ''}</span>
               ${n && n.artist && window.CadencePreview && window.CadencePreview.buttons ? window.CadencePreview.buttons(n.artist, n.song, 'song', live.title) : ''}${n && window.CadenceLyrics ? `<button class="btn sm ghost rd-ly" data-ly-live>${api.ui.icon('mic-vocal')} Lyrics</button>` : ''}</div>
             <button class="pc-ib pc-big" data-rd="${P.audio.paused ? 'resume' : 'pause'}" aria-label="${P.audio.paused ? 'Play' : 'Pause'}">${api.ui.icon(P.audio.paused ? 'play' : 'pause')}</button></div>` : ''}
           ${live && earlier && earlier.plays.length > 1 ? `<details class="rd-earlier" ${api.storage.get('earlierOpen') ? 'open' : ''}><summary>Played earlier on ${E(live.title)}</summary>${playList(earlier.plays.slice(1, 12))}
@@ -176,7 +176,7 @@
       // ---------------- one station: what it played (saved by the NAS) and "Keep a history" ----------------
       const ST = { s: null, d: null };
       const playList = plays => `<ul class="rd-pl">${plays.map(x => `<li><span class="muted">${new Date(x.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-        <div>${x.artist ? `<a class="ar-link" href="#view-artist" data-artist="${E(x.artist)}"><b>${E(x.artist)}</b></a> — ` : ''}${E(x.song || x.raw || '')}</div>
+        <div>${x.artist ? `<a class="ar-link" href="#view-artist" data-artist="${E(x.artist)}"><b>${E(x.artist)}</b></a> — ` : ''}${x.artist&&x.song?`<span tabindex="0" data-peek="song" data-a="${E(x.artist)}" data-t="${E(x.song)}">${E(x.song)}</span>`:E(x.raw||x.song||'')}</div>
         ${x.artist && window.CadencePreview && window.CadencePreview.buttons ? window.CadencePreview.buttons(x.artist, x.song, 'song', 'radio') : ''}</li>`).join('')}</ul>`;
       const openStation = async s => { ST.s = s; ST.d = null; if (api.ui.currentRoute() !== 'view-radio-station') location.hash = 'view-radio-station'; else api.ui.refresh();
         try { ST.d = await getJson('api/radio/history?id=' + encodeURIComponent(s.id) + '&limit=200'); } catch (e) { ST.d = { error: e.message, plays: [] }; } if (api.ui.currentRoute() === 'view-radio-station') api.ui.refresh(); };
