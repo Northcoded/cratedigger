@@ -688,12 +688,30 @@
         if (AP.name !== d.name) { AP.name = d.name; AP.tab = 'overview'; }   // a different artist opens on Overview
         const T = AP.tab || 'overview';
         const TABS = [['overview', 'Overview', 'route'], ['radio', 'Radio', 'radio-tower'], ['charts', 'Charts and lists', 'trending-up'], ['writing', 'Writing', 'notebook-pen'], ['releases', 'Releases', 'disc-3'], ['live', 'Live', 'mic-vocal']];
+        const hip = signature === 'canadiana';
+        const record = (r, compact = false) => `<article class="ap-disc-record">
+          <button class="ap-disc-sleeve" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}" aria-label="Explore ${E(r.title)}">
+            <span class="ap-cover">${r.cover?`<img src="${E(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:''}${api.ui.icon('disc-3')}${compact ? `<span class="hip-title">${E(r.title)}</span>` : ''}</span>
+          </button>
+          ${compact ? '' : `<button class="ap-disc-title" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">${E(r.title)}</button>
+          <small>${E(year(r.date)||'Year unknown')}</small>
+          <div class="ap-disc-actions"><button class="btn" data-pv data-a="${E(d.name)}" data-t="${E(r.title)}">${api.ui.icon('play')} Listen</button><button class="btn" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">Explore</button>${window.CadenceGet?window.CadenceGet.button(d.name,r.title,'album'):''}</div>`}</article>`;
+        const shelf = () => {
+          if (!hip || T !== 'overview' || !mb || !mb.releases.length) return '';
+          const releases = [...mb.releases].sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+          const counts = new Map();
+          for (const { type = 'Other' } of releases) counts.set(type, (counts.get(type) || 0) + 1);
+          return `<section class="hip-shelf"><header><h3>Discography</h3>
+            <button class="btn" data-aptab="releases">${[...counts].map(([type, n]) => E(type) + ' · ' + n).join('　')} ${api.ui.icon('chevron-right')}</button></header>
+            <div class="hip-records" tabindex="0" aria-label="Discography">${releases.map(r => record(r, true)).join('')}</div></section>`;
+        };
+        const origin = hip && mb && mb.from ? `<div class="ap-tile hip-origin"><b>${E(mb.from)}</b>${formed ? `<span>Formed ${E(formed)}</span>` : ''}</div>` : '';
         const pane = {
-          overview: `<div class="ap-cols"><div class="ap-main">${jrOk ? journeyHtml() : `<section><h3>${api.ui.logo('kexp.org')}On KEXP</h3>
+          overview: `${shelf()}<div class="ap-cols"><div class="ap-main">${hip ? aboutHtml : ''}${jrOk ? journeyHtml() : `<section><h3>${api.ui.logo('kexp.org')}On KEXP</h3>
             ${k ? `<p>${k.plays.toLocaleString()} play${k.plays === 1 ? '' : 's'} · first ${new Date(k.first).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} · last ${new Date(k.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</p>
               <ul class="ap-list">${k.songs.slice(0, 6).map(s => `<li><span class="ap-src">${s.plays}×</span><div><a class="ar-link" href="#view-song" data-song="${E(s.song)}" data-song-artist="${E(current)}">${E(s.song)}</a><span class="muted">${E(s.album || '')}</span></div></li>`).join('')}</ul>
               ${k.djs && k.djs.length ? `<h4>Who plays them</h4><ul class="ap-list">${k.djs.slice(0, 5).map(x => `<li><span class="ap-src">${x.plays}×</span><div>${E(x.hosts)}<span class="muted">${E(x.program || '')}</span></div></li>`).join('')}</ul>` : ''}
-              <button class="btn" data-ap="kexp">${api.ui.icon('list-music')}Every KEXP play</button>` : '<p class="muted">KEXP hasn\'t played them since your NAS started keeping track.</p>'}</section>`}</div><div class="ap-side">${aboutHtml}${other.length ? latestHtml() : `<section><h3>Where they're showing up</h3>
+              <button class="btn" data-ap="kexp">${api.ui.icon('list-music')}Every KEXP play</button>` : '<p class="muted">KEXP hasn\'t played them since your NAS started keeping track.</p>'}</section>`}</div><div class="ap-side">${hip ? '' : aboutHtml}${other.length ? latestHtml() : `<section><h3>Where they're showing up</h3>
             ${other.length || d.picks.length ? `<ul class="ap-list">
               ${other.slice(0, 30).map(m => `<li><span class="ap-src">${api.ui.logo(m.url || '', { size: 14 })}${E(m.feed || m.sourceName)}</span><div>${m.url ? A(m.url, E(m.title || d.name)) : E(m.title || d.name)}<span class="muted">${E(m.sourceName)}${m.tier === 'small' ? ' · small blog' : ''} · ${day(m.first)}${m.seen > 1 ? ` · seen ${m.seen} times` : ''}</span></div></li>`).join('')}
               ${d.picks.map(p => `<li><span class="ap-src">${api.ui.logo(p.link || p.thread || '', { size: 14 })}${E((p.subs || []).slice(0, 2).join(', ') || 'Communities')}</span><div>${p.link ? A(p.link, E(p.song || 'recommended')) : E(p.song || 'recommended')}<span class="muted">Lemmy & Mastodon · ${day(p.ts)}${p.thread ? ' · ' + A(p.thread, 'discussion') : ''}</span></div></li>`).join('')}
@@ -727,7 +745,7 @@
               return also.length ? `No blog, chart or community has mentioned them lately. They do turn up on ${E(also.join(' and '))}, further down.` : 'No blog, chart or community has mentioned them yet.';
             })()}</p>`}</section></div>`,
           releases: `${!mb && d.mbPending ? `<section class="ap-wide" aria-busy="true"><h3>${api.ui.logo('musicbrainz.org')}Releases</h3><div class="ap-rel">${'<span class="ap-r"><i class="ap-cover sk"></i><i class="sk sk-l" style="width:80%"></i><i class="sk sk-l" style="width:50%"></i></span>'.repeat(6)}</div></section>` : ''}
-          ${mb && mb.releases.length ? `<section class="ap-wide ap-discography"><header class="ap-disc-head"><div><small>THE CATALOGUE</small><h3>Discography.</h3></div><span>${mb.releases.length} releases</span></header>${[...new Set(mb.releases.map(r=>r.type||'Other'))].sort((a,b)=>(a==='Album'?-1:b==='Album'?1:a.localeCompare(b))).map(type=>`<section class="ap-disc-group"><h4>${E(type)}s</h4><div class="ap-disc-grid">${mb.releases.filter(r=>(r.type||'Other')===type).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(r=>`<article class="ap-disc-record"><button class="ap-disc-sleeve" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}" aria-label="Explore ${E(r.title)}"><span class="ap-cover">${r.cover?`<img src="${E(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:''}${api.ui.icon('disc-3')}</span></button><button class="ap-disc-title" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">${E(r.title)}</button><small>${E(year(r.date)||'Year unknown')}</small><div class="ap-disc-actions"><button class="btn" data-pv data-a="${E(d.name)}" data-t="${E(r.title)}">${api.ui.icon('play')} Listen</button><button class="btn" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">Explore</button>${window.CadenceGet?window.CadenceGet.button(d.name,r.title,'album'):''}</div></article>`).join('')}</div></section>`).join('')}</section>` : ''}${DG.artistBlock(d.name) ? `<section class="ap-wide"><h3>${api.ui.icon('circle-dot')}Your records</h3>${DG.artistBlock(d.name)}</section>` : ''}`,
+          ${mb && mb.releases.length ? `<section class="ap-wide ap-discography"><header class="ap-disc-head"><div><small>THE CATALOGUE</small><h3>Discography.</h3></div><span>${mb.releases.length} releases</span></header>${[...new Set(mb.releases.map(r=>r.type||'Other'))].sort((a,b)=>(a==='Album'?-1:b==='Album'?1:a.localeCompare(b))).map(type=>`<section class="ap-disc-group"><h4>${E(type)}s</h4><div class="ap-disc-grid">${mb.releases.filter(r=>(r.type||'Other')===type).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(r => record(r)).join('')}</div></section>`).join('')}</section>` : ''}${DG.artistBlock(d.name) ? `<section class="ap-wide"><h3>${api.ui.icon('circle-dot')}Your records</h3>${DG.artistBlock(d.name)}</section>` : ''}`,
           live: `<div class="ap-cols2">${extras(d) || '<p class="muted">No shows or recordings found yet.</p>'}</div>`,
         };
         // the hero (2026-12-10: "the top part could be cooler using the images in a creative way"): TheAudioDB's wide
@@ -766,7 +784,7 @@
                  don't jump when it goes (2026-12-10) */ const wait = d.mbPending || d.adbPending ? `<span class="muted ap-wait">Looking up ${d.mbPending ? 'releases and links' : 'photos, logo and biography'}…</span>` : '';
                 return allLinks.length || wait ? `<div class="ap-lk">${allLinks.map(l => `<a href="${E(l.url)}" target="_blank" rel="noopener" title="${E(l.label)}${l.dj ? ' (posted by a KEXP DJ)' : ''}">${api.ui.logo(l.url, { size: 15 }) || api.ui.icon(l.kind === 'website' ? 'globe' : 'external-link')}<span>${E(l.label)}</span></a>`).join('')}${wait}</div>` : ''; })()}
               ${d.mainstream ? `<p class="muted">Hidden from Music Radar by your mainstream filter.</p>` : ''}</div></header>
-          ${tiles.length ? `<div class="ap-tiles">${tiles.map(([t, n, l, sub]) => `<button class="ap-tile" data-aptab="${t}"><b>${E(n)}</b><span>${E(l)}</span>${sub ? `<span class="muted">${E(sub)}</span>` : ''}</button>`).join('')}</div>` : ''}
+          ${tiles.length || origin ? `<div class="ap-tiles">${tiles.map(([t, n, l, sub]) => `<button class="ap-tile" data-aptab="${t}"><b>${E(n)}</b><span>${E(l)}</span>${sub ? `<span class="muted">${E(sub)}</span>` : ''}</button>`).join('')}${origin}</div>` : ''}
           <div class="ap-tabs" role="tablist">${TABS.map(([id, l, i]) => `<button role="tab" data-aptab="${id}" aria-selected="${T === id}" class="${T === id ? 'on' : ''}">${api.ui.icon(i)}${l}</button>`).join('')}</div>
           <div class="ap-pane">${pane[T] || pane.overview}</div>
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
@@ -1004,15 +1022,14 @@
         @media(max-width:700px){.ap[data-artist-signature] .ap-pane section{padding:13px}.ap[data-artist-signature] .ap-tabs button{padding:9px 8px}.ap[data-artist-signature] .ap-rel{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
 
         .main:has(.ap[data-artist-signature="desert-radio"]){--bg:#160909;--panel:#240e0e;--line:#512323;--artist-glow:#641919;--accent:#ff7770;--accent-soft:#482020}
-        .main:has(.ap[data-artist-signature="canadiana"]){--bg:#201b15;--panel:#2b241b;--line:#514334;--artist-glow:#59452c;--accent:#e5c391;--accent-soft:#493927}
         .main:has(.ap[data-artist-signature="punk-zine"]){--bg:#19121b;--panel:#261b29;--line:#63405e;--artist-glow:#652d59;--accent:#ff9edb;--accent-soft:#502b49}
         .main:has(.ap[data-artist-signature="physical-graffiti"]){--bg:#201a14;--panel:#2e261d;--line:#584733;--artist-glow:#665039;--accent:#e4bb83;--accent-soft:#483725}
         .main:has(.ap[data-artist-signature="getting-killed"]){--bg:#171918;--panel:#222624;--line:#414a43;--artist-glow:#414b38;--accent:#d5df9b;--accent-soft:#39432d}
         .ap[data-artist-signature="desert-radio"] .ap-hero h2,.ap[data-artist-signature="punk-zine"] .ap-hero h2{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.035em}
-        .ap[data-artist-signature="canadiana"] .ap-hero h2,.ap[data-artist-signature="physical-graffiti"] .ap-hero h2,.ap[data-artist-signature="getting-killed"] .ap-hero h2{font-family:Georgia,serif;letter-spacing:-.04em}
+        .ap[data-artist-signature="physical-graffiti"] .ap-hero h2,.ap[data-artist-signature="getting-killed"] .ap-hero h2{font-family:Georgia,serif;letter-spacing:-.04em}
         .ap[data-artist-signature="punk-zine"] .ap-tile,.ap[data-artist-signature="punk-zine"] .ap-pane section{border-radius:2px;border-width:2px}
         .ap[data-artist-signature="desert-radio"] .ap-hero-clip{background:#3c0c0c}
-        .ap[data-artist-signature="canadiana"] .ap-hero-clip,.ap[data-artist-signature="physical-graffiti"] .ap-hero-clip{background:#493725}
+        .ap[data-artist-signature="physical-graffiti"] .ap-hero-clip{background:#493725}
         .ap[data-artist-signature="punk-zine"] .ap-hero-clip{background:#552449}
         .ap[data-artist-signature="getting-killed"] .ap-hero-clip{background:#35402c}
         .main:has(.ap[data-artist-signature="starman"]){--artist-glow:#42234a;--accent:#ff9bac;--accent-soft:#4b2948}
@@ -1038,28 +1055,6 @@
         .ap[data-artist-signature="dark-side"] .ap-jr-i{background:#171719}
         @media(max-width:700px){.ap[data-artist-signature="dark-side"] .ap-hero{min-height:260px}.ap[data-artist-signature="dark-side"] .ap-hero-clip .ap-signature-art{inset:0 0 35% 20%;opacity:.45}}
 
-        html:has(.ap[data-artist-signature="canadiana"]){--bg:#201b15;--side:#201b15;--panel:#2b241b;--text:#f4eadb;--muted:#c4b5a0;--faint:#b5a48e;--line:#514334;--hover:#382e23;--accent:#e5c391;--accent-soft:#493927;--on-accent:#201b15}
-        html:has(.ap[data-artist-signature="canadiana"]) .side{background:var(--side);border-color:var(--line)}
-        html:has(.ap[data-artist-signature="canadiana"]) #pc-mini{background:#2b241b;border-color:#514334;color:#f4eadb}
-        .main:has(.ap[data-artist-signature="canadiana"]){background:radial-gradient(ellipse at 80% 0%,#493925,transparent 65%),#201b15}
-        .ap[data-artist-signature="canadiana"] .ap-hero{min-height:clamp(330px,37vw,470px);border-radius:0}
-        .ap[data-artist-signature="canadiana"] .ap-hero-clip{border-radius:0;background:transparent}
-        .ap[data-artist-signature="canadiana"] .ap-hero-bg{filter:sepia(.16) saturate(.82)}
-        .ap[data-artist-signature="canadiana"] .ap-hero-clip::after{background:linear-gradient(90deg,#201b15 0%,rgba(32,27,21,.75) 20%,transparent 65%),linear-gradient(0deg,#201b15 0%,transparent 35%,transparent 85%,rgba(32,27,21,.35))}
-        .ap[data-artist-signature="canadiana"] .ap-hero-txt{padding-left:0}
-        .ap[data-artist-signature="canadiana"] .ap-hero.no-cut .ap-hlogo{left:0;max-height:100px;max-width:min(380px,45%)}
-        .ap[data-artist-signature="canadiana"] .ap-hero h2{font-size:clamp(30px,4vw,52px);font-family:Georgia,serif}
-        .ap[data-artist-signature="canadiana"] .ap-tiles{gap:0;border-block:1px solid var(--line);padding:12px 0}
-        .ap[data-artist-signature="canadiana"] .ap-tile{background:transparent;border:0;border-radius:0;border-inline-end:1px solid var(--line)}
-        .ap[data-artist-signature="canadiana"] .ap-tile:last-child{border-inline-end:0}
-        .ap[data-artist-signature="canadiana"] .ap-tile b,.ap[data-artist-signature="canadiana"] .ap-pane h3{font-family:Georgia,serif}
-        .ap[data-artist-signature="canadiana"] .ap-pane h3{font-size:25px;font-weight:normal;border-bottom:1px solid var(--line);padding-bottom:12px}
-        .ap[data-artist-signature="canadiana"] .ap-pane section{background:transparent;border:0;border-radius:0;padding:16px 0}
-        .ap[data-artist-signature="canadiana"] .ap-about p{font-family:Georgia,serif;font-size:17px;line-height:1.8}
-        .ap[data-artist-signature="canadiana"] .ap-jr-d{font-family:Georgia,serif;color:#e5c391}
-        .ap[data-artist-signature="canadiana"] .ap-jr li{padding-block:12px}
-        .ap[data-artist-signature="canadiana"] .ap-tabs button.on{background:transparent}
-        @media(max-width:700px){.ap[data-artist-signature="canadiana"] .ap-hero{min-height:300px}.ap[data-artist-signature="canadiana"] .ap-hero-txt{padding:18px}.ap[data-artist-signature="canadiana"] .ap-hero.no-cut .ap-hlogo{left:18px;max-height:65px}}
 
 html:has(.ap[data-artist-signature="kid-a"]){--bg:#141b21;--side:#141b21;--panel:#202c34;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#f0a3a3 22%,#141b21);--hover:#202c34;--accent:#f0a3a3;--accent-soft:color-mix(in srgb,#f0a3a3 18%,#141b21);--on-accent:#141b21}
 html:has(.ap[data-artist-signature="discovery"]){--bg:#151526;--side:#151526;--panel:#24243e;--text:#f4f3f1;--muted:#c2bfc4;--faint:#aaa7ae;--line:color-mix(in srgb,#c4c5ff 22%,#151526);--hover:#24243e;--accent:#c4c5ff;--accent-soft:color-mix(in srgb,#c4c5ff 18%,#151526);--on-accent:#151526}

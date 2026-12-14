@@ -41,6 +41,9 @@ test.beforeAll(async () => {
     if (req.url.startsWith('/search/artist')) return j({ data: decodeURIComponent(req.url).toLowerCase().includes('glass') ? [
       { id: 1, name: 'Glass Animals', picture_medium: 'https://e-cdns-images.dzcdn.net/ga.jpg', nb_fan: 2100000, nb_album: 9, link: 'https://www.deezer.com/artist/1' },
       { id: 2, name: 'Glass Lantern', nb_fan: 900, nb_album: 2 }] : [] });
+    if (req.url.startsWith('/adb/123/search.php?s=Biography%20Fixture')) {
+      return j({ artists: [{ strArtist: 'Biography Fixture', strBiography: '  Alternate biography field  ' }] });
+    }
     if (req.url.startsWith('/adb/')) return j({ artists: null });
     // setlist.fm, the Live Music Archive, CritiqueBrainz and MusicBrainz's album list (2026-12-05)
     const sl = (artist, city, region, date, songs) => ({ eventDate: date, artist: { name: artist }, venue: { name: city === 'Kingston' ? 'The Mansion' : 'Lee\'s Palace', city: { name: city, stateCode: region, country: { code: 'CA' } } }, sets: { set: [{ song: Array.from({ length: songs }, (_, i) => ({ name: 'S' + i })) }] }, url: 'https://www.setlist.fm/x' });
@@ -326,3 +329,52 @@ test('with fanart: the hero, with the logo over the photo, the cut-out, and a ti
   await expect(page.locator('.ap-tphoto')).toBeVisible();
   await expect(page.locator('.ap-hlogo')).toHaveCount(0); await expect(page.locator('.ap-head h2')).not.toHaveClass(/ap-vh/);
 });
+
+test('TheAudioDB search accepts the unlocalized biography field', async () => {
+  await expect.poll(async () => {
+    const response = await fetch(B + '/api/radar/artist?fresh=1&name=Biography%20Fixture');
+    return (await response.json()).adb?.bio;
+  }, { timeout: 15000 }).toBe('Alternate biography field');
+});
+
+for (const width of [1672, 390]) {
+  test(`Kingston archive at ${width}px uses live fields and keeps release actions`, async ({ page }) => {
+    const name = 'The Tragically Hip';
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/radar/artist?*', route => {
+      if (new URL(route.request().url()).searchParams.get('name') !== name) return route.continue();
+      return route.fulfill({ json: {
+        name, mentions: [], picks: [], similar: [],
+        mb: { from: 'Kingston', since: '1983', releases: [
+          { type: 'Album', title: 'Fully Completely', date: '1992' },
+          { type: 'Album', title: 'Up to Here', date: '1989' },
+          { type: 'Album', title: 'Road Apples', date: '1991' },
+        ] },
+        adb: { bio: 'Test biography', page: 'https://www.theaudiodb.com/artist/114992', logo: 'https://example.invalid/logo.png' },
+      } });
+    });
+    await page.route('**/api/logo?u=*example.invalid*', r => r.abort());
+    await page.goto(B + '/');
+    await page.evaluate(n => window.CadenceArtist.open(n), name);
+    const shelf = page.locator('.hip-records');
+    await expect(shelf.locator('[data-peek="album"]')).toHaveCount(3);
+    await expect(shelf.locator('button').first()).toHaveAttribute('data-t', 'Up to Here');
+    await expect(shelf.locator('.hip-title').first()).toBeVisible();
+    await expect(page.locator('.hip-origin')).toContainText('Kingston');
+    await expect(page.locator('.ap-about')).toContainText('Test biography');
+    await expect(page.locator('.ap-hlogo')).toHaveCount(0);
+    await expect(page.locator('.ap-hero h2')).toHaveText(name);
+    const art = await page.request.get(B + '/kingston.webp');
+    expect(art.headers()['content-type']).toBe('image/webp');
+    expect((await art.body()).subarray(8, 12).toString()).toBe('WEBP');
+    expect(await page.locator('.main').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+    if (width > 1500) expect((await shelf.boundingBox()).width).toBeGreaterThan(1280);
+    else expect(await shelf.evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
+    await page.locator('.hip-shelf header button').click();
+    await expect(page.locator('.ap-disc-actions [data-pv]')).toHaveCount(3);
+    await expect(shelf).toHaveCount(0);
+    await page.evaluate(() => window.CadenceArtist.open('Glass Lantern'));
+    await expect(page.locator('.ap[data-artist-signature="canadiana"]')).toHaveCount(0);
+    await expect(page.locator('.ap-head h2')).toHaveText('Glass Lantern');
+  });
+}
