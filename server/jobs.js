@@ -31,6 +31,7 @@ require('./services/charts');
 require('./services/trends');
 require('./services/records');
 require('./lib/scheduler').add('local-shop', () => require('./services/local-shop').check(), {label:'Something Else Records: vinyl wantlist watch',every:15*60e3,first:2*60e3,retry:5*60e3});
+sched.add('local-shop-inventory', () => require('./services/local-shop').scanInventory(), {label:'Something Else Records: full vinyl inventory',every:6*60*60e3,first:5*60e3,retry:30*60e3});
 require('./services/radio');                          // the kept stations and CFRC's live feed
 require('./services/radar');                          // Radar's background jobs (Discogs, Said the Gramophone…)
 const routes = [require('./routes/radar'), require('./routes/radio')];
