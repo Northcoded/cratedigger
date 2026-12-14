@@ -23,6 +23,8 @@
 const QUIET_MS = +process.env.QUIET_MS || +process.env.KEXP_QUIET_MS || 120e3;
 const TICK = +process.env.SCHEDULER_TICK || 1000;
 const jobs = new Map();
+const MAX_RUNNING = Math.max(1, Math.min(32, Math.floor(Number(process.env.JOBS_MAX_RUNNING) || 4)));
+let active = 0;
 let lastUse = 0, heavyNow = null, timer = null;
 // which process this is (each has its own scheduler and its own saved choices)
 const ROLE = process.env.CADENCE_PROC || (/music\.js$/.test((require.main && require.main.filename) || '') ? 'music' : 'app');
@@ -90,8 +92,9 @@ function soon(name, delay = 0) { const j = jobs.get(name); if (j) { j.stopped = 
 
 function tick() {
   const now = Date.now();
-  for (const j of [...jobs.values()].sort((a, b) => a.next - b.next)) {
+  for (const j of [...jobs.values()].sort((a, b) => Number(b.force) - Number(a.force) || a.next - b.next)) {
     if (j.paused || j.stopped || j.running || now < j.next) continue;
+    if (active >= MAX_RUNNING) { j.waiting = 'waits for a free worker slot'; continue; }
     if (j.force) { if (j.heavy && heavyNow) { j.waiting = `waits for ${heavyNow.label}`; continue; } run(j); continue; }
     if (j.hours && !inHours(j.hours)) { j.waiting = `waits for ${j.hours[0]}:00–${j.hours[1]}:00`; j.next = now + 5 * 60e3; continue; }
     if (j.quiet && inUse()) { j.waiting = 'waits while you use Stereo'; continue; }
@@ -100,13 +103,13 @@ function tick() {
   }
 }
 function run(j) {
-  j.running = true; j.waiting = null; j.force = false; if (j.heavy) heavyNow = j;
+  active++; j.running = true; j.waiting = null; j.force = false; if (j.heavy) heavyNow = j;
   const t0 = Date.now(); j.runAt = t0;
   let p; try { p = Promise.resolve(j.fn()); } catch (e) { p = Promise.reject(e); }
   p.then(r => {
     j.runs++; j.streak = 0; j.locked = 0; j.blips = 0; j.last = { at: t0, ms: Date.now() - t0, ok: true, note: r && r.note ? String(r.note).slice(0, 200) : null }; keep(j); logRun(j);
     if (r && r.done) { j.stopped = true; j.finished = Date.now(); }
-    j.next = Date.now() + (r && r.again != null ? ms(r.again, 0) : ms(j.every, 3600e3));
+    j.next = j.force ? Date.now() : Date.now() + (r && r.again != null ? ms(r.again, 0) : ms(j.every, 3600e3));
   }, e => {
     const msg = String(e && e.message || e);
     // another job was writing the same database file (a big rebuild can hold it longer than the 5 s anyone waits):
@@ -114,11 +117,11 @@ function run(j) {
     // an outside site's server hiccup (HTTP 502/503/504, a timeout): tried again in five minutes; logged only if it
     // keeps happening (2026-12-10: "KEXP: new plays" failed once with KEXP's 502)
     if (/\bHTTP 50[234]\b|ETIMEDOUT|ECONNRESET|socket hang up|timed? ?out/i.test(msg) && (j.blips || 0) < 5) {
-      j.blips = (j.blips || 0) + 1; j.last = { at: t0, ms: Date.now() - t0, ok: true, note: `The other end didn't answer this time (${msg.slice(0, 80)}). Trying again in 5 minutes.` }; keep(j);
+      j.blips = (j.blips || 0) + 1; j.last = { at: t0, ms: Date.now() - t0, ok: true, retrying: true, note: `The other end didn't answer this time (${msg.slice(0, 80)}). Trying again in 5 minutes.` }; keep(j);
       j.next = Date.now() + 5 * 60e3; return;
     }
     if (/database is locked|SQLITE_BUSY/i.test(msg)) {
-      j.locked = (j.locked || 0) + 1; j.last = { at: t0, ms: Date.now() - t0, ok: true, note: 'Waited: another job was writing the same data. Trying again in 2 minutes.' }; keep(j);
+      j.locked = (j.locked || 0) + 1; j.last = { at: t0, ms: Date.now() - t0, ok: true, retrying: true, note: 'Waited: another job was writing the same data. Trying again in 2 minutes.' }; keep(j);
       j.next = Date.now() + 2 * 60e3;
       if (j.locked === 10) try { require('./problems').record('error', `Background job "${j.label}" couldn't get to its data ten times in a row (another job keeps writing it)`, {}); } catch {}
       return;
@@ -132,7 +135,7 @@ function run(j) {
     const blip = /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|UND_ERR|timed? ?out|aborted/i.test(j.last.error);
     if (blip ? j.streak === 3 : j.fails % 5 === 1) try { require('./problems').record('error', `Background job "${j.label}" failed${blip ? ' three times in a row' : ''}: ${j.last.error}`, { stack: e && e.stack }); } catch {}
   }).finally(() => {
-    j.running = false; if (heavyNow === j) heavyNow = null;
+    active--; j.running = false; if (heavyNow === j) heavyNow = null;
     // something asked to go again sooner than the next tick (or another heavy job was waiting): look now
     const wait = Math.max(0, Math.min(j.next - Date.now(), TICK));
     if (wait < TICK) setTimeout(tick, wait).unref(); else setImmediate(tick);
