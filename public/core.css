@@ -766,7 +766,8 @@ html:has(.ap[data-artist-signature="canadiana"]) {
     & .main .wrap {padding-top:env(safe-area-inset-top,0px)!important}
   }
   & .ap[data-artist-signature="canadiana"] {
-    --paper:#e7c99d var(--grain);
+    --print:url("kingston-print.webp");
+    --paper:#e7c99d var(--print) left bottom / 205% 205%;
     --type:bold 21px/1.1 'Courier New',monospace;
     & .ap-head {
       position:relative;isolation:isolate;gap:0;min-height:21vw;justify-content:center;
@@ -798,7 +799,7 @@ html:has(.ap[data-artist-signature="canadiana"]) {
     & .ap-tiles {gap:2px;margin:0 0 6px}
     & .ap-tile,& .ap-pane :is(.ap-about,section:has(>.ap-jr)),& .hip-shelf h3 {
       --text:#211b15;--muted:#4d3727;--accent:#812d21;--line:#a77d54;--accent-soft:#d9b080;
-      background:linear-gradient(95deg,#d1a26d66,#ffebc133),var(--paper);background-blend-mode:normal,soft-light;color:var(--text);
+      background:linear-gradient(95deg,#ffedc324,#ffedc34a),var(--paper);color:var(--text);
       border:0;border-radius:0;box-shadow:inset 0 0 15px #582a1380;
     }
     & .ap-tile {
@@ -807,6 +808,17 @@ html:has(.ap[data-artist-signature="canadiana"]) {
            radial-gradient(circle at 100% 0,transparent 8px,black 9px) 100% 0/51% 51% no-repeat,
            radial-gradient(circle at 0 100%,transparent 8px,black 9px) 0 100%/51% 51% no-repeat,
            radial-gradient(circle at 100% 100%,transparent 8px,black 9px) 100% 100%/51% 51% no-repeat;
+    }
+    & button.ap-tile {border-inline-end:2px dotted #613d2280}
+    & .ap-tiles {container-type:inline-size}
+    @container (min-width:1250px) {
+      & button.ap-tile:nth-child(2):nth-last-child(n+2) {
+        position:relative;padding-right:70px;flex-grow:1.25;
+      }
+      & button.ap-tile:nth-child(2):nth-last-child(n+2)::after {
+        content:"";position:absolute;right:6px;top:50%;transform:translateY(-50%) rotate(6deg);
+        width:64px;height:64px;background:var(--print) right bottom/200% 200%;filter:contrast(1.4) brightness(1.45);mix-blend-mode:multiply;
+      }
     }
     & .ap-tile b {font:bold 31px/1 monospace}
     & button.ap-tile:first-child {border-left:12px double #8b3525}
@@ -827,16 +839,23 @@ html:has(.ap[data-artist-signature="canadiana"]) {
     & .ap-pane h3 {font:var(--type)}
     & .ap-pane .hip-shelf {
       margin:0 -1.5vw 22px;padding:0;border:0;border-radius:0;
-      background:linear-gradient(#80422177,#100b08 20% 89%,#98532aa6 90%,#32180c80),
-        repeating-linear-gradient(179deg,#512b1677 0 1px,#a26b3933 2px 3px,transparent 4px 7px),var(--grain);
+      background:linear-gradient(#18080244,#100b08 22% 87%,transparent 91%,#1a090677),var(--print) left top / 100% 220%;
       box-shadow:inset 0 2px #986137,inset 0 -4px #3e2111;
     }
     & .hip-shelf header {display:flex;align-items:center;justify-content:space-between;padding:6px 2%}
     & .hip-shelf h3 {margin:0;transform:rotate(-2deg);padding:6px 22px;clip-path:polygon(2% 4%,100% 0,98% 38%,99% 54%,96% 100%,0 94%,2% 68%,1% 45%)}
     & .hip-shelf header button {background:transparent;border:none;color:var(--text);white-space:normal}
     & .hip-records {display:flex;gap:1%;overflow-x:auto;padding:6px 2% 20px;scrollbar-width:thin;scrollbar-color:#ac7445 #341c10}
+    & .hip-shelf header button {text-shadow:0 1px 3px #000}
     & .hip-records article {flex:0 0 clamp(140px,14%,300px)}
-    & .hip-records .ap-cover {border-radius:0;border:3px ridge #86684d;box-shadow:4px 2px #433322}
+    & .hip-records .ap-cover {border-radius:0;border:3px ridge #86684d;box-shadow:4px 2px #433322,6px 3px 5px #0009}
+    & .hip-records article:nth-child(3n+1) {transform:rotate(1.2deg)}
+    & .hip-records article:nth-child(3n+2) {transform:rotate(-1deg)}
+    & .hip-records .ap-cover::after {
+      content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+      background:linear-gradient(105deg,#fff2,transparent 15% 80%,#ffefc714);
+      box-shadow:inset 0 0 6px #e2b78099;
+    }
     & .hip-title {position:absolute;inset:auto 0 0;padding:6px;background:#15100bd9;color:#fff5df;text-align:center;overflow-wrap:anywhere}
     & .hip-records .ap-cover:has(img) .hip-title {display:none}
     & .ap-pane .ap-about {position:relative;padding-left:29%}
