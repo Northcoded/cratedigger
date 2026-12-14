@@ -673,3 +673,18 @@ html[data-theme=dark]{--bg:#191919;--panel:#25241f;--side:#141414;--text:#e9e3d5
 .mp-hero{border-bottom:3px solid var(--art-accent);padding-bottom:10px;transition:border-color .45s ease}
 .ap:not([data-artist-signature]) .ap-hero{border-bottom:4px solid var(--art-accent);transition:border-color .45s ease}
 @media(prefers-reduced-motion:reduce){.td .dig-feature,.td .dig-feature .dig-cover,.mp-hero,.ap:not([data-artist-signature]) .ap-hero{transition:none}}
+
+/* Permanent navigation: numbered record-label index, not a stack of buttons. */
+.music-destinations{gap:4px;padding:8px 8px 12px;counter-reset:chapter}
+.music-destination>a{min-height:43px;padding:8px 10px;gap:9px}
+.music-destination>a:after{content:"0" counter(chapter);margin-left:auto;font:700 10px/1 monospace;letter-spacing:0;opacity:.65}
+.music-destination:not(.current)>a:before{border-bottom:1px solid #39362e}
+.music-destination.current>a{transform:translateX(0);font-size:19px}
+.music-destination.current>a:before{inset:0 -3px;clip-path:polygon(2% 5%,100% 0,96% 94%,0 100%)}
+.music-destination.current>a:after{opacity:1}
+.music-subnav{margin-left:12px;padding-left:10px;border-left:2px solid #c5a044}
+.music-subnav a{min-height:32px;white-space:normal;line-height:1.25}
+#side-head .brand{padding:6px 8px 12px;border-bottom:1px solid #49443a}
+#side-head .music-press-button{width:calc(100% - 16px);margin:10px 8px 3px;background:transparent;color:#e4c369;border:1px solid #766237;padding:8px 10px;letter-spacing:.08em}
+#side-head .music-press-button:hover{background:#c5a044;color:#191919}
+@media(prefers-reduced-motion:no-preference){.music-destination.current>a:before{animation:labelStamp .26s cubic-bezier(.16,1,.3,1) both}@keyframes labelStamp{from{opacity:.4;transform:translateX(-10px) skewX(-6deg)}to{opacity:1;transform:none}}}
