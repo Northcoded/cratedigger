@@ -46,8 +46,8 @@
     const side = d => { const y = C.items[C.i + d]; if (!y) return '<div class="cr-side"></div>'; const c = big(y.cover || (C.art.get(k(y)) || {}).img); return `<button class="cr-side" data-cr="${d < 0 ? 'prev' : 'next'}" aria-label="${d < 0 ? 'Previous' : 'Next'}: ${E(y.title)}">${c ? `<img src="${E(c)}" alt="" referrerpolicy="no-referrer">` : `<span>${E(y.title)}</span>`}</button>`; };
     C.el.innerHTML = `<div class="cr-top"><b>${E(C.title)}</b><span class="muted">${C.i + 1} of ${C.items.length}</span><button class="cr-x" data-cr="close" aria-label="Close crate mode">${ic('x')}</button></div>
       <div class="cr-stage">${side(-1)}<div class="cr-main"><div class="cr-cover">${cover ? `<img src="${E(cover)}" alt="Cover of ${E(x.title)}" referrerpolicy="no-referrer">` : `<div class="cr-blank">${ic('disc-3')}<span>${E(x.title)}</span></div>`}</div></div>${side(1)}</div>
-      <div class="cr-info"><h2>${E(x.title)}</h2><p><a href="#" data-artist="${E(x.artist)}" data-cr="artist">${E(x.artist)}</a>${yr ? ` <span class="muted">· ${E(yr)}</span>` : ''}</p>
-        ${x.why ? `<p class="muted cr-why">${E(x.why)}</p>` : ''}
+      <div class="cr-info"><h2 data-peek="album" data-a="${E(x.artist)}" data-t="${E(x.title)}">${E(x.title)}</h2><p><a href="#" data-artist="${E(x.artist)}" data-cr="artist">${E(x.artist)}</a>${yr ? ` <span class="muted">· ${E(yr)}</span>` : ''}</p>
+        ${x.url ? `<a href="${E(x.url)}" target="_blank" rel="noopener">View shop listing</a>` : ''}${x.why ? `<p class="muted cr-why">${E(x.why)}</p>` : ''}
         <ul class="cr-facts muted">${f === null ? '<li>Looking it up…</li>' : lines.map(l => `<li>${l}</li>`).join('')}</ul>
         <div class="cr-acts">${window.CadenceRow ? window.CadenceRow(x.artist, x.title, 'album', 'crate') : ''}</div>
         <p class="muted cr-keys">Arrow keys or swipe to flip · Enter plays · Esc closes</p></div>`;
@@ -81,6 +81,7 @@
 
   // the crates
   const CRATES = [
+    ['local', 'Something Else Records', 'store', async () => { const d=await get('api/radar/local-shop'); return (d?.items||[]).filter(x=>x.format==='vinyl').map(x=>({...x,why:x.want?'On your Discogs wantlist':x.reserve?'Reservation listing':'Local shop listing'})); }],
     ['radar', 'New on Radar', 'radar', async () => { const d = await get('api/radar/data'); return ((d && d.albums) || []).map(a => ({ artist: a.artist, title: a.album, why: (a.subs || []).length ? 'Heard on ' + a.subs.slice(0, 3).join(', ') : '' })); }],
     ['hunting', 'Worth hunting', 'search', async () => { const d = await get('api/radar/records/hunting'); return ((d && d.list) || []).map(r => ({ artist: r.artist, title: r.title, year: r.year || null })); }],
     ['year', "This year's most listed", 'trophy', async () => { const d = await get('api/radio/year-lists'); return ((d && d.consensus) || []).filter(g => g.kind !== 'songs').map(g => ({ artist: g.artist, title: g.title, why: `On ${g.sites} publications' lists` })); }],
@@ -99,10 +100,10 @@
     setup(api) {
       API = api;
       api.views.add({ id: 'crate', group: 'music', order: 3, title: 'Crate mode', icon: '💿', subtitle: 'Flip through records full screen, one at a time. Arrow keys, a swipe or a remote.', render: el => {
-        el.innerHTML = `<div class="crs">${CRATES.map(([id, name, icon]) => `<button class="crs-c" data-crate="${id}">${api.ui.icon(icon)}<b>${E(name)}</b></button>`).join('')}</div>`;
+        el.innerHTML = `<section class="crs-hero"><small>THE RECORD SHOP</small><h2>Dig a little deeper.</h2><p>Find your next favourite record.</p><button class="btn primary" data-crate="radar">Start digging</button><button class="btn" data-crate="local">Visit your local crate</button></section><h3>Pick a crate</h3><div class="crs">${CRATES.map(([id, name, icon]) => `<button class="crs-c" data-crate="${id}">${api.ui.icon(icon)}<b>${E(name)}</b></button>`).join('')}</div>`;
       } });
       const css = document.createElement('style');
-      css.textContent = `.crs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.crs-c{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:22px 18px;border:1px solid var(--line);border-radius:var(--r-m,10px);background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
+      css.textContent = `.crs-hero{padding:clamp(24px,5vw,64px);margin-bottom:28px;border-radius:18px;background:linear-gradient(120deg,var(--accent-soft),var(--panel));position:relative;overflow:hidden}.crs-hero h2{font-size:clamp(30px,5vw,56px);letter-spacing:-.05em;margin:12px 0}.crs-hero small{color:var(--accent);letter-spacing:.16em}.crs-hero .btn{margin:12px 8px 0 0}.crs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.crs-c{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:22px 18px;border:1px solid var(--line);border-radius:var(--r-m,10px);background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
         .crs-c:hover,.crs-c:focus-visible{border-color:var(--accent)}.crs-c svg{width:26px;height:26px;color:var(--accent)}.crs-c b{font-size:16px}
         .cr{position:fixed;inset:0;z-index:28;background:var(--bg,#111);color:var(--text,#eee);display:flex;flex-direction:column;padding:18px 24px;overflow:auto;outline:none;touch-action:pan-y}
         .cr-top{display:flex;gap:12px;align-items:center}.cr-top b{font-size:15px}.cr-x{margin-left:auto;background:none;border:0;color:inherit;cursor:pointer;padding:8px}.cr-x svg{width:22px;height:22px}
