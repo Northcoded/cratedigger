@@ -748,7 +748,9 @@
         const nk = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '');
         const alts = Array.isArray(near) ? near.filter(a => nk(a.name) !== nk(d.name)).slice(0, 5) : [];
         const meant = unknown && alts.length ? `<p class="ap-meant">Stereo doesn't know anyone called “${E(d.name)}”. Did you mean ${alts.map(a => `<a href="#view-artist" data-artist="${E(a.name)}">${E(a.name)}</a>`).join(', ')}?</p>` : '';
-        el.innerHTML = `<div class="ap${hero ? ' ap-hashero' : ''}"${signature ? ` data-artist-signature="${signature}"` : ''}>${meant}
+        const previousHero = el.querySelector(".ap-hero");
+        const preserveHero = previousHero && previousHero.dataset.renderKey === heroHtml;
+        const nextMarkup = `<div class="ap${hero ? ' ap-hashero' : ''}"${signature ? ` data-artist-signature="${signature}"` : ''}>${meant}
           ${!hero && ad && ad.banner ? `<img class="ap-banner" src="${E(kept(ad.banner))}" alt="" width="1000" height="185" onerror="this.remove()">` : ''}
           <header class="ap-head">${heroHtml}${hero ? '' : art ? `<img class="ap-img" src="${E(art)}" alt="" width="150" height="150" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ap-img ap-noimg'}))">` : !ad && d.adbPending ? '<i class="ap-img sk"></i>' : `<i class="ap-img ap-noimg">${api.ui.icon('user')}</i>`}
             <div class="ap-hd">${hero ? '' : `${ad && ad.logo && !ad.banner ? `<span class="ap-logo"><img src="${E(kept(ad.logo))}" alt="${E(d.name)} logo" onerror="this.parentNode.remove()"></span>` : ''}<h2>${E(d.name)}</h2>${mb && mb.disambiguation ? `<p class="muted ap-dis">${E(mb.disambiguation)}</p>` : ''}
@@ -768,14 +770,21 @@
           <div class="ap-tabs" role="tablist">${TABS.map(([id, l, i]) => `<button role="tab" data-aptab="${id}" aria-selected="${T === id}" class="${T === id ? 'on' : ''}">${api.ui.icon(i)}${l}</button>`).join('')}</div>
           <div class="ap-pane">${pane[T] || pane.overview}</div>
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
+        // Keep the live hero node (including decoded artwork and animation state) across metadata updates.
+        const fragment = document.createElement('template');
+        fragment.innerHTML = nextMarkup;
+        const nextHero = fragment.content.querySelector('.ap-hero');
+        if (preserveHero && nextHero) nextHero.replaceWith(previousHero);
+        else if (nextHero) nextHero.dataset.renderKey = heroHtml;
+        el.replaceChildren(fragment.content);
         el.querySelectorAll('[data-aptab]').forEach(b => b.onclick = () => { AP.tab = b.dataset.aptab; api.ui.refresh(); window.scrollTo({ top: Math.min(window.scrollY, (el.querySelector('.ap-tabs') || el).offsetTop - 60) }); });
-        if (hero && ad && (ad.photo || ad.fanart)) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
+        if (!preserveHero && hero && ad && (ad.photo || ad.fanart)) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
         if (hero && ad) tintFor(kept(ad.photo || ad.fanart), c => { const a = el.querySelector('.ap'); if (a && c) a.style.setProperty('--ap-tint', c); });
         // the cut-out only when it really is one (2026-12-10: Big Thief's "cut-out" is a whole photo, which looked pasted
         // on): its edges must be mostly see-through
-        const lg = el.querySelector('.ap-hlogo'); if (lg) logoDark(lg, dark => { if (dark) lg.classList.add('dark'); });
-        const cut = el.querySelector('img[data-cut]'); if (cut) cutOk(cut.getAttribute('src'), ok => { if (ok) { if (ok !== cut.getAttribute('src')) cut.src = ok; cut.classList.add('ok'); const h = cut.closest('.ap-hero'); if (h) h.classList.add('has-cut'); } else { const h = cut.closest('.ap-hero'); if (h) h.classList.add('no-cut'); cut.remove(); } });
-        else { const h = el.querySelector('.ap-hero:not(.ap-thumbhero)'); if (h) h.classList.add('no-cut'); }
+        const lg = preserveHero ? null : el.querySelector('.ap-hlogo'); if (lg) logoDark(lg, dark => { if (dark) lg.classList.add('dark'); });
+        const cut = preserveHero ? null : el.querySelector('img[data-cut]'); if (cut) cutOk(cut.getAttribute('src'), ok => { if (ok) { if (ok !== cut.getAttribute('src')) cut.src = ok; cut.classList.add('ok'); const h = cut.closest('.ap-hero'); if (h) h.classList.add('has-cut'); } else { const h = cut.closest('.ap-hero'); if (h) h.classList.add('no-cut'); cut.remove(); } });
+        else if (!preserveHero) { const h = el.querySelector('.ap-hero:not(.ap-thumbhero)'); if (h) h.classList.add('no-cut'); }
         // a logo on a solid block (not see-through) looks like a sticker over the photo: show the name instead
         if (lg) logoSolid(lg, solid => { if (!solid) return; const h = lg.parentNode && lg.parentNode.querySelector('h2'); if (h) h.classList.remove('ap-vh'); lg.remove(); });
         const kb = el.querySelector('[data-ap="kexp"]'); if (kb) kb.onclick = () => window.CadenceKexpHistory ? window.CadenceKexpHistory.artist(d.name) : api.ui.navigate('view-kexp-history');
