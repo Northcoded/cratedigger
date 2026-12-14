@@ -1,7 +1,11 @@
 (() => {
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
   const filters = [
-    ['all', 'All arrivals', () => true],
+    ['all', 'All vinyl', () => true],
+    ['new','New vinyl',x=>x.kind==='new'],
+    ['used','Used vinyl',x=>x.kind==='used'],
+    ['recent','Just arrived',x=>x.change==='arrival'&&Date.now()-x.changedAt<7*864e5],
+    ['drops','Price drops',x=>x.change==='price-drop'],
     ['want', 'Wantlist', x => x.want],
     ['familiar', 'For you', x => x.familiar && !x.own],
     ['own', 'Already owned', x => x.own],
@@ -30,7 +34,10 @@
   }
 
   Cadence.registerPlugin({ id:'local-shop', name:'Local record shop', category:'Media', setup(api) {
-    let active = 'all';
+    let active = 'all', query='', ceiling='', limit=60;
+    const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+    const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+    let shortlist=new Set(read('music.shop.shortlist',[])), saved=read('music.shop.searches',[]);
     api.views.add({ id:'local-shop', group:'music', title:'Record shop', keepMounted:true, render:async el => {
       if (el.loading || Date.now() - el.checkedAt < 60000) return;
       el.loading = true;
@@ -42,27 +49,41 @@
         if (d.error) throw Error(d.error);
         if (!el.isConnected) return;
         el.checkedAt = Date.now();
-        const items = d.items.filter(x => ['vinyl','likely vinyl'].includes(x.format))
+        const items = d.items.filter(x => x.format==='vinyl')
           .sort((a,b) => Number(b.want)-Number(a.want) || Number(b.familiar&&!b.own)-Number(a.familiar&&!a.own));
         const stamp = d.at ? new Date(d.at).toLocaleString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
         el.innerHTML = `<section class="ls-hero"><div><small>Kingston, ON</small><h2>Something Else Records</h2>
-          <p>${items.length} recent listings · Prices in CAD${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
+          <p>${items.length} vinyl listings · Prices in CAD${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
           <button class="btn" data-crate="local">Flip through vinyl</button></section>
           <div class="ls-filters">${filters.map(([id,label,match]) => `<button data-ls-filter="${id}">${label} <b>${items.filter(match).length}</b></button>`).join('')}</div>
-          <div class="ls-grid">${items.map(card).join('')}</div>
+          <div class="ls-controls"><input data-shop-search placeholder="Search artist, album, pressing or condition" aria-label="Search vinyl"><input data-shop-price type="number" min="0" placeholder="Max CAD" aria-label="Maximum price"><button class="btn" data-shop-save>Save search</button><select data-shop-saved aria-label="Saved searches"><option value="">Saved searches</option></select><button class="btn" data-shop-shortlist>Shopping shortlist</button></div>
+          <div class="ls-grid"></div><button class="btn" data-shop-more>Show more records</button>
+          <details class="ls-history"><summary>Inventory changes</summary>${(d.events||[]).slice(0,50).map(x=>`<p>${E(x.type)} · ${E(x.artist)} — ${E(x.title)} ${E(x.from||'')} ${x.to?'→ '+E(x.to):''} · ${new Date(x.at).toLocaleDateString()}</p>`).join('')}</details>
+          <style>.ls-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.ls-controls input,.ls-controls select{padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px}.ls-controls input:first-child{flex:1;min-width:200px}.ls-history{margin:24px 0}.ls-card [data-short]{margin:8px 0}</style>
           <p class="muted ls-empty" hidden>No listings match this filter.</p>
           <p class="muted">Prices and availability can change. Check the shop listing before buying.</p>`;
-        const cards = [...el.querySelectorAll('.ls-card')];
-        const apply = () => {
-          const match = filters.find(([id]) => id === active)[2];
-          cards.forEach((n,i) => n.hidden = !match(items[i]));
-          el.querySelector('.ls-empty').hidden = items.some(match);
-          for (const b of el.querySelectorAll('[data-ls-filter]')) b.setAttribute('aria-pressed', String(b.dataset.lsFilter === active));
+        const search=el.querySelector('[data-shop-search]'), price=el.querySelector('[data-shop-price]'), grid=el.querySelector('.ls-grid'), select=el.querySelector('[data-shop-saved]');
+        search.value=query;price.value=ceiling;
+        let shortOnly=false;
+        const fillSaved=()=>{select.innerHTML='<option value="">Saved searches</option>'+saved.map((x,i)=>'<option value="'+i+'">'+E(x.query||'All vinyl')+' · '+E(x.ceiling||'Any price')+'</option>').join('')};
+        fillSaved();
+        const apply=()=>{
+          const match=filters.find(([id])=>id===active)[2];
+          const found=items.filter(x=>match(x)&&(!shortOnly||shortlist.has(x.url))&&(!query||[x.artist,x.title,x.raw,x.country,x.condition].join(' ').toLowerCase().includes(query.toLowerCase()))&&(!ceiling||(x.price&&Number(x.price.replace(/[^0-9.]/g,''))<=Number(ceiling))));
+          grid.innerHTML=found.slice(0,limit).map(x=>card(x).replace('</article>','<button class="btn sm" data-short="'+E(x.url)+'">'+(shortlist.has(x.url)?'Remove from shortlist':'Add to shortlist')+'</button></article>')).join('');
+          el.querySelector('.ls-empty').hidden=!!found.length;
+          el.querySelector('[data-shop-more]').hidden=found.length<=limit;
+          el.querySelector('[data-shop-shortlist]').textContent=shortOnly?'Show all vinyl':'Shopping shortlist ('+shortlist.size+')';
+          for(const b of el.querySelectorAll('[data-ls-filter]'))b.setAttribute('aria-pressed',String(b.dataset.lsFilter===active));
         };
-        el.querySelector('.ls-filters').onclick = e => {
-          const b = e.target.closest('[data-ls-filter]');
-          if (b) { active = b.dataset.lsFilter; apply(); }
-        };
+        search.oninput=()=>{query=search.value;limit=60;apply()};
+        price.oninput=()=>{ceiling=price.value;limit=60;apply()};
+        el.querySelector('[data-shop-more]').onclick=()=>{limit+=60;apply()};
+        el.querySelector('[data-shop-shortlist]').onclick=()=>{shortOnly=!shortOnly;apply()};
+        el.querySelector('[data-shop-save]').onclick=()=>{saved.push({query,ceiling,active});saved=saved.slice(-30);write('music.shop.searches',saved);fillSaved()};
+        select.onchange=()=>{if(select.value==='')return;const x=saved[Number(select.value)];query=search.value=x.query;ceiling=price.value=x.ceiling;active=x.active;apply()};
+        grid.onclick=e=>{const b=e.target.closest('[data-short]');if(!b)return;const u=b.dataset.short;shortlist.has(u)?shortlist.delete(u):shortlist.add(u);write('music.shop.shortlist',[...shortlist]);apply()};
+        el.querySelector('.ls-filters').onclick=e=>{const b=e.target.closest('[data-ls-filter]');if(b){active=b.dataset.lsFilter;limit=60;apply()}};
         apply();
       } catch (e) {
         if (!el.querySelector('.ls-grid')) el.textContent = 'Could not load the shop. ' + e.message;
