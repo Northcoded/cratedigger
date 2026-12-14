@@ -424,3 +424,28 @@ for (const [name, signature] of [['Pink Floyd', 'dark-side'], ['Queens of the St
     }
   });
 }
+
+test('closing search retires pending answers even when another palette opens', async ({page}) => {
+  await page.goto(B + '/#view-radar');
+  await expect(page.locator('#sync')).toBeVisible();
+  await page.waitForFunction(() => !!window.CadenceArtist);
+  let resume;
+  const gate = new Promise(resolve => { resume = resolve; });
+  await page.route(/api\/radar\/find\?q=delayed/, async route => {
+    await gate;
+    await route.fulfill({json:[{name:'Old palette result'}]});
+  });
+  await page.keyboard.press('Control+k');
+  const started = page.waitForRequest(/api\/radar\/find\?q=delayed/);
+  await page.locator('#pal-in').fill('delayed');
+  await started;
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#pal-in')).toHaveValue('');
+  const first = await page.locator('.pal-item').first().elementHandle();
+  const answered = page.waitForResponse(/api\/radar\/find\?q=delayed/);
+  resume();
+  await (await answered).finished();
+  await page.waitForTimeout(300);
+  expect(await first.evaluate(n => n.isConnected)).toBe(true);
+});

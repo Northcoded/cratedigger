@@ -2465,7 +2465,7 @@
             )
           )
         );
-        if (my !== seq || !$('#pal-in')) return;
+        if (my !== seq || inp !== $('#pal-in')) return; // Ignore answers from a previously closed palette.
         asking = false;
         remote = got
           .flatMap(r => (Array.isArray(r) ? r.slice(0, 8) : []))
