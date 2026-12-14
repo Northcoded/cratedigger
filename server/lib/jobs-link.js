@@ -93,12 +93,12 @@ function start() {
 }
 // the watchdog: no heartbeat for 90 s means it's stuck: stop it, and it's started again
 if (SPLIT && ROLE === 'music') setInterval(() => {
-  if (!child || stopping || !port || Date.now() - lastBeat < STUCK_MS) return;
+  if (!child || stopping || Date.now() - lastBeat < STUCK_MS) return;
   try { require('./problems').record('stopped', `Background work stopped answering for ${Math.round((Date.now() - lastBeat) / 1000)} s${running.length ? ` while running: ${running.join(', ')}` : ''}; restarting it`, { running }); } catch {}
   lastBeat = Date.now(); try { child.kill('SIGKILL'); } catch {}
 }, 10e3).unref();
 function stop() { stopping = true; if (child) try { child.kill('SIGTERM'); } catch {} }
-const ready = ms => (port ? Promise.resolve(true) : new Promise(r => { waiters.push(r); setTimeout(() => r(!!port), ms).unref(); }));
+const ready = ms => (port ? Promise.resolve(true) : new Promise(r => { const finish = ok => { clearTimeout(timer); waiters = waiters.filter(w => w !== finish); r(ok); }; const timer = setTimeout(() => finish(!!port), ms); timer.unref(); waiters.push(finish); }));
 // someone's using CRATE DIGGER: tell the jobs process (at most every 5 s)
 function touch() {
   if (!SPLIT || ROLE !== 'music' || !child || Date.now() - lastTouch < 5000) return;
