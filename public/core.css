@@ -748,3 +748,26 @@ html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px
 .ap[data-artist-signature="dark-side"] .ap-hero-clip::after{background:linear-gradient(90deg,#08080988,transparent 48%),linear-gradient(0deg,#080809,transparent 18%,transparent 88%,#08080988)}
 .ap[data-artist-signature="dark-side"] .ap-hero .ap-hlogo{width:min(360px,100%);max-height:130px;object-fit:contain;object-position:left}
 .ap[data-artist-signature="dark-side"] .ap-hero-txt:has(.ap-hlogo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Hip: Kingston concert archive. Live content, decorative print treatment. */
+html:has(.ap[data-artist-signature="canadiana"]){--bg:#171410;--side:#171410;--panel:#29231b;--text:#f4e7cf;--muted:#c9b99e;--line:#594936;--accent:#d6ad72;--accent-soft:#463326}
+.main:has(.ap[data-artist-signature="canadiana"]){background:#171410!important}
+.ap[data-artist-signature="canadiana"]{max-width:none!important;width:100%}
+.ap[data-artist-signature="canadiana"] .ap-hero{min-height:clamp(340px,32vw,480px);border:1px solid #8c7352;border-radius:0;box-shadow:inset 0 0 45px #110d08}
+.ap[data-artist-signature="canadiana"] .ap-hero-bg{filter:sepia(.35) saturate(.72) contrast(1.08);background-position:right center}
+.ap[data-artist-signature="canadiana"] .ap-hero-clip::after{background:linear-gradient(90deg,#171410 0%,#171410df 24%,#17141035 62%,transparent 85%),linear-gradient(0deg,#171410 0%,transparent 45%)}
+.ap[data-artist-signature="canadiana"] .ap-hero-txt{padding:32px!important;max-width:65%}
+.ap[data-artist-signature="canadiana"] .ap-hero .ap-hlogo{position:static!important;max-width:min(650px,100%)!important;max-height:155px!important;margin:0 0 28px!important;width:auto;height:auto}
+.ap[data-artist-signature="canadiana"] .ap-hero-txt:has(.ap-hlogo) h2{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ap[data-artist-signature="canadiana"] .ap-tiles{gap:7px!important;border:0!important;padding:8px 0!important}
+.ap[data-artist-signature="canadiana"] .ap-tile{position:relative;overflow:hidden;background:radial-gradient(ellipse at 20% 10%,#f5e4bd,#d7b888)!important;color:#21170e!important;border:0!important;border-radius:3px!important;padding:20px 28px!important;min-height:110px;box-shadow:inset 0 0 18px #80592c55}
+.ap[data-artist-signature="canadiana"] .ap-tile::after{content:"";position:absolute;right:12px;top:15%;height:70%;width:15px;background:repeating-linear-gradient(90deg,#4b332b 0 1px,transparent 1px 3px,#4b332b 3px 5px,transparent 5px 7px);opacity:.45;pointer-events:none}
+.ap[data-artist-signature="canadiana"] .ap-tile .muted{color:#62492f!important}
+.ap[data-artist-signature="canadiana"] .ap-tile b{font-size:clamp(28px,3vw,42px);font-weight:900}
+.ap[data-artist-signature="canadiana"] .ap-tile:hover{filter:brightness(1.08)}
+.ap[data-artist-signature="canadiana"] .ap-tabs{border-bottom:2px solid #8f342b}
+.ap[data-artist-signature="canadiana"] .ap-tabs button.on{box-shadow:inset 0 -3px #b94b3c}
+.ap[data-artist-signature="canadiana"] .ap-pane section:has(>.ap-jr),.ap[data-artist-signature="canadiana"] .ap-pane .ap-about{--text:#302218;--muted:#70563d;--accent:#943c2c;--line:#b99b72;--accent-soft:#d5b58a;background:radial-gradient(ellipse at top left,#f3e3c2,#dfc39a)!important;color:var(--text)!important;padding:24px!important;border:1px solid #a88960!important;border-radius:2px!important;box-shadow:inset 0 0 25px #936b3c33}
+.ap[data-artist-signature="canadiana"] .ap-jr-d{color:#79432e!important}
+.ap[data-artist-signature="canadiana"] .ap-pane .ap-about h3,.ap[data-artist-signature="canadiana"] .ap-pane section:has(>.ap-jr) h3{color:#302218}
+@media(max-width:700px){.ap[data-artist-signature="canadiana"] .ap-hero-txt{max-width:100%;padding:20px!important}.ap[data-artist-signature="canadiana"] .ap-hero .ap-hlogo{max-height:90px!important}.ap[data-artist-signature="canadiana"] .ap-tile{padding:14px!important}.ap[data-artist-signature="canadiana"] .ap-tile::after{display:none}}
