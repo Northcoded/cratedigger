@@ -23,7 +23,7 @@
         if (!w) return `<section class="tm-c"><h3>${title}</h3><p class="muted">Looking…</p></section>`;
         if (w.error || !w.week || !w.list.length || (id !== 'rpm' && Date.parse(S.day) - Date.parse(w.week) > 14 * 864e5) || (id === 'rpm' && Date.parse(S.day) - Date.parse(w.week) > 21 * 864e5)) return id === 'rpm' ? '' : `<section class="tm-c"><h3>${title}</h3><p class="muted">No chart for that week.</p></section>`;
         return `<section class="tm-c"><h3>${title}</h3><p class="muted tm-sm">Week of ${E(longDay(w.week))}</p>
-          <ol class="tm-l">${w.list.slice(0, n).map(r => `<li><span class="tm-n">${r.pos}</span>${window.CadenceRow ? window.CadenceRow(firstArtist(r.artist), r.title, w.kind === 'album' ? 'album' : 'song', 'time machine') : ''}<div><a href="#view-song" data-song="${E(r.title)}" data-song-artist="${E(firstArtist(r.artist))}"><b>${E(r.title)}</b></a> <span class="muted">· <a href="#" data-artist="${E(firstArtist(r.artist))}">${E(r.artist)}</a></span></div></li>`).join('')}</ol>
+          <ol class="tm-l">${w.list.slice(0, n).map(r => `<li><span class="tm-n">${r.pos}</span>${window.CadenceRow ? window.CadenceRow(firstArtist(r.artist), r.title, w.kind === 'album' ? 'album' : 'song', 'time machine') : ''}<div><a href="${w.kind==='album'?'#view-timemachine':'#view-song'}" data-peek="${w.kind==='album'?'album':'song'}" data-a="${E(firstArtist(r.artist))}" data-t="${E(r.title)}" ${w.kind==='album'?'':`data-song="${E(r.title)}" data-song-artist="${E(firstArtist(r.artist))}"`}><b>${E(r.title)}</b></a> <span class="muted">· <a href="#" data-artist="${E(firstArtist(r.artist))}">${E(r.artist)}</a></span></div></li>`).join('')}</ol>
           <button class="btn sm" data-tm="play" data-k="${E(id + S.day)}">${api.ui.icon('play')}Play ${w.list.length > n && id !== 'bb200' ? `all ${w.list.length}` : 'these'}</button>${window.CadenceND && window.CadenceND.on ? ` <button class="btn sm ghost" data-tm="nd" data-k="${E(id + S.day)}" data-n="${E(title + ', week of ' + w.week)}">Save to Navidrome</button>` : ''}</section>`;
       };
       // other pages open a day here (KEXP history's On this day, 2026-12-09)
@@ -35,10 +35,11 @@
           : `<ol class="tm-l tm-k">${k.plays.map(p => `<li><span class="tm-n">${E(clock(p.at))}</span>${window.CadenceRow ? window.CadenceRow(p.artist, p.song, 'song', 'time machine') : ''}<div><a href="#view-song" data-song="${E(p.song)}" data-song-artist="${E(p.artist)}"><b>${E(p.song)}</b></a> <span class="muted">· <a href="#" data-artist="${E(p.artist)}">${E(p.artist)}</a>${p.show && p.show.hosts ? ' · ' + E(p.show.hosts) : ''}</span>${p.comment ? `<div class="muted tm-sm tm-cm">${E(p.comment)}</div>` : ''}</div></li>`).join('')}</ol>
             <button class="btn sm" data-tm="playk">${api.ui.icon('play')}Play these ${k.plays.length}</button>${window.CadenceND && window.CadenceND.on ? ` <button class="btn sm ghost" data-tm="ndk">Save to Navidrome</button>` : ''}`;
         el.innerHTML = `<div class="tm">
+          <section class="music-hero tm-hero"><small>The archive · ${E(S.day.slice(0,4))}</small><h2>${E(longDay(S.day))}</h2><p>Hear the charts and the real KEXP playlist from another moment in time.</p><button class="btn primary" data-tm="play" data-k="${E('hot100'+S.day)}">${api.ui.icon('play')} Play that week</button></section>
           <form class="tm-f" id="tm-f"><label>Day<input class="inp" type="date" name="day" value="${E(S.day)}" min="1958-08-04" aria-label="Day"></label>
             <label>KEXP from<select class="inp" name="hour" aria-label="KEXP from">${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === S.hour ? ' selected' : ''}>${new Date(Date.UTC(2000, 0, 1, h)).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'UTC' })}</option>`).join('')}</select></label>
             <button class="btn ghost" type="button" data-tm="year" data-d="-1">A year earlier</button><button class="btn ghost" type="button" data-tm="year" data-d="1">A year later</button><button class="btn ghost" type="button" data-tm="surprise">${api.ui.icon('shuffle')}Surprise me</button></form>
-          <h2 class="tm-day">${E(longDay(S.day))}</h2>
+          
           <div class="tm-g">${chart('hot100', 20, 'Billboard Hot 100')}${chart('rpm', 20, 'Canada (RPM)')}${chart('bb200', 10, 'Billboard 200')}</div>
           <section class="tm-c tm-kx"><h3>${api.ui.logo('kexp.org')}KEXP that day</h3><p class="muted tm-sm">Three hours from ${E(new Date(Date.UTC(2000, 0, 1, S.hour)).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'UTC' }))}, Seattle time, as KEXP's playlist has it.</p>${kexp}</section></div>`;
         const f = el.querySelector('#tm-f');
@@ -60,7 +61,7 @@
         };
       } });
       const css = document.createElement('style');
-      css.textContent = `.tm{max-width:1100px;margin:0 auto}.tm-f{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.tm-f label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+      css.textContent = `.tm{max-width:none;margin:0 auto}.tm-hero{margin-bottom:24px}.tm-c{background:var(--panel);border:1px solid var(--line);padding:20px;border-radius:var(--r-m,12px)}.tm-l li{padding:7px 0;border-bottom:1px solid var(--line)}@media(hover:hover){.tm-l li .rw-acts{opacity:0}.tm-l li:hover .rw-acts,.tm-l li:focus-within .rw-acts{opacity:1}}.tm-f{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.tm-f label{display:flex;flex-direction:column;gap:4px;font-size:13px}
         .tm-day{margin:22px 0 4px}.tm-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-top:14px}.tm-c h3{margin:0 0 2px}.tm-sm{font-size:12px;margin:0 0 8px}
         .tm-l{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:5px;font-size:14px}.tm-l li{display:flex;gap:10px;align-items:baseline}
         .tm-n{min-width:2em;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;flex:none}.tm-k .tm-n{min-width:5.2em}
