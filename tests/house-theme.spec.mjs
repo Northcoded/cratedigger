@@ -15,14 +15,16 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => { server && server.kill(); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
 
-test('a fresh start opens in the House theme, dark; a theme picked afterwards stays', async ({ page }) => {
+test('native Music appearance: mode persists across reload', async ({page}) => {
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(B + '/#view-want');
-  await expect(page.locator('html')).toHaveAttribute('data-skin', 'house');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.hs-bar').first()).toContainText('THE HOUSE');
-  await page.evaluate(() => window.CadenceThemes.apply('calm'));
+  await expect(page.locator('.music-destinations')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.locator('[data-act=theme]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await page.reload();
-  await expect(page.locator('#side-head .brand')).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(page.locator('html')).toHaveAttribute('data-skin', 'calm');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await expect(page.locator('.music-destinations')).toBeVisible();
+  expect(await page.evaluate(()=>typeof window.CadenceThemes)).toBe('undefined');
+  expect(errors).toEqual([]);
 });
