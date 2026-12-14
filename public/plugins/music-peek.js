@@ -40,6 +40,8 @@
     panel.addEventListener('focusin',()=>clearTimeout(closing));
     panel.addEventListener('click',e=>{
       const b=e.target.closest('[data-mp-action]');if(!b)return;
+      // Internal actions replace the clicked node synchronously; do not let the document outside-click handler mistake it for an external click.
+      e.stopPropagation();
       const a=b.dataset.mpAction;
       if(a==='close')return close();
       if(a==='pin'){pinned=!pinned;b.textContent=pinned?'Unpin':'Pin';return;}
