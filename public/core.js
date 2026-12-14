@@ -1096,17 +1096,9 @@
       render();
     },
     notify(n, quiet) {
+      // Resolved clashes are retained by the server for optional review.
+      // Neither initial sync nor a successful automatic merge warrants a popup.
       if (!n) return;
-      const msg = n === 1 ? '1 change clashed with another device' : `${n} changes clashed with other devices`;
-      const show = window.CadenceIsland && enabled('island') ? o => window.CadenceIsland.show(o) : o => toast(o.title, o.actions);
-      show({
-        icon: '⇄',
-        color: '#f5a524',
-        title: msg,
-        sub: quiet ? 'Newest edits were kept' : 'Kept the newest. Review?',
-        actions: [{ label: 'Review', run: () => openConflicts() }],
-        ms: 9000
-      });
     }
   };
 
