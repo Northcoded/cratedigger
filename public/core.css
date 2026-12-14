@@ -688,3 +688,28 @@ html[data-theme=dark]{--bg:#191919;--panel:#25241f;--side:#141414;--text:#e9e3d5
 #side-head .music-press-button{width:calc(100% - 16px);margin:10px 8px 3px;background:transparent;color:#e4c369;border:1px solid #766237;padding:8px 10px;letter-spacing:.08em}
 #side-head .music-press-button:hover{background:#c5a044;color:#191919}
 @media(prefers-reduced-motion:no-preference){.music-destination.current>a:before{animation:labelStamp .26s cubic-bezier(.16,1,.3,1) both}@keyframes labelStamp{from{opacity:.4;transform:translateX(-10px) skewX(-6deg)}to{opacity:1;transform:none}}}
+
+/* QOTSA — Desert Radio. Scoped to the artist, not a global skin. */
+html:has(.ap[data-artist-signature="desert-radio"]) .main{--bg:#171313;--panel:#251b19;--text:#eee3cc;--muted:#c4b5a1;--line:#59403a;--accent:#ff8072;--accent-soft:#48201c;background:#171313}
+html:has(.ap[data-artist-signature="desert-radio"]) .main .wrap{max-width:1680px}
+.ap[data-artist-signature="desert-radio"]{max-width:none!important;--accent:#ff8072;--accent-soft:#48201c;--on-accent:#171313}
+.ap[data-artist-signature="desert-radio"] .ap-hero{min-height:clamp(340px,38vw,530px);border-bottom:8px solid #b92624;overflow:hidden}
+.ap[data-artist-signature="desert-radio"] .ap-hero-clip{border-radius:0;background:#1c1413}
+.ap[data-artist-signature="desert-radio"] .ap-hero-bg{opacity:.3;filter:grayscale(1) contrast(1.3)}
+.ap[data-artist-signature="desert-radio"] .ap-hero-clip::after{background:linear-gradient(90deg,#171313 0%,#171313c9 35%,transparent 78%)}
+.qotsa-print{position:absolute;inset:0;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0 3px,#0002 3px 4px)}
+.qotsa-print svg{position:absolute;right:0;bottom:0;width:76%;height:100%;opacity:.9}
+.qotsa-print span{position:absolute;top:18px;right:20px;font:700 11px monospace;letter-spacing:.14em;color:#eee3cc;z-index:1}
+.ap[data-artist-signature="desert-radio"] .ap-hero-txt{position:relative;z-index:2;padding:30px;max-width:65%;color:#eee3cc}
+.qotsa-kicker{display:block;font:800 11px monospace;letter-spacing:.16em;margin-bottom:18px;color:#ff8072}
+.ap[data-artist-signature="desert-radio"] .ap-hero .ap-hlogo{max-width:100%;width:min(360px,100%);max-height:100px;object-fit:contain;object-position:left}
+.ap[data-artist-signature="desert-radio"] .ap-hero h2{font:italic 950 clamp(32px,4.4vw,68px)/.98 Inter,system-ui,sans-serif!important;letter-spacing:-.055em;text-transform:uppercase;color:#eee3cc;text-wrap:balance}
+.ap[data-artist-signature="desert-radio"] .ap-cut{right:0;max-width:53%;height:96%;filter:drop-shadow(-6px 4px 0 #17131380)}
+.ap[data-artist-signature="desert-radio"] .ap-acts .btn{border-radius:0;font-weight:750}
+.ap[data-artist-signature="desert-radio"] .ap-acts .primary{background:#b92624;color:#fff;border-color:#b92624}
+.ap[data-artist-signature="desert-radio"] .ap-tiles{gap:4px}
+.ap[data-artist-signature="desert-radio"] .ap-tile{border-radius:0!important;border:0;border-top:4px solid #b92624;background:#e8dbc1;color:#171313;--muted:#5b453b;--faint:#5b453b}
+.ap[data-artist-signature="desert-radio"] .ap-tile b{font-size:clamp(25px,3vw,44px);font-weight:900;letter-spacing:-.05em}
+.ap[data-artist-signature="desert-radio"] .ap-tabs{border-bottom:3px solid #b92624}
+.ap[data-artist-signature="desert-radio"] .ap-pane h3{font:italic 900 25px/1.1 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.04em}
+@media(max-width:700px){.ap[data-artist-signature="desert-radio"] .ap-hero-txt{padding:18px;max-width:85%}.ap[data-artist-signature="desert-radio"] .ap-cut{opacity:.45}.qotsa-print span{font-size:9px}}
