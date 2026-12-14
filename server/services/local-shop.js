@@ -25,7 +25,7 @@ async function view(){
  try{await pending}catch(e){if(!cache)return {items:[],error:e.message};}
  }
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
- return {...cache,stale:Date.now()-cache.at>900000,items:cache.items.map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title))}))};
+ return {...cache,stale:Date.now()-cache.at>900000,items:cache.items.map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
