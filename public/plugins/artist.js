@@ -763,13 +763,14 @@
           <small>${E(year(r.date)||'Year unknown')}</small>
           <div class="ap-disc-actions"><button class="btn" data-pv data-a="${E(d.name)}" data-t="${E(r.title)}">${api.ui.icon('play')} Listen</button><button class="btn" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">Explore</button>${window.CadenceGet?window.CadenceGet.button(d.name,r.title,'album'):''}</div>`}</article>`;
         const shelf = () => {
-          if (T !== 'overview' || !mb || !mb.releases.length) return '';
+          if (T !== 'overview') return '';
+          if (!mb || !mb.releases?.length) return `<section class="artist-shelf artist-shelf-empty"><header><h3>Discography</h3></header><p class="muted">${!mb || d.mbPending ? 'Looking up releases…' : 'No releases found yet.'}</p></section>`;
           const releases = [...mb.releases].sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
           const counts = new Map();
           for (const { type = 'Other' } of releases) counts.set(type, (counts.get(type) || 0) + 1);
           return `<section class="hip-shelf artist-shelf"><header><h3>Discography</h3>
             <button class="btn" data-aptab="releases">${[...counts].map(([type, n]) => E(type) + ' · ' + n).join('　')} ${api.ui.icon('chevron-right')}</button></header>
-            <div class="hip-records artist-records" tabindex="0" aria-label="Discography">${releases.map(r => record(r, true)).join('')}</div></section>`;
+            <div class="hip-records artist-records" tabindex="0" aria-label="Discography">${releases.map(r => hip ? record(r, true) : `<div class="artist-record-entry">${record(r, true)}<span class="artist-record-caption">${E(r.title)}</span><small>${E(year(r.date)||'')}</small></div>`).join('')}</div></section>`;
         };
         const origin = identity?.originTile && mb && mb.from ? `<div class="ap-tile hip-origin"><b>${E(mb.from)}</b>${formed ? `<span>Formed ${E(formed)}</span>` : ''}</div>` : '';
         const pane = {
