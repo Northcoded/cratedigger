@@ -49,6 +49,7 @@ const adopt=x=>{inputs.forEach(i=>i.value=x[i.dataset.token]);draw()};
 for(const b of el.querySelectorAll('[data-variant]'))b.onclick=()=>{
  const x=palette();if(!x)return;
  const mode=b.dataset.variant;
+ const generated=extracted?.suggestion?.variants?.[mode];if(generated){adopt(clean(generated));message('AI '+mode+' design selected.');return;}
  if(mode==='faithful')x.effect='none';
  if(mode==='experimental')x.effect=x.effect==='chrome'?'holographic':'chrome';
  adopt(x);message(mode+' design study selected. Review before approval.');
@@ -56,7 +57,7 @@ for(const b of el.querySelectorAll('[data-variant]'))b.onclick=()=>{
 el.querySelector('[data-scan]').onclick=async()=>{
  if(!name.value.trim())return message('Enter an artist name first.');
  if(!/^https:\/\//i.test(url.value.trim()))return message('Enter a public HTTPS website URL.');
- const scannedName=key(name.value),seq=++scanSeq;extracted=null;panel.hidden=true;message('Submitting to Chameleon…');
+ void loadArt();const scannedName=key(name.value),seq=++scanSeq;extracted=null;panel.hidden=true;message('Submitting to Chameleon…');
  try{
   const job=await apiFetch('api/radar/chameleon/jobs',{method:'POST',body:JSON.stringify({url:url.value.trim()})});
   if(!/^[0-9a-f-]{36}$/.test(job.id||''))throw Error('Invalid worker job ID');
