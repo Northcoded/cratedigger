@@ -105,12 +105,14 @@ async function view(){
    try { await pending; } catch (e) { if (!cache) return { items: [], error: e.message }; }
  }
  const inventory=(await store()).getKv('local-shop:inventory',null);
+ const baseline=new Set((inventory?.events||[]).filter(e=>e.type==='arrival').map(e=>e.url));
  const merged=new Map((inventory?Object.values(inventory.rows).filter(x=>!x.removed):[]).map(x=>[x.url,x]));
  for(const x of cache.items)if(!inventory?.rows[x.url]?.removed)merged.set(x.url,{...merged.get(x.url),...x});
  const metadata=(await store()).getKv('local-shop:metadata',{});
  for(const [url,x] of merged){const m=metadata[x.raw];if(m?.status==='approved')merged.set(url,{...x,...m.suggestion});}
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
- return {...cache,stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,metadataReview:Object.values(metadata).filter(x=>x.status==='pending'||x.status==='unresolved').slice(0,100),scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
+ const collection=D.discogsData();
+ return {...cache,collectionStatus:{synced:!!collection,owned:collection?.collection?.length||0,wanted:collection?.wants?.length||0},stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,metadataReview:Object.values(metadata).filter(x=>x.status==='pending'||x.status==='unresolved').slice(0,100),scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,change:x.change==='arrival'&&!baseline.has(x.url)?null:x.change,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
@@ -138,7 +140,7 @@ function reconcile(prior, items, at) {
     const old = rows[x.url];
     const event = !old ? 'arrival' : old.removed ? 'restock' : old.price && x.price && old.price !== x.price ? (amount(x.price)<amount(old.price)?'price-drop':'price-rise') : null;
     if (prior && event) events.push({type:event,url:x.url,artist:x.artist,title:x.title,at,from:old?.price,to:x.price});
-    rows[x.url]={...old,...x,firstSeen:old?.firstSeen||at,lastSeen:at,missing:0,removed:false,change:event||old?.change,changedAt:event?at:old?.changedAt,prices:[...(old?.prices||[]),...(!old||old.price!==x.price?[{at,price:x.price}]:[])].slice(-100)};
+    rows[x.url]={...old,...x,firstSeen:old?.firstSeen||at,lastSeen:at,missing:0,removed:false,change:(prior?event:null)||old?.change,changedAt:prior&&event?at:old?.changedAt,prices:[...(old?.prices||[]),...(!old||old.price!==x.price?[{at,price:x.price}]:[])].slice(-100)};
   }
   const seen = new Set(items.map(x=>x.url));
   for (const [url,x] of Object.entries(rows)) if (!seen.has(url)&&!x.removed) {
