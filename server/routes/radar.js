@@ -12,6 +12,19 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
   if (!p.startsWith('/api/radar')) return NEXT;
   const body = async () => { try { return JSON.parse(await readBody(req, 64 * 1024) || '{}'); } catch { return {}; } };
 
+  if(p==='/api/radar/chameleon/jobs'&&req.method==='POST'){
+    const C=require('../services/chameleon'),b=await body();
+    const result=await C.request('v1/jobs',{method:'POST',data:{url:b.url}});
+    return send(res,result.status,result.data);
+  }
+  if(p.startsWith('/api/radar/chameleon/jobs/')&&req.method==='GET'){
+    const C=require('../services/chameleon'),parts=p.slice('/api/radar/chameleon/jobs/'.length).split('/');
+    if(!C.validID(parts[0])||parts.length>2||(parts.length===2&&parts[1]!=='screenshot'))return send(res,400,{error:'Invalid job ID'});
+    const shot=parts[1]==='screenshot';
+    const result=await C.request('v1/jobs/'+parts[0]+(shot?'/screenshot':''),{screenshot:shot});
+    if(!shot||!result.buffer)return send(res,result.status,result.data);
+    res.writeHead(200,{'Content-Type':'image/png','Content-Length':result.buffer.length,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});return res.end(result.buffer);
+  }
   if(p==='/api/radar/artist-identities'){
     const I=require('../services/artist-identity');
     if(req.method==='GET')return send(res,200,{identities:await I.list()});
