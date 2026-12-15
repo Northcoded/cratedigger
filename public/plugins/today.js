@@ -33,6 +33,28 @@
             const left = want.filter(x => !art.has(x.artist + '|' + x.title));
             if (left.length) setTimeout(() => { left.forEach(x => asked.delete(x.artist + '|' + x.title)); if (api.ui.currentRoute() === 'view-home') askArt(left); }, 20000); });
       };
+      // Sample artwork locally, never block rendering or redraw the edition for a palette.
+      const palettes=new Map();
+      const colour=(img,box)=>{
+        const src=img.currentSrc||img.src;
+        if(!src||!box.isConnected)return;
+        let rgb=palettes.get(src);
+        if(!rgb){try{
+          const c=document.createElement('canvas');c.width=c.height=24;
+          const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,24,24);
+          const data=ctx.getImageData(0,0,24,24).data,bins=new Map();
+          for(let i=0;i<data.length;i+=4){const a=[data[i],data[i+1],data[i+2]],hi=Math.max(...a),lo=Math.min(...a);if(data[i+3]<200||hi<45||lo>220)continue;
+            const key=a.map(v=>Math.floor(v/48)).join(','),weight=1+(hi-lo)/90;
+            const b=bins.get(key)||{n:0,r:0,g:0,b:0};b.n+=weight;b.r+=a[0]*weight;b.g+=a[1]*weight;b.b+=a[2]*weight;bins.set(key,b);}
+          const b=[...bins.values()].sort((a,b)=>b.n-a.n)[0];if(!b)return;
+          rgb=[b.r,b.g,b.b].map(v=>Math.round(v/b.n));if(palettes.size>=150)palettes.delete(palettes.keys().next().value);palettes.set(src,rgb);
+        }catch{return}}
+        box.style.setProperty('--cover-ink','rgb('+rgb.join(',')+')');box.classList.add('dig-coloured');
+      };
+      const tint=root=>{for(const box of root.querySelectorAll('.dig-feature,.dig-next button,.td-card,.dig-release-strip a,[data-local-today] .td-i')){
+        const img=box.querySelector('img');if(!img)continue;
+        if(img.complete&&img.naturalWidth)colour(img,box);else img.addEventListener('load',()=>colour(img,box),{once:true});
+      }};
       const coverOf = x => x.cover || art.get(x.artist + '|' + x.title) || null;
       const sleeve = (x, cls = 'td-sl') => { const c = coverOf(x); return `<span class="${cls}">${c ? `<img src="${E(c)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ic('disc-3')}</span>`; };
       // one record: sleeve, title, artist, a quiet line; the shared buttons show on hover or focus (always on touch)
@@ -47,14 +69,15 @@
         askArt([...picks, ...(d.wantlist || []), ...(d.released || []), ...past.flatMap(p => p.charts.filter(c => c.kind === 'album').map(c => ({ artist: first(c.artist), title: c.title })))]);
         const lead = picks[0] || (d.released || [])[0];
         const secondary = picks.filter(x=>x!==lead).slice(0,3);
+        const remaining=picks.filter(x=>x!==lead&&!secondary.includes(x));
         const top = [`<header class="dig-mast"><div><small>Music / Your daily edition</small><h2>THE DAILY DIG.</h2></div><div class="dig-date">${E(day(d.day))}<br>Discover / Collect / Listen</div></header>
-        <div class="dig-front"><section class="dig-feature">${lead ? `${sleeve(lead,'dig-cover')}<div><small>Today's featured discovery</small><h3>${artistA(lead.artist)}</h3><b tabindex="0" data-peek="${E(lead.type||'album')}" data-a="${E(lead.artist)}" data-t="${E(lead.title)}">${E(lead.title)}</b><div class="dig-lead-actions"><button class="dig-play" data-dig-play>▶ LISTEN</button><button class="dig-info" data-peek="${E(lead.type||'album')}" data-a="${E(lead.artist)}" data-t="${E(lead.title)}">EXPLORE RECORD ↗</button></div><div class="dig-extra-actions">${row(lead.artist,lead.title,lead.type||'album','Daily Dig')}</div></div>` : '<div><small>Explore your music world</small><h3>Something worth hearing.</h3><a href="#view-radar">Discover music →</a></div>'}</section><section class="dig-next"><header><strong>KEEP DIGGING.</strong><a href="#view-radar">ALL DISCOVERIES →</a></header><div>${secondary.map(x=>`<button data-peek="${E(x.type||'album')}" data-a="${E(x.artist)}" data-t="${E(x.title)}">${sleeve(x,'td-big')}<b>${E(x.artist)}</b><small>${E(x.title)}</small></button>`).join('')}</div></section>
+        <div class="dig-front"><section class="dig-feature">${lead ? `${sleeve(lead,'dig-cover')}<div><small>Today's featured discovery</small>${lead.why?`<p class="dig-reason">${E(lead.why)}</p>`:''}<h3>${artistA(lead.artist)}</h3><b tabindex="0" data-peek="${E(lead.type||'album')}" data-a="${E(lead.artist)}" data-t="${E(lead.title)}">${E(lead.title)}</b><div class="dig-lead-actions"><button class="dig-play" data-dig-play>▶ LISTEN</button><button class="dig-info" data-peek="${E(lead.type||'album')}" data-a="${E(lead.artist)}" data-t="${E(lead.title)}">EXPLORE RECORD ↗</button></div><div class="dig-extra-actions">${row(lead.artist,lead.title,lead.type||'album','Daily Dig')}</div></div>` : '<div><small>Explore your music world</small><h3>Something worth hearing.</h3><a href="#view-radar">Discover music →</a></div>'}</section><section class="dig-next"><header><strong>KEEP DIGGING.</strong><a href="#view-radar">ALL DISCOVERIES →</a></header><div>${secondary.map(x=>`<button data-peek="${E(x.type||'album')}" data-a="${E(x.artist)}" data-t="${E(x.title)}">${sleeve(x,'td-big')}<b>${E(x.artist)}</b><small>${E(x.title)}</small></button>`).join('')}</div></section>
         <div class="dig-side"><div class="dig-release-strip">${(d.released||[]).length?`<strong>NEW RELEASES / THIS WEEK</strong><div>${d.released.slice(0,3).map(x=>`<a href="#" data-peek="${E(x.type||"album")}" data-a="${E(x.artist)}" data-t="${E(x.title)}">${sleeve(x,"td-big")}<b>${E(x.title)}</b><small>${E(x.artist)}</small></a>`).join("")}</div>`:""}</div><section class="td-c" data-local-today><h3>Something Else Records</h3><a href="#view-local-shop">Browse local vinyl →</a></section><section class="dig-air"><small>Broadcast / Seattle</small><h3>KEXP</h3><a href="#view-radio">Listen live →</a> · <a href="#view-kexp-history">Archive</a></section><section class="dig-live"><h3>Go hear it.</h3><a href="#view-shows">Explore local concerts →</a></section></div></div>`];
-        fetch('api/radar/local-shop').then(r=>r.json()).then(shop=>{const n=el.querySelector('[data-local-today]');if(!n)return;const vinyl=(shop.items||[]).filter(x=>x.format==='vinyl');const matches=vinyl.filter(x=>x.want);const chosen=(matches.length?matches:vinyl).slice(0,3);if(chosen.length)n.insertAdjacentHTML('beforeend','<p>'+ (matches.length?'On your vinyl wantlist':'Fresh vinyl arrivals')+'</p><ul class="td-l">'+chosen.map(x=>item(x,'album','Local shop','<a href="'+E(x.url)+'" target="_blank" rel="noopener">Check shop availability</a>')).join('')+'</ul>');}).catch(()=>{});
+        fetch('api/radar/local-shop').then(r=>r.json()).then(shop=>{const n=el.querySelector('[data-local-today]');if(!n)return;const vinyl=(shop.items||[]).filter(x=>x.format==='vinyl');const matches=vinyl.filter(x=>x.want);const chosen=[...vinyl].sort((a,b)=>Number(b.want)-Number(a.want)||Number(b.familiar&&!b.own)-Number(a.familiar&&!a.own)||Number(b.lastSeen||0)-Number(a.lastSeen||0)).slice(0,3);if(chosen.length)n.insertAdjacentHTML('beforeend','<p>'+ (matches.length?'On your vinyl wantlist':'Fresh vinyl arrivals')+'</p><ul class="td-l">'+chosen.map(x=>item(x,'album','Local shop',(x.want?'On your wantlist · ':x.familiar?'Familiar artist · ':'')+'<a href="'+E(x.url)+'" target="_blank" rel="noopener">'+E(x.price||'Check shop availability')+'</a>')).join('')+'</ul>');tint(n);}).catch(()=>{});
         if (d.friday) top.push(`<a class="td-fri" href="#view-mix">${ic('disc-3')}<span><b>Your Friday mix is ready.</b> <span class="muted">New picks for you, and new music from people you follow.</span></span></a>`);
         // the shelf: new on Radar, covers first
-        if (picks.length) top.push(`<section class="td-c td-new"><h3>${ic('radar')}New on Radar <button class="btn sm ghost td-flip" data-crate="radar">${ic('gallery-horizontal')} Flip through</button></h3>
-          <ul class="td-shelf">${picks.map(p => `<li class="td-card rw-hover">${sleeve(p, 'td-big')}<div class="td-t"><b tabindex="0" data-peek="${E(p.type)}" data-a="${E(p.artist)}" data-t="${E(p.title)}">${E(p.title)}</b><span>${artistA(p.artist)}</span><small>${p.subs.length} source${p.subs.length === 1 ? '' : 's'}: ${p.subs.map(E).join(', ')}</small></div>${row(p.artist, p.title, p.type, 'Today')}</li>`).join('')}</ul>
+        if (remaining.length) top.push(`<section class="td-c td-new"><h3>${ic('radar')}New on Radar <button class="btn sm ghost td-flip" data-crate="radar">${ic('gallery-horizontal')} Flip through</button></h3>
+          <ul class="td-shelf">${remaining.map(p => `<li class="td-card rw-hover">${sleeve(p, 'td-big')}<div class="td-t"><b tabindex="0" data-peek="${E(p.type)}" data-a="${E(p.artist)}" data-t="${E(p.title)}">${E(p.title)}</b><span>${artistA(p.artist)}</span><small>${p.subs.length} source${p.subs.length === 1 ? '' : 's'}: ${p.subs.map(E).join(', ')}</small></div>${row(p.artist, p.title, p.type, 'Today')}</li>`).join('')}</ul>
           ${(R.risers || []).length ? `<p class="td-rise">${ic('trending-up')}<span class="muted">Climbing this week</span>${R.risers.map(r => `<a href="#" data-artist="${E(r.artist)}" class="td-chip" title="${E(r.sources.join(', '))}">${E(r.artist)}</a>`).join('')}<a href="#view-radar" class="td-more">All of Music Radar</a></p>` : ''}</section>`);
         const lists = [];
         if ((d.kexp || []).length) lists.push(sec('radio', 'KEXP played yours', `<ul class="td-l">${d.kexp.map(k => item(k, 'song', 'KEXP', `${E(clock(k.at))} · ${E(k.where)}`)).join('')}</ul>`, 'In the last day, against your library, Downloads and your shelf.'));
@@ -91,7 +114,16 @@
 .dig-side{grid-area:side;align-content:start}.dig-side>[data-local-today]{background:#e9e3d5;color:#191919;--text:#191919;--muted:#554c3c;--faint:#665b49;--accent:#685019;--line:#b8ae99;border:0;padding:20px}.dig-side>[data-local-today] h3{font:italic 900 28px/1 Impact,sans-serif}.dig-side>[data-local-today] a{color:#685019!important}.dig-side>[data-local-today] .td-sl{width:62px;height:62px}.dig-side>[data-local-today] .td-i{border-bottom:1px solid #b8ae99;padding:8px 0}.dig-air,.dig-live{background:#25241f;min-height:100px}
 .td-new .td-shelf{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}.td-new .td-big{max-width:220px}
 @media(max-width:1100px){.dig-front{grid-template-columns:minmax(0,1fr);grid-template-areas:"lead" "next" "side";grid-template-rows:auto}}@media(max-width:480px){.dig-feature{padding:16px;min-height:0}.dig-next>div{gap:8px}}
+/* Local artwork palettes: paper stays readable, accents stay specific to each record. */
+.dig-feature.dig-coloured{background:color-mix(in srgb,var(--cover-ink) 13%,#f4eddf);border-bottom:5px solid var(--cover-ink)}
+.dig-feature.dig-coloured .dig-cover,.dig-feature.dig-coloured .dig-play{box-shadow:5px 5px 0 var(--cover-ink)}
+.dig-feature.dig-coloured .dig-info{background:color-mix(in srgb,var(--cover-ink) 35%,#f6e5bc)}
+.dig-next button.dig-coloured,.td-card.dig-coloured,.dig-release-strip a.dig-coloured{background:linear-gradient(145deg,color-mix(in srgb,var(--cover-ink) 24%,transparent),transparent 80%);padding:8px;border-top:3px solid var(--cover-ink)}
+.dig-next button.dig-coloured .td-big{box-shadow:3px 3px 0 var(--cover-ink)}
+[data-local-today] .td-i.dig-coloured{border-left:3px solid var(--cover-ink);padding-left:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--cover-ink) 9%,transparent),transparent)}
+.dig-reason{font-size:12px;line-height:1.4;color:#554c3c;margin:6px 0}
 </style>`;
+        tint(el);
         const play=el.querySelector('[data-dig-play]');if(play&&lead)play.onclick=()=>{const b=el.querySelector('.dig-extra-actions [data-pv]');if(b)b.click();else if(window.CadencePreview)window.CadencePreview.play(lead.artist,lead.title);};
       } });
     },
