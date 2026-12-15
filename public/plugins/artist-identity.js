@@ -67,6 +67,12 @@ el.querySelector('[data-scan]').onclick=async()=>{
 };
 el.querySelector('[data-save]').onclick=async()=>{if(!key(name.value))return message('Enter an artist.');message('Saving approved identity…');try{await update(name.value,'approve',draft());message('Approved and saved on the Music NAS. Reopen the artist page to see the result.')}catch(e){message(e.message||'Save failed')}};
 el.querySelector('[data-reset]').onclick=async()=>{if(!key(name.value))return;message('Resetting identity…');try{await update(name.value,'reset');load();message('Removed approved identity from NAS.')}catch(e){message(e.message||'Reset failed')}};
+try {
+ const preset=JSON.parse(sessionStorage.getItem('music.identity.draft')||'null');
+ sessionStorage.removeItem('music.identity.draft');
+ if(preset&&typeof preset.name==='string'&&preset.name.length<300)name.value=preset.name;
+ if(preset&&typeof preset.url==='string'&&/^https:\/\//i.test(preset.url))url.value=preset.url;
+} catch {}
 load();
 }});
 }});
