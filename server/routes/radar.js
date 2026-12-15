@@ -12,6 +12,12 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
   if (!p.startsWith('/api/radar')) return NEXT;
   const body = async () => { try { return JSON.parse(await readBody(req, 64 * 1024) || '{}'); } catch { return {}; } };
 
+  if(p==='/api/radar/artist-identities'){
+    const I=require('../services/artist-identity');
+    if(req.method==='GET')return send(res,200,{identities:await I.list()});
+    if(req.method==='POST'){try{return send(res,200,await I.change(await body()));}catch(e){return send(res,400,{error:e.message});}}
+    return send(res,405,{error:'Method not allowed'});
+  }
   // (no blanket refresh on every POST: each change refreshes only what it touches, in services/radar.js. Clearing it all on a
   // thumbs or a Not for me made the NAS rebuild the whole page, and on a phone that showed as "Load failed".)
   // getting music: the queue, what's in the music folder, and playing a file from it (services/getmusic.js)
