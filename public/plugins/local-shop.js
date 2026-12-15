@@ -55,7 +55,7 @@
         const key=e=>e.url+'|'+e.at+'|'+e.type;
         if(seen)for(const e of events.slice().reverse()){
           const x=items.get(e.url);if(known.has(key(e))||!x||x.own||x.recommendationScore<35||Date.now()-e.at>7*864e5)continue;
-          api.notify({title:'Local vinyl · '+x.artist,body:x.title+' · '+(x.price||'Check shop')+' · '+e.type+' · '+(x.recommendationReasons||[]).join(' / '),route:'view-local-shop',quiet:true});
+          api.notify({title:'Local vinyl · '+x.artist,body:x.title+' · '+(x.price||'Check shop')+' · '+e.type+' · '+(x.recommendationReasons||[]).join(' / '),route:'view-local-shop',cover:x.cover,quiet:true});
         }
         write('music.shop.news',[...new Set([...events.map(key),...(seen||[])])].slice(0,1000));
       }catch{}finally{newsBusy=false;}
