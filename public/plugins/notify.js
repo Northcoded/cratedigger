@@ -32,7 +32,7 @@
       /* incoming */
       api.on('notify', n => {
         const c = cfg(); if (c.muted[n.pid]) return;
-        const item = { id: n.id, at: n.at, pid: n.pid, title: String(n.title || '').slice(0, 140), body: String(n.body || '').slice(0, 280), route: n.route || '', kind: n.kind || '', read: false };
+        const item = { id: n.id, at: n.at, pid: n.pid, title: String(n.title || '').slice(0, 140), body: String(n.body || '').slice(0, 280), route: n.route || '', kind: n.kind || '', cover: typeof n.cover==='string'&&/^https:\/\//i.test(n.cover)?n.cover.slice(0,2048):'', read: false };
         // the same notice twice in a row within a minute (e.g. a re-render) is one notice
         const l = list(); if (l[0] && l[0].title === item.title && l[0].pid === item.pid && item.at - l[0].at < 60e3) return;
         setList([item, ...l]); if(panel)draw();
@@ -86,7 +86,7 @@
           if(/download/i.test(n.title))return {category:'ACQUISITIONS',headline:n.title,mark:'↓'};
           return {category:'NEWSWIRE',headline:n.title,mark:'M.'};
         };
-        const row = g => {const n=g.n,c=classify(n);return `<button class="nt-it ${g.unread?'new':''}" data-id="${esc(n.id)}"><span class="nt-ic nt-print" aria-hidden="true">${esc(c.mark)}</span><span class="nt-tx"><span class="nt-src">${esc(c.category)}${c.source?' / '+esc(c.source):''}</span><b>${esc(c.headline)}</b>${c.detail?`<span class="nt-song">${esc(c.detail)}</span>`:''}${c.extra?`<span class="nt-b">${esc(c.extra)}</span>`:''}${n.body?`<span class="nt-b">${esc(n.body)}</span>`:''}${g.more?`<span class="nt-more">+${g.more} earlier updates</span>`:''}${n.route?'<span class="nt-jump">EXPLORE →</span>':''}</span><span class="nt-t">${ago(n.at)}</span></button>`;};
+        const row = g => {const n=g.n,c=classify(n);return `<button class="nt-it ${g.unread?'new':''}" data-id="${esc(n.id)}"><span class="nt-ic nt-print" aria-hidden="true">${n.cover&&/^https:\/\//i.test(n.cover)?`<img src="${esc(n.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:esc(c.mark)}</span><span class="nt-tx"><span class="nt-src">${esc(c.category)}${c.source?' / '+esc(c.source):''}</span><b>${esc(c.headline)}</b>${c.detail?`<span class="nt-song">${esc(c.detail)}</span>`:''}${c.extra?`<span class="nt-b">${esc(c.extra)}</span>`:''}${n.body?`<span class="nt-b">${esc(n.body)}</span>`:''}${g.more?`<span class="nt-more">+${g.more} earlier updates</span>`:''}${n.route?'<span class="nt-jump">EXPLORE →</span>':''}</span><span class="nt-t">${ago(n.at)}</span></button>`;};
         const sec=(title,xs)=>xs.length?`<div class="nt-sec">${title}</div>`+xs.map(row).join(''):'';
         panel.innerHTML=`<header><span class="nt-edition">MUSIC. / YOUR PERSONAL NEWSWIRE</span><span class="sp"></span><button data-nt="cfg" title="Settings">${api.ui.icon('settings')}</button><button data-nt="close" aria-label="Close Press Desk">✕</button></header><div class="nt-mast"><h2>THE PRESS<br>DESK.</h2><span class="nt-stamp">${unread()}<small>NEW</small></span></div><div class="nt-edition-line">${esc(new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'}))}${inQuiet()?' / QUIET HOURS':''}</div><div class="nt-list">${l.length?sec('LATEST / UNREAD',groups.filter(g=>g.unread))+sec('THE ARCHIVE',groups.filter(g=>!g.unread)):'<div class="nt-empty">You’re all caught up.</div>'}</div><footer><button data-nt="read">MARK ALL READ</button><button data-nt="clear">CLEAR HISTORY</button></footer>`;
         panel.onclick = e => {
