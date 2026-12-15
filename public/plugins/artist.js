@@ -2,6 +2,29 @@
    data-artist="Name" anywhere in the app opens it (Radar, KEXP history, Radio). MusicBrainz details are looked up in the
    background on the NAS the first time, so the page fills in a few seconds later. */
 (() => {
+
+  // Artist identity registry: shared layout, independent visual identities.
+  // Add a record here and scope artwork/palette CSS to its signature.
+  const ARTIST_IDENTITIES = Object.freeze([
+    {name:'Pink Floyd',id:'dark-side',mbid:'83d91898-7763-47d7-b03b-b92132375c47'},
+    {name:'Radiohead',id:'kid-a',mbid:'a74b1b7f-71a5-4011-9441-d0b5e4122711'},
+    {name:'Daft Punk',id:'discovery',mbid:'056e4f3e-d505-4dad-8ec1-d04f521cbb56'},
+    {name:'Joy Division',id:'unknown-pleasures',mbid:'9c9f1380-2516-4fc9-a3e6-f9f61941d090'},
+    {name:'David Bowie',id:'starman',mbid:'5441c29d-3602-4898-b1a1-b77fa23b8e50'},
+    {name:'The Beatles',id:'pepper',mbid:'b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d',aliases:['Beatles']},
+    {name:'Nirvana',id:'grunge',mbid:'5b11f4ce-a62d-471e-81fc-a69a8278c7da'},
+    {name:'Queens of the Stone Age',id:'desert-radio',art:'qotsa-print',kicker:'MUSIC / ARTIST TRANSMISSION'},
+    {name:'The Tragically Hip',id:'canadiana',aliases:['Tragically Hip'],originTile:true},
+    {name:'PUP',id:'punk-zine'},
+    {name:'Led Zeppelin',id:'physical-graffiti'},
+    {name:'Geese',id:'getting-killed'}
+  ].map(Object.freeze));
+  const identityKey = name => String(name||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+  const artistIdentity = (name,mb) => {
+    const id=mb&&(mb.id||mb.mbid);
+    return ARTIST_IDENTITIES.find(x=>id&&x.mbid===id) ||
+      ARTIST_IDENTITIES.find(x=>(!id||!x.mbid||x.mbid===id)&&[x.name,...(x.aliases||[])].some(n=>identityKey(n)===identityKey(name))) || null;
+  };
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const A = (u, t, cls = '') => `<a ${cls ? `class="${cls}" ` : ''}href="${E(u)}" target="_blank" rel="noopener">${t}</a>`;
   const LINK_NAMES = { bandcamp: 'Bandcamp', website: 'Website', wikipedia: 'Wikipedia', instagram: 'Instagram', youtube: 'YouTube', spotify: 'Spotify', apple: 'Apple Music', soundcloud: 'SoundCloud', bluesky: 'Bluesky', mastodon: 'Mastodon', facebook: 'Facebook', twitter: 'X (Twitter)', lastfm: 'Last.fm' };
@@ -615,10 +638,8 @@
           <div class="ap-grid">${[0, 1, 2].map(() => `<section><i class="sk sk-l" style="width:40%;height:16px"></i>${[80, 64, 72, 58].map(w => `<i class="sk sk-l" style="width:${w}%"></i>`).join('')}</section>`).join('')}</div></div>`; return; }
         if (d.error) { el.innerHTML = `<div class="ap"><h2>${E(current)}</h2><p class="muted">Couldn't load this artist right now.</p></div>`; return; }
         const mb = d.mb, k = d.kexp, ad = d.adb;
-        // Artist signatures are page-local; never change the global skin.
-        const signatures = {"83d91898-7763-47d7-b03b-b92132375c47":"dark-side","a74b1b7f-71a5-4011-9441-d0b5e4122711":"kid-a","056e4f3e-d505-4dad-8ec1-d04f521cbb56":"discovery","9c9f1380-2516-4fc9-a3e6-f9f61941d090":"unknown-pleasures","5441c29d-3602-4898-b1a1-b77fa23b8e50":"starman","b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d":"pepper","5b11f4ce-a62d-471e-81fc-a69a8278c7da":"grunge"};
-        const namedSignatures = {'pink floyd':'dark-side','queens of the stone age':'desert-radio','the tragically hip':'canadiana','tragically hip':'canadiana','pup':'punk-zine','led zeppelin':'physical-graffiti','geese':'getting-killed','david bowie':'starman'};
-        const signature = signatures[mb && (mb.id || mb.mbid)] || namedSignatures[String(d.name || '').trim().toLowerCase()] || '';
+        const identity = artistIdentity(d.name,mb);
+        const signature = identity?.id || '';
         const signatureArt = signature === 'dark-side' ? `<div class="ap-signature-art" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid meet"><path d="M0 100 L263 82" stroke="#fff" fill="none"/><path d="M300 16 L228 144 L372 144 Z" stroke="#ddd" fill="none" stroke-width="1.5"/>${['#ef4444','#f59e0b','#facc15','#22c55e','#3b82f6','#a855f7'].map((c,i)=>`<path d="M337 82 L600 ${45+i*15} L600 ${60+i*15} Z" fill="${c}"/>`).join('')}</svg></div>` : signature && !['desert-radio','canadiana','punk-zine','physical-graffiti','getting-killed'].includes(signature) ? `<div class="ap-signature-art ap-signature-graphic" aria-hidden="true"><svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">${({
           'kid-a': '<path d="M0 160 L90 45 150 110 260 12 350 100 430 35 600 160Z" fill="#d7dce1"/><path d="M0 160 L180 90 260 12 310 120 430 35 490 140 600 160Z" fill="#71818e"/><path d="M0 130 L600 130" stroke="#c94343" stroke-width="3"/>',
           'discovery': '<g fill="none" stroke-width="5"><ellipse cx="300" cy="80" rx="180" ry="54" stroke="#a6b8ca"/><ellipse cx="300" cy="80" rx="145" ry="40" stroke="#e8c879"/><ellipse cx="300" cy="80" rx="110" ry="26" stroke="#e68bc9"/></g>',
@@ -710,7 +731,7 @@
             <button class="btn" data-aptab="releases">${[...counts].map(([type, n]) => E(type) + ' · ' + n).join('　')} ${api.ui.icon('chevron-right')}</button></header>
             <div class="hip-records artist-records" tabindex="0" aria-label="Discography">${releases.map(r => record(r, true)).join('')}</div></section>`;
         };
-        const origin = hip && mb && mb.from ? `<div class="ap-tile hip-origin"><b>${E(mb.from)}</b>${formed ? `<span>Formed ${E(formed)}</span>` : ''}</div>` : '';
+        const origin = identity?.originTile && mb && mb.from ? `<div class="ap-tile hip-origin"><b>${E(mb.from)}</b>${formed ? `<span>Formed ${E(formed)}</span>` : ''}</div>` : '';
         const pane = {
           overview: `${shelf()}<div class="ap-cols"><div class="ap-main">${aboutHtml}${jrOk ? journeyHtml() : `<section><h3>${api.ui.logo('kexp.org')}On KEXP</h3>
             ${k ? `<p>${k.plays.toLocaleString()} play${k.plays === 1 ? '' : 's'} · first ${new Date(k.first).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} · last ${new Date(k.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</p>
@@ -760,9 +781,9 @@
         // no wide photo but their own portrait (2026-12-10, Cameron Winter): the same header, the portrait blurred in black
         // and white behind and shown sharp, framed, on the right
         const thumbHero = !!(ad && !ad.fanart && ad.photo), hero = !!(ad && ad.fanart) || thumbHero || !!signature;
-        const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(ad && (thumbHero ? ad.photo : ad.fanart)))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i>${signatureArt}${signature === 'desert-radio' ? `<div class="qotsa-print" aria-hidden="true"></div>` : ''} </div>
+        const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(ad && (thumbHero ? ad.photo : ad.fanart)))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i>${signatureArt}${identity?.art ? `<div class="${E(identity.art)}" aria-hidden="true"></div>` : ''} </div>
             ${thumbHero ? `<img class="ap-tphoto" src="${E(kept(ad.photo))}" alt="" onerror="this.remove()">` : ad && ad.cutout ? `<img class="ap-cut" src="${E(kept(ad.cutout))}" alt="" onerror="this.remove()" data-cut>` : ''}
-            <div class="ap-hero-txt">${signature === 'desert-radio' ? '<span class="qotsa-kicker">MUSIC / ARTIST TRANSMISSION</span>' : ''}${ad && ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2>${E(d.name)}</h2>
+            <div class="ap-hero-txt">${identity?.kicker ? `<span class="qotsa-kicker">${E(identity.kicker)}</span>` : ''}${ad && ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2>${E(d.name)}</h2>
               ${mb && mb.disambiguation ? `<p class="ap-dis">${E(mb.disambiguation)}</p>` : ''}${facts.length ? `<p class="ap-facts">${facts.map(E).join(' · ')}</p>` : ''}
               ${tags.length ? `<div class="ap-tags">${tags.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}</div></section>` : '';
         // nobody by this name anywhere Stereo looks (an old link, a typo): the close spellings, at the top (2026-12-10)
