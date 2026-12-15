@@ -861,6 +861,8 @@
         const fragment = document.createElement('template');
         fragment.innerHTML = nextMarkup;
         const next = fragment.content.firstElementChild;
+        const approved = !identity && window.MusicIdentity?.get(d.name);
+        if (approved) window.MusicIdentity.apply(next, approved);
         const nextHero = next.querySelector('.ap-hero');
         if (nextHero) nextHero.dataset.renderKey = heroHtml;
         // A changed portrait needs fresh nodes. Late cutout and logo callbacks
