@@ -702,21 +702,21 @@
           <small>${E(year(r.date)||'Year unknown')}</small>
           <div class="ap-disc-actions"><button class="btn" data-pv data-a="${E(d.name)}" data-t="${E(r.title)}">${api.ui.icon('play')} Listen</button><button class="btn" data-peek="album" data-a="${E(d.name)}" data-t="${E(r.title)}">Explore</button>${window.CadenceGet?window.CadenceGet.button(d.name,r.title,'album'):''}</div>`}</article>`;
         const shelf = () => {
-          if (!hip || T !== 'overview' || !mb || !mb.releases.length) return '';
+          if (T !== 'overview' || !mb || !mb.releases.length) return '';
           const releases = [...mb.releases].sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
           const counts = new Map();
           for (const { type = 'Other' } of releases) counts.set(type, (counts.get(type) || 0) + 1);
-          return `<section class="hip-shelf"><header><h3>Discography</h3>
+          return `<section class="hip-shelf artist-shelf"><header><h3>Discography</h3>
             <button class="btn" data-aptab="releases">${[...counts].map(([type, n]) => E(type) + ' · ' + n).join('　')} ${api.ui.icon('chevron-right')}</button></header>
-            <div class="hip-records" tabindex="0" aria-label="Discography">${releases.map(r => record(r, true)).join('')}</div></section>`;
+            <div class="hip-records artist-records" tabindex="0" aria-label="Discography">${releases.map(r => record(r, true)).join('')}</div></section>`;
         };
         const origin = hip && mb && mb.from ? `<div class="ap-tile hip-origin"><b>${E(mb.from)}</b>${formed ? `<span>Formed ${E(formed)}</span>` : ''}</div>` : '';
         const pane = {
-          overview: `${shelf()}<div class="ap-cols"><div class="ap-main">${hip ? aboutHtml : ''}${jrOk ? journeyHtml() : `<section><h3>${api.ui.logo('kexp.org')}On KEXP</h3>
+          overview: `${shelf()}<div class="ap-cols"><div class="ap-main">${aboutHtml}${jrOk ? journeyHtml() : `<section><h3>${api.ui.logo('kexp.org')}On KEXP</h3>
             ${k ? `<p>${k.plays.toLocaleString()} play${k.plays === 1 ? '' : 's'} · first ${new Date(k.first).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} · last ${new Date(k.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</p>
               <ul class="ap-list">${k.songs.slice(0, 6).map(s => `<li><span class="ap-src">${s.plays}×</span><div><a class="ar-link" href="#view-song" data-song="${E(s.song)}" data-song-artist="${E(current)}">${E(s.song)}</a><span class="muted">${E(s.album || '')}</span></div></li>`).join('')}</ul>
               ${k.djs && k.djs.length ? `<h4>Who plays them</h4><ul class="ap-list">${k.djs.slice(0, 5).map(x => `<li><span class="ap-src">${x.plays}×</span><div>${E(x.hosts)}<span class="muted">${E(x.program || '')}</span></div></li>`).join('')}</ul>` : ''}
-              <button class="btn" data-ap="kexp">${api.ui.icon('list-music')}Every KEXP play</button>` : '<p class="muted">KEXP hasn\'t played them since your NAS started keeping track.</p>'}</section>`}</div><div class="ap-side">${hip ? '' : aboutHtml}${other.length ? latestHtml() : `<section><h3>Where they're showing up</h3>
+              <button class="btn" data-ap="kexp">${api.ui.icon('list-music')}Every KEXP play</button>` : '<p class="muted">KEXP hasn\'t played them since your NAS started keeping track.</p>'}</section>`}</div><div class="ap-side">${other.length ? latestHtml() : `<section><h3>Where they're showing up</h3>
             ${other.length || d.picks.length ? `<ul class="ap-list">
               ${other.slice(0, 30).map(m => `<li><span class="ap-src">${api.ui.logo(m.url || '', { size: 14 })}${E(m.feed || m.sourceName)}</span><div>${m.url ? A(m.url, E(m.title || d.name)) : E(m.title || d.name)}<span class="muted">${E(m.sourceName)}${m.tier === 'small' ? ' · small blog' : ''} · ${day(m.first)}${m.seen > 1 ? ` · seen ${m.seen} times` : ''}</span></div></li>`).join('')}
               ${d.picks.map(p => `<li><span class="ap-src">${api.ui.logo(p.link || p.thread || '', { size: 14 })}${E((p.subs || []).slice(0, 2).join(', ') || 'Communities')}</span><div>${p.link ? A(p.link, E(p.song || 'recommended')) : E(p.song || 'recommended')}<span class="muted">Lemmy & Mastodon · ${day(p.ts)}${p.thread ? ' · ' + A(p.thread, 'discussion') : ''}</span></div></li>`).join('')}
