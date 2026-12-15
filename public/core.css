@@ -994,3 +994,14 @@ html:has(.ap[data-artist-signature="canadiana"]) {
 .ap[data-artist-signature="desert-radio"] .artist-shelf h3{color:#f1c477}
 .ap[data-artist-signature="desert-radio"] .artist-records .ap-cover{box-shadow:4px 4px 0 #795033,7px 7px 12px #0008}
 @media(max-width:600px){.ap:not([data-artist-signature="canadiana"]) .artist-shelf header{align-items:flex-start;flex-direction:column}.ap:not([data-artist-signature="canadiana"]) .artist-records{gap:12px}.ap:not([data-artist-signature="canadiana"]) .artist-records article{flex-basis:145px}}
+
+/* Discovery: layered optical finish, not placeholder rings. */
+.ap[data-artist-signature="discovery"] .ap-signature-art{display:none}
+.ap[data-artist-signature="discovery"] .ap-hero-clip{background:#090a0d;isolation:isolate}
+.ap[data-artist-signature="discovery"] .ap-hero-bg{opacity:.8}
+.ap[data-artist-signature="discovery"] .ap-hero-clip::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(112deg,transparent 35%,#b8c9df18 43%,#e7b66e30 47%,#8cb8db20 50%,transparent 58%),repeating-linear-gradient(0deg,#fff0 0 3px,#ffffff08 4px 5px);background-size:220% 100%,100% 100%;mix-blend-mode:screen}
+.ap[data-artist-signature="discovery"] .ap-hero-txt{position:relative;z-index:2}
+.ap[data-artist-signature="discovery"] .ap-hero h2{font-style:italic;letter-spacing:-.055em;color:#e7e9ef;text-shadow:0 2px #656d7b,0 8px 24px #000}
+.ap[data-artist-signature="discovery"] .ap-tile{border-radius:0;background:linear-gradient(145deg,#252832,#101116 65%);border-color:#72798966}
+.ap[data-artist-signature="discovery"] .artist-shelf{background:linear-gradient(115deg,#22252c,#090a0d 60%,#29232b);border-image:linear-gradient(90deg,#777f8c,#c5a26a,#8a729d) 1}
+@media(prefers-reduced-motion:no-preference){.ap[data-artist-signature="discovery"] .ap-hero-clip::before{animation:discovery-light 12s ease-in-out infinite alternate}@keyframes discovery-light{from{background-position:100% 0,0 0}to{background-position:0 0,0 0}}}
