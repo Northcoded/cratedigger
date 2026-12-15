@@ -1077,3 +1077,27 @@ html .main .wrap:has(.ap){max-width:none!important;padding-inline:clamp(16px,2.5
 @media(max-width:850px){.identity-workbench{grid-template-columns:1fr}}
 
 .identity-studio{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr);gap:14px 22px;align-items:start}.identity-studio>h2,.identity-studio>p,.identity-studio>label,.identity-studio>[data-scan]{grid-column:1/-1;margin:0}.identity-studio>.identity-editor{grid-column:1;display:grid;gap:12px;position:sticky;top:12px}.identity-editor .identity-controls{display:grid;grid-template-columns:1fr;gap:10px}.identity-studio>.identity-workbench{grid-column:2;grid-row:6/span 3}.identity-mock-records img{width:100%;aspect-ratio:1;object-fit:cover}.identity-studio>.identity-workbench .identity-preview h2{font-family:var(--identity-font);letter-spacing:.035em}.identity-studio>.identity-workbench .identity-preview{color:var(--identity-fg);background:var(--identity-bg)}@media(max-width:950px){.identity-studio{display:block}.identity-studio>.identity-editor{position:static}.identity-studio>*{margin-bottom:12px!important}}
+
+/* Shared record-sleeve architecture. Handcrafted signatures retain their own CSS. */
+.ap:not([data-artist-signature]) .artist-record-entry{flex:0 0 clamp(145px,15%,245px);min-width:0;display:grid;gap:5px;align-content:start}
+.ap:not([data-artist-signature]) .artist-record-entry article{width:100%}
+.ap:not([data-artist-signature]) .artist-record-caption{font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.ap:not([data-artist-signature]) .artist-record-entry>small{opacity:.7}
+.ap .artist-shelf-empty{padding:16px 20px}
+.ap:not([data-artist-signature])[data-identity-design]{--text:var(--identity-fg);--panel:color-mix(in srgb,var(--identity-bg),var(--identity-fg) 6%);--line:color-mix(in srgb,var(--identity-fg),transparent 75%);background:var(--identity-bg);color:var(--identity-fg);padding:clamp(12px,2vw,30px)}
+.ap:not([data-artist-signature])[data-identity-design] :is(.ap-pane,.ap-tabs,.ap-tiles,.artist-shelf){color:var(--identity-fg)}
+.ap:not([data-artist-signature])[data-identity-design] .artist-shelf{border-block:2px solid var(--identity-accent);background:var(--panel)}
+.ap:not([data-artist-signature])[data-identity-design] .ap-hero-txt h2,.ap:not([data-artist-signature])[data-identity-design] .artist-shelf h3{font-family:var(--identity-font)}
+.ap[data-identity-design="editorial"]:not([data-artist-signature]) .ap-hero-txt h2{position:static!important;clip-path:none!important;width:auto!important;height:auto!important;font-size:clamp(32px,6vw,96px);font-weight:400;letter-spacing:.11em;text-transform:uppercase;color:var(--identity-accent);line-height:1.05}
+.ap[data-identity-design="editorial"]:not([data-artist-signature]) .ap-hlogo{display:none}
+.ap[data-identity-design="editorial"]:not([data-artist-signature]) .ap-hero-bg{filter:grayscale(1) brightness(.55)}
+.ap[data-identity-design="editorial"]:not([data-artist-signature]) .artist-shelf h3{font-weight:400;text-transform:uppercase;letter-spacing:.12em;color:var(--identity-accent)}
+.ap[data-identity-design="zine"]:not([data-artist-signature]) .artist-shelf h3{font-weight:950;text-transform:uppercase;letter-spacing:-.06em;transform:rotate(-1deg)}
+.ap[data-identity-design="zine"]:not([data-artist-signature]) .ap-cover{border:3px solid var(--identity-fg);border-radius:0;box-shadow:4px 4px var(--identity-accent)}
+.ap[data-identity-design="heritage"]:not([data-artist-signature]) .artist-shelf{background:repeating-linear-gradient(112deg,transparent 0 6px,#8881 7px 8px),var(--panel)}
+.ap[data-identity-design="heritage"]:not([data-artist-signature]) .ap-cover{border:3px double var(--identity-accent);border-radius:0}
+.ap[data-identity-design="metallic"]:not([data-artist-signature]) .artist-shelf{background:linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--identity-fg),var(--identity-bg) 80%),var(--panel))}
+.ap[data-identity-design="futurist"]:not([data-artist-signature]) .ap-cover{box-shadow:0 0 18px color-mix(in srgb,var(--identity-accent),transparent 55%)}
+.ap[data-identity-design="broadcast"]:not([data-artist-signature]) .artist-shelf h3{font-family:monospace;text-transform:uppercase;letter-spacing:.08em}
+.ap[data-identity-design="psychedelic"]:not([data-artist-signature]) .artist-shelf{border-image:linear-gradient(90deg,var(--identity-accent),var(--identity-fg),var(--identity-accent)) 1}
+.ap[data-identity-design="cinematic"]:not([data-artist-signature]) .ap-hero{min-height:clamp(260px,32vw,490px)}
