@@ -165,13 +165,13 @@ async function scanInventory(){
       if(!listings.size)throw Error('Empty or unrecognized '+kind+' catalogue page '+page);
       let added=0;
       for(const [link,x] of listings){
-        const parts=x.raw.split(/\s+[-–—]\s+/);
-        if(parts.length<2)throw Error('Unrecognized listing title on '+kind+' page '+page);
+        const parts=x.raw.split(/\s+[-–—]\s+|\s* [–—] \s*/);
+        if(!x.raw.trim())throw Error('Empty listing title on '+kind+' page '+page+' ('+link+')');
         if(seen.has(link))continue;
         seen.add(link);added++;
-        const title=parts.slice(1).join(' - ');
+        const title=parts.length>1?parts.slice(1).join(' - '):x.raw;
         if(/\b(?:cassette|new cd|used cd|compact disc)\b/i.test(title))continue;
-        items.set(link,{...x,...details(title),artist:parts[0],url:link,format:'vinyl',kind});
+        items.set(link,{...x,...details(title),artist:parts.length>1?parts[0]:'Unknown artist',url:link,format:'vinyl',kind});
       }
       if(!added)throw Error('Repeated catalogue page');
       const next=html.match(/href=["']([^"']*page(?:\d+)\.html[^"']*)["']/gi)||[];
