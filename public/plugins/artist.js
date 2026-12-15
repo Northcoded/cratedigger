@@ -70,6 +70,7 @@
   const day = ts => new Date(ts * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const year = d => d ? String(d).slice(0, 4) : '';
   let current = null;
+  window.addEventListener('hashchange',()=>{if(location.hash!=='#view-artist'&&window.MusicIdentity)delete window.MusicIdentity.preview;});
   window.CadenceArtist = { open(name) { if (!name) return; current = String(name); try { const r = JSON.parse(localStorage.getItem('cadence.recentArtists') || '[]').filter(x => x.toLowerCase() !== current.toLowerCase()); localStorage.setItem('cadence.recentArtists', JSON.stringify([current, ...r].slice(0, 40))); } catch (e) {} try { sessionStorage.setItem('cadence.artist', current); } catch (e) {} if (location.hash === '#view-artist') window.dispatchEvent(new Event('cadence-artist')); else location.hash = 'view-artist'; } };
   // ---- listening: 30-second previews (Deezer, via the NAS) in the shared player, and Want to hear ----
   const P = () => window.CadencePodcasts;
@@ -860,7 +861,8 @@
         // decoded images and can restart logo detection on every late response.
         if (sameArtist && root.lastMarkup === nextMarkup) {
           // Identity approvals can change without artist data changing.
-          const approved = !identity && window.MusicIdentity?.get(d.name);
+          const temporary = window.MusicIdentity?.preview;
+          const approved = !identity && (temporary?.name === String(d.name).normalize('NFKC').trim().toLowerCase() ? temporary.tokens : window.MusicIdentity?.get(d.name));
           if (approved) window.MusicIdentity.apply(root, approved);
           else if (root.hasAttribute('data-identity-effect')) {
             root.removeAttribute('data-identity-effect');
@@ -871,7 +873,8 @@
         const fragment = document.createElement('template');
         fragment.innerHTML = nextMarkup;
         const next = fragment.content.firstElementChild;
-        const approved = !identity && window.MusicIdentity?.get(d.name);
+        const temporary = window.MusicIdentity?.preview;
+          const approved = !identity && (temporary?.name === String(d.name).normalize('NFKC').trim().toLowerCase() ? temporary.tokens : window.MusicIdentity?.get(d.name));
         if (approved) window.MusicIdentity.apply(next, approved);
         const nextHero = next.querySelector('.ap-hero');
         if (nextHero) nextHero.dataset.renderKey = heroHtml;
