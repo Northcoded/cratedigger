@@ -35,7 +35,7 @@
       };
       // Sample artwork locally, never block rendering or redraw the edition for a palette.
       const palettes=new Map();
-      const colour=(img,box)=>{
+      const colour=(img,box,retry=true)=>{
         const src=img.currentSrc||img.src;
         if(!src||!box.isConnected)return;
         let rgb=palettes.get(src);
@@ -48,7 +48,14 @@
             const b=bins.get(key)||{n:0,r:0,g:0,b:0};b.n+=weight;b.r+=a[0]*weight;b.g+=a[1]*weight;b.b+=a[2]*weight;bins.set(key,b);}
           const b=[...bins.values()].sort((a,b)=>b.n-a.n)[0];if(!b)return;
           rgb=[b.r,b.g,b.b].map(v=>Math.round(v/b.n));if(palettes.size>=150)palettes.delete(palettes.keys().next().value);palettes.set(src,rgb);
-        }catch{return}}
+        }catch{
+          if(retry&&/^https?:/.test(src)){
+            const probe=new Image();probe.crossOrigin='anonymous';probe.referrerPolicy='no-referrer';
+            probe.onload=()=>{if(box.isConnected&&(img.currentSrc||img.src)===src)colour(probe,box,false);};
+            probe.src=src;
+          }
+          return;
+        }}
         box.style.setProperty('--cover-ink','rgb('+rgb.join(',')+')');box.classList.add('dig-coloured');
       };
       const tint=root=>{for(const box of root.querySelectorAll('.dig-feature,.dig-next button,.td-card,.dig-release-strip a,[data-local-today] .td-i')){
