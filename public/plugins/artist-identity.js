@@ -18,7 +18,7 @@ window.MusicIdentity={get:name=>read()[key(name)]||null,apply,refresh};
 Cadence.registerPlugin({id:'artist-identity',name:'Artist Identity Studio',category:'Music',setup(api){
 void refresh().then(()=>api.ui.refresh?.()).catch(()=>{});
 api.views.add({id:'artist-identity',group:'music',title:'Identity Studio',wide:true,render(el){
-el.innerHTML='<section class="identity-studio"><h2>Artist Identity Studio</h2><p>Capture an official website, preview its design, then approve. Handcrafted pages always take priority.</p><label>Artist <input data-name placeholder="Artist name" autocomplete="off"></label><label>Official website URL <input data-website type="url" placeholder="https://artist.example/"></label><button class="btn" data-scan>Scan website with Chameleon</button><div class="identity-controls"><label>Accent <input type="color" data-token="accent"></label><label>Background <input type="color" data-token="background"></label><label>Text <input type="color" data-token="foreground"></label><label>Typography <select data-token="font">'+fonts.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Effect <select data-token="effect">'+effects.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div><div class="identity-preview"><small>ARTIST / MUSIC</small><h2>Artist preview</h2><p>Discography · Discover · Listen</p></div><div class="identity-extraction" hidden><p data-source></p><div class="identity-colours"></div><img data-shot alt="Website screenshot" loading="lazy" style="max-width:100%;border-radius:8px;display:block"><button class="btn" data-adopt>Use extracted colours</button></div><div><button class="btn primary" data-save>Approve identity on NAS</button> <button class="btn" data-reset>Reset identity</button></div><p role="status" aria-live="polite"></p></section>';
+el.innerHTML='<section class="identity-studio"><h2>Artist Identity Studio</h2><p>Capture an official website, preview its design, then approve. Handcrafted pages always take priority.</p><label>Artist <input data-name placeholder="Artist name" autocomplete="off"></label><label>Official website URL <input data-website type="url" placeholder="https://artist.example/"></label><button class="btn" data-scan>Scan website with Chameleon</button><div class="identity-controls"><label>Accent <input type="color" data-token="accent"></label><label>Background <input type="color" data-token="background"></label><label>Text <input type="color" data-token="foreground"></label><label>Typography <select data-token="font">'+fonts.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Effect <select data-token="effect">'+effects.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div><div class="identity-workbench"><div class="identity-preview"><small>DESIGN STUDY / MUSIC</small><h2>Artist preview</h2><p>Overview · Discography · Radio</p><div class="identity-mock-records"><i></i><i></i><i></i></div><small>Illustrative layout — not live artist data</small></div><div class="identity-extraction" hidden><p data-source></p><div class="identity-colours"></div><img data-shot alt="Website screenshot" loading="lazy" style="max-width:100%;border-radius:8px;display:block"><button class="btn" data-adopt>Use extracted colours</button><div class="identity-variants"><button class="btn" data-variant="faithful">Faithful</button><button class="btn" data-variant="expressive">Expressive</button><button class="btn" data-variant="experimental">Experimental</button></div><pre data-evidence></pre></div></div><div><button class="btn primary" data-save>Approve identity on NAS</button> <button class="btn" data-reset>Reset identity</button></div><p role="status" aria-live="polite"></p></section>';
 const name=el.querySelector('[data-name]'),url=el.querySelector('[data-website]'),preview=el.querySelector('.identity-preview'),inputs=[...el.querySelectorAll('[data-token]')],status=el.querySelector('[role=status]'),source=el.querySelector('[data-source]'),swatches=el.querySelector('.identity-colours'),panel=el.querySelector('.identity-extraction'),shot=el.querySelector('[data-shot]');
 let extracted=null,scanSeq=0;
 const message=s=>{status.textContent=s};
@@ -37,6 +37,14 @@ const palette=()=>{
  return clean({background:bg,foreground:fg,accent,font:family.includes('mono')?'monospace':family.includes('serif')&&!family.includes('sans')?'Georgia':'system-ui',effect:draft().effect});
 };
 el.querySelector('[data-adopt]').onclick=()=>{const x=palette();if(!x)return;inputs.forEach(i=>i.value=x[i.dataset.token]);draw();message('Suggested design copied into preview. Adjust it before approval.')};
+const adopt=x=>{inputs.forEach(i=>i.value=x[i.dataset.token]);draw()};
+for(const b of el.querySelectorAll('[data-variant]'))b.onclick=()=>{
+ const x=palette();if(!x)return;
+ const mode=b.dataset.variant;
+ if(mode==='faithful')x.effect='none';
+ if(mode==='experimental')x.effect=x.effect==='chrome'?'holographic':'chrome';
+ adopt(x);message(mode+' design study selected. Review before approval.');
+};
 el.querySelector('[data-scan]').onclick=async()=>{
  if(!name.value.trim())return message('Enter an artist name first.');
  if(!/^https:\/\//i.test(url.value.trim()))return message('Enter a public HTTPS website URL.');
@@ -58,6 +66,8 @@ el.querySelector('[data-scan]').onclick=async()=>{
     swatches.replaceChildren();
     for(const c of (extracted.colors||[]).slice(0,12)){const chip=document.createElement('span');chip.className='identity-chip';chip.title=c.value;const color=rgbHex(c.value);if(color)chip.style.background=color;chip.textContent=color||c.value;swatches.append(chip)}
     shot.src='api/radar/chameleon/jobs/'+job.id+'/screenshot';panel.hidden=false;
+    const d=extracted.design||{},h=d.typography?.headings?.[0];
+    el.querySelector('[data-evidence]').textContent=[h?'Heading: '+h.family+' / '+h.size+' / '+h.weight:'Heading style unavailable','Composition regions: '+(d.composition?.length||0),'Artwork candidates: '+(d.artwork?.length||0),'Material samples: '+(d.materials?.length||0),'Motion samples: '+(d.motion?.length||0)].join('\n');
     el.querySelector('[data-adopt]').textContent=extracted.suggestion?.tokens?'Use Ollama design suggestion':'Use extracted colours';
     message('Website extracted. Review screenshot, then adopt colours or edit manually.');
    }catch(e){message(e.message||'Unable to read Chameleon job')}
