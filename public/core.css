@@ -1019,3 +1019,14 @@ html:has(.ap[data-artist-signature="canadiana"]) {
 .hifi-needles{display:flex;gap:8px;margin-top:8px}.hifi-needles i{position:relative;flex:1;height:65px;background:radial-gradient(ellipse at bottom,#f9df9a,#c39a51);overflow:hidden;border:3px solid #30281d}.hifi-needles i:after{content:"";position:absolute;bottom:0;left:50%;width:2px;height:90%;background:#9e2822;transform-origin:bottom;transform:rotate(var(--needle,-45deg))}
 .ap-hero-clip>.hifi-fx{position:absolute;right:5%;top:15%;width:38%;z-index:1;opacity:.85}
 @media(max-width:650px){.ap-hero-clip>.hifi-fx{width:42%;top:5%;opacity:.45}.hifi-label{font-size:8px}}
+
+/* Common artist editorial canvas; identities supply materials, not page geometry. */
+html .main .wrap:has(.ap){max-width:none!important;padding-inline:clamp(16px,2.5vw,54px);padding-top:12px}
+.main .head:has(+ #pv .ap){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.main .ap{max-width:none!important}
+.ap .ap-hero-txt:has(.ap-hlogo) h2{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ap[data-artist-signature="discovery"] .ap-hero-clip>.hifi-fx{right:35%;top:12%;width:28%;background:transparent;border:0;box-shadow:none;opacity:.85}
+.ap[data-artist-signature="discovery"] .hifi-bands{height:clamp(65px,10vw,125px)}
+.ap[data-artist-signature="discovery"] .ap-tile{border-radius:0!important;background:linear-gradient(145deg,#292d32,#111418)!important;border-color:#737b83!important}
+.ap[data-artist-signature="discovery"] .artist-shelf{border-radius:0!important;background:linear-gradient(115deg,#22252c,#101216)!important}
+@media(max-width:700px){.ap[data-artist-signature="discovery"] .ap-hero-clip>.hifi-fx{right:4%;width:40%;opacity:.3}}
