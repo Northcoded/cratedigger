@@ -98,6 +98,18 @@ async function refresh() {
 }
 let cache=null, pending=null;
 const store=()=>import('./radar/lib/store.mjs');
+let radioCache={at:0,albums:new Map()}, radioPending;
+async function radioAlbums(){
+ if(Date.now()-radioCache.at<3600000)return radioCache.albums;
+ if(!radioPending)radioPending=(async()=>{
+  const K=require('./kexp-log'),SK=require('../lib/songkey');
+  if(!K.isOn())return radioCache.albums;
+  const rows=await K.query("SELECT artist,album,COUNT(*) AS n FROM kexp_plays WHERE airdate>=? AND album IS NOT NULL AND album!='' GROUP BY artist,album",[Math.floor(Date.now()/1000)-365*86400]);
+  const albums=new Map();for(const x of rows){const k=SK.songKey(x.artist,x.album);albums.set(k,(albums.get(k)||0)+x.n);}
+  radioCache={at:Date.now(),albums};return albums;
+ })().catch(()=>radioCache.albums).finally(()=>{radioPending=null});
+ return radioPending;
+}
 async function view(){
  const saved=(await store()).getKv('local-shop:latest',null);if(saved&&(!cache||saved.at>cache.at))cache=saved;
  if (!cache || cache.version !== 3 || Date.now() - cache.at > 900000) {
@@ -111,8 +123,8 @@ async function view(){
  const metadata=(await store()).getKv('local-shop:metadata',{});
  for(const [url,x] of merged){const m=metadata[x.raw];if(m?.status==='approved')merged.set(url,{...x,...m.suggestion});}
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
- const collection=D.discogsData();
- return {...cache,collectionStatus:{synced:!!collection,owned:collection?.collection?.length||0,wanted:collection?.wants?.length||0},stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,metadataReview:Object.values(metadata).filter(x=>x.status==='pending'||x.status==='unresolved').slice(0,100),scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,change:x.change==='arrival'&&!baseline.has(x.url)?null:x.change,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
+ const collection=D.discogsData(),radio=await radioAlbums();
+ return {...cache,collectionStatus:{synced:!!collection,owned:collection?.collection?.length||0,wanted:collection?.wants?.length||0},stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,metadataReview:Object.values(metadata).filter(x=>x.status==='pending'||x.status==='unresolved').slice(0,100),scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,kexpPlays:radio.get(SK.songKey(x.artist,x.title))||0,collectionGap:ix.artists.has(SK.artistKey(x.artist))&&!ix.own.has(SK.songKey(x.artist,x.title)),change:x.change==='arrival'&&!baseline.has(x.url)?null:x.change,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
