@@ -34,6 +34,7 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
     if (p === '/api/radar/get/file' && req.method === 'GET') return G.stream(req, res, url.searchParams.get('p'));
     return send(res, 404, { error: 'Not found' });
   }
+  if (p === '/api/radar/local-shop/metadata' && req.method === 'POST') { const b=await body(); try{return send(res,200,await require('../services/local-shop').reviewMetadata(b.raw,b.action,b.artist,b.title));}catch(e){return send(res,400,{error:e.message});} }
   if (p === '/api/radar/local-shop' && req.method === 'GET') return send(res, 200, await require('../services/local-shop').view());
   if (p === '/api/radar/peek-tracks' && req.method === 'GET') {
     const artist=url.searchParams.get('artist'), title=url.searchParams.get('title');
