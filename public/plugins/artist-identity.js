@@ -28,6 +28,7 @@ const load=()=>{const x=clean(read()[key(name.value)]||{});inputs.forEach(i=>i.v
 name.addEventListener('change',load);name.addEventListener('input',draw);inputs.forEach(i=>i.addEventListener('input',draw));
 const palette=()=>{
  if(!extracted)return null;
+ if(extracted.suggestion?.tokens)return clean(extracted.suggestion.tokens);
  const colors=[...(extracted.colors||[])].map(x=>rgbHex(x.value)).filter(Boolean);
  const bg=rgbHex(extracted.rootBackground)||colors[0]||'#181818';
  const fg=colors.find(x=>x!==bg)||'#f4efdf';
@@ -35,7 +36,7 @@ const palette=()=>{
  const family=String(extracted.fonts?.[0]?.value||'').toLowerCase();
  return clean({background:bg,foreground:fg,accent,font:family.includes('mono')?'monospace':family.includes('serif')&&!family.includes('sans')?'Georgia':'system-ui',effect:draft().effect});
 };
-el.querySelector('[data-adopt]').onclick=()=>{const x=palette();if(!x)return;inputs.forEach(i=>i.value=x[i.dataset.token]);draw();message('Palette copied into preview. Adjust it before approval.')};
+el.querySelector('[data-adopt]').onclick=()=>{const x=palette();if(!x)return;inputs.forEach(i=>i.value=x[i.dataset.token]);draw();message('Suggested design copied into preview. Adjust it before approval.')};
 el.querySelector('[data-scan]').onclick=async()=>{
  if(!name.value.trim())return message('Enter an artist name first.');
  if(!/^https:\/\//i.test(url.value.trim()))return message('Enter a public HTTPS website URL.');
@@ -57,6 +58,7 @@ el.querySelector('[data-scan]').onclick=async()=>{
     swatches.replaceChildren();
     for(const c of (extracted.colors||[]).slice(0,12)){const chip=document.createElement('span');chip.className='identity-chip';chip.title=c.value;const color=rgbHex(c.value);if(color)chip.style.background=color;chip.textContent=color||c.value;swatches.append(chip)}
     shot.src='api/radar/chameleon/jobs/'+job.id+'/screenshot';panel.hidden=false;
+    el.querySelector('[data-adopt]').textContent=extracted.suggestion?.tokens?'Use Ollama design suggestion':'Use extracted colours';
     message('Website extracted. Review screenshot, then adopt colours or edit manually.');
    }catch(e){message(e.message||'Unable to read Chameleon job')}
   };
