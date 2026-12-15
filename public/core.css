@@ -980,3 +980,17 @@ html:has(.ap[data-artist-signature="canadiana"]) {
 .ls-card footer {display:flex;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:11px}
 .ls-card footer strong {font:700 20px/1.2 monospace}
 .ls-card footer a {font-size:13px;font-weight:650}
+
+/* Shared editorial artist shelf. Signatures supply art and palette, not markup. */
+.ap:not([data-artist-signature="canadiana"]) .artist-shelf{margin:0 0 28px;padding:18px 0 12px;border-block:1px solid var(--line);background:linear-gradient(110deg,var(--panel),transparent)}
+.ap:not([data-artist-signature="canadiana"]) .artist-shelf header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 12px}
+.ap:not([data-artist-signature="canadiana"]) .artist-shelf h3{margin:0;font-size:clamp(22px,3vw,36px);letter-spacing:-.035em}
+.ap:not([data-artist-signature="canadiana"]) .artist-records{display:flex;gap:16px;overflow-x:auto;padding:8px 16px 20px;scrollbar-width:thin;scrollbar-color:var(--accent) var(--panel)}
+.ap:not([data-artist-signature="canadiana"]) .artist-records article{flex:0 0 clamp(145px,14%,230px);min-width:0}
+.ap:not([data-artist-signature="canadiana"]) .artist-records .hip-title{position:absolute;inset:auto 0 0;padding:8px;background:#000c;color:#fff;z-index:2;font-size:12px;line-height:1.3}
+.ap:not([data-artist-signature="canadiana"]) .artist-records .ap-cover:has(img) .hip-title{opacity:0}
+.ap:not([data-artist-signature="canadiana"]) .artist-records .ap-disc-sleeve:is(:hover,:focus-visible) .hip-title{opacity:1}
+.ap[data-artist-signature="desert-radio"] .artist-shelf{background:linear-gradient(110deg,#351b12,#160909);border-color:#795033}
+.ap[data-artist-signature="desert-radio"] .artist-shelf h3{color:#f1c477}
+.ap[data-artist-signature="desert-radio"] .artist-records .ap-cover{box-shadow:4px 4px 0 #795033,7px 7px 12px #0008}
+@media(max-width:600px){.ap:not([data-artist-signature="canadiana"]) .artist-shelf header{align-items:flex-start;flex-direction:column}.ap:not([data-artist-signature="canadiana"]) .artist-records{gap:12px}.ap:not([data-artist-signature="canadiana"]) .artist-records article{flex-basis:145px}}
