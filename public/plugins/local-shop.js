@@ -1,6 +1,11 @@
 (() => {
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+  const amount=x=>x.price?Number(x.price.replace(/[^0-9.]/g,'')):Infinity;
   const filters = [
+    ['budget','Used under $25',x=>x.kind==='used'&&amount(x)<=25],
+    ['treasures','Used treasures',x=>x.kind==='used'&&['VG+','VG++','EX','NM','M'].includes(x.grades?.[0]?.grade)],
+    ['gaps','Collection gaps',x=>x.collectionGap],
+    ['kexp','KEXP meets Kingston',x=>x.kexpPlays>0],
     ['all', 'All vinyl', () => true],
     ['new','New vinyl',x=>x.kind==='new'],
     ['used','Used vinyl',x=>x.kind==='used'],
@@ -80,13 +85,13 @@
           grid.innerHTML=found.slice(0,limit).map(x=>card(x).replace('</article>','<button class="btn sm" data-short="'+E(x.url)+'">'+(shortlist.has(x.url)?'Remove from shortlist':'Add to shortlist')+'</button></article>')).join('');
           el.querySelector('.ls-empty').hidden=!!found.length;
           el.querySelector('[data-shop-more]').hidden=found.length<=limit;
-          el.querySelector('[data-shop-shortlist]').textContent=shortOnly?'Show all vinyl':'Shopping shortlist ('+shortlist.size+')';
+          el.querySelector('[data-shop-shortlist]').textContent=shortOnly?'Show all vinyl':'Shopping shortlist ('+shortlist.size+') · C$'+items.filter(x=>shortlist.has(x.url)&&Number.isFinite(amount(x))).reduce((n,x)=>n+amount(x),0).toFixed(2);
           for(const b of el.querySelectorAll('[data-ls-filter]'))b.setAttribute('aria-pressed',String(b.dataset.lsFilter===active));
         };
         search.oninput=()=>{query=search.value;limit=60;apply()};
         price.oninput=()=>{ceiling=price.value;limit=60;apply()};
         el.querySelector('[data-shop-more]').onclick=()=>{limit+=60;apply()};
-        el.querySelector('[data-shop-shortlist]').onclick=()=>{shortOnly=!shortOnly;apply()};
+        el.querySelector('[data-shop-shortlist]').onclick=()=>{shortOnly=!shortOnly;if(shortOnly){active='all';query=search.value='';ceiling=price.value='';limit=60;}apply()};
         el.querySelector('[data-shop-save]').onclick=()=>{saved.push({query,ceiling,active});saved=saved.slice(-30);write('music.shop.searches',saved);fillSaved()};
         select.onchange=()=>{if(select.value==='')return;const x=saved[Number(select.value)];query=search.value=x.query;ceiling=price.value=x.ceiling;active=x.active;apply()};
         grid.onclick=e=>{const b=e.target.closest('[data-short]');if(!b)return;const u=b.dataset.short;shortlist.has(u)?shortlist.delete(u):shortlist.add(u);write('music.shop.shortlist',[...shortlist]);apply()};
