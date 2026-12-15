@@ -661,7 +661,7 @@
           .then(d => {
             G[k] = { d, at: Date.now(), tries: tries + 1 }; if (d && !d.error) KEEP.put(k, d);
             // the NAS answered from its copy and is rebuilding: pick the new one up shortly (a few times at most)
-            if (d && (d.refreshing || d.mbPending || d.adbPending) && tries < 6) { G[k].tries = tries + 1; again(name, k, d.refreshing ? 2500 : 5000); }
+            if (d && (d.refreshing || d.mbPending || d.adbPending) && tries < 12) { G[k].tries = tries + 1; again(name, k, d.refreshing ? 2500 : 5000); }
           }, e => { G[k] = { d: (c && c.d) || (G[k] && G[k].d) || { error: e.message }, at: Date.now() }; })
           .then(() => { if (api.ui.currentRoute() === 'view-artist') api.ui.refresh(); });
         return G[k].d;
@@ -770,7 +770,7 @@
           for (const { type = 'Other' } of releases) counts.set(type, (counts.get(type) || 0) + 1);
           return `<section class="hip-shelf artist-shelf"><header><h3>Discography</h3>
             <button class="btn" data-aptab="releases">${[...counts].map(([type, n]) => E(type) + ' · ' + n).join('　')} ${api.ui.icon('chevron-right')}</button></header>
-            <div class="hip-records artist-records" tabindex="0" aria-label="Discography">${releases.map(r => hip ? record(r, true) : `<div class="artist-record-entry">${record(r, true)}<span class="artist-record-caption">${E(r.title)}</span><small>${E(year(r.date)||'')}</small></div>`).join('')}</div></section>`;
+            <div class="hip-records artist-records" tabindex="0" aria-label="Discography">${releases.map(r => signature ? record(r, true) : `<div class="artist-record-entry">${record(r, true)}<span class="artist-record-caption">${E(r.title)}</span><small>${E(year(r.date)||'')}</small></div>`).join('')}</div></section>`;
         };
         const origin = identity?.originTile && mb && mb.from ? `<div class="ap-tile hip-origin"><b>${E(mb.from)}</b>${formed ? `<span>Formed ${E(formed)}</span>` : ''}</div>` : '';
         const pane = {
@@ -866,7 +866,7 @@
           const approved = !identity && (temporary?.name === String(d.name).normalize('NFKC').trim().toLowerCase() ? temporary.tokens : window.MusicIdentity?.get(d.name));
           if (approved) window.MusicIdentity.apply(root, approved);
           else if (root.hasAttribute('data-identity-effect')) {
-            root.removeAttribute('data-identity-effect');
+            root.removeAttribute('data-identity-effect');root.removeAttribute('data-identity-design');
             for (const token of ['--identity-accent','--identity-bg','--identity-fg','--identity-font']) root.style.removeProperty(token);
           }
           return;
