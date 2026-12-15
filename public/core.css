@@ -1047,3 +1047,14 @@ html .main .wrap:has(.ap){max-width:none!important;padding-inline:clamp(16px,2.5
 [data-identity-effect="film"].identity-preview::after,.ap[data-identity-effect="film"] .ap-head::after{background:radial-gradient(ellipse,transparent 40%,#000 100%)}
 [data-identity-effect="print"].identity-preview::after,.ap[data-identity-effect="print"] .ap-head::after{background:radial-gradient(circle,#000 1px,transparent 1.5px);background-size:5px 5px}
 [data-identity-effect="psychedelic"].identity-preview::after,.ap[data-identity-effect="psychedelic"] .ap-head::after{background:conic-gradient(from 30deg,#f36,#fc3,#3cf,#83f,#f36)}
+
+/* Identity Studio: compact swatches and nonintrusive artist-page entry. */
+.ap-identity-launch{display:flex;justify-content:flex-end;margin:.25rem 0 .6rem}
+.ap-identity-launch .btn{font-size:.79rem;opacity:.8}
+.identity-studio>label{display:grid;gap:.4rem;max-width:600px}
+.identity-studio input[data-name],.identity-studio input[data-website]{width:100%;min-width:0}
+.identity-colours{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.identity-chip{display:inline-flex;min-width:84px;min-height:42px;align-items:end;justify-content:center;padding:7px;border:1px solid rgba(127,127,127,.25);border-radius:5px;font:11px monospace;text-shadow:0 0 4px white,0 0 5px black;box-sizing:border-box}
+.identity-extraction{display:grid;gap:10px}
+.identity-extraction[hidden]{display:none}
+.identity-extraction [data-shot]{max-height:490px;object-fit:contain;object-position:left top}
