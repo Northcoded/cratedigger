@@ -12,7 +12,7 @@
     ['recent','Just arrived',x=>x.change==='arrival'&&Date.now()-x.changedAt<7*864e5],
     ['drops','Price drops',x=>x.change==='price-drop'],
     ['want', 'Wantlist', x => x.want],
-    ['familiar', 'For you', x => x.familiar && !x.own],
+    ['familiar', 'Your local crate', x => x.recommendationScore>0 && !x.own],
     ['own', 'Already owned', x => x.own],
     ['vinyl', 'Confirmed vinyl', x => x.format === 'vinyl'],
   ];
@@ -20,7 +20,7 @@
   function card(x) {
     const grades = x.grades || [];
     const tags = [x.want && 'Wantlist match', x.own && 'On your shelf',
-      x.familiar && !x.own && !x.want && 'Familiar artist', x.reserve && 'Reservation',
+      x.familiar && !x.own && !x.want && 'Familiar artist', x.reserve && 'Reservation', ...(!x.own?(x.recommendationReasons||[]):[]),
       x.format === 'vinyl' ? 'Vinyl' : 'Format unverified',
       x.pressingYear && (x.pressingYear.length === 2 ? '’' : '') + x.pressingYear,
       x.country, ...(x.tags || []), !grades.length && x.condition].filter(Boolean);
@@ -55,7 +55,7 @@
         if (!el.isConnected) return;
         el.checkedAt = Date.now();
         const items = d.items.filter(x => x.format==='vinyl')
-          .sort((a,b) => Number(b.want)-Number(a.want) || Number(b.familiar&&!b.own)-Number(a.familiar&&!a.own));
+          .sort((a,b) => Number(b.want)-Number(a.want) || (b.recommendationScore||0)-(a.recommendationScore||0));
         const stamp = d.at ? new Date(d.at).toLocaleString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
         el.innerHTML = `<section class="ls-hero"><div><small>Kingston, ON</small><h2>Something Else Records</h2>
           <p>${items.length} vinyl listings · Prices in CAD · ${d.inventoryAt ? 'Full catalogue snapshot' : 'Recent arrivals feed — full catalogue not yet scanned'}${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
@@ -64,7 +64,7 @@
           <div class="ls-controls"><input data-shop-search placeholder="Search artist, album, pressing or condition" aria-label="Search vinyl"><input data-shop-price type="number" min="0" placeholder="Max CAD" aria-label="Maximum price"><button class="btn" data-shop-save>Save search</button><select data-shop-saved aria-label="Saved searches"><option value="">Saved searches</option></select><button class="btn" data-shop-shortlist>Shopping shortlist</button></div>
           <div class="ls-grid"></div><button class="btn" data-shop-more>Show more records</button>
           <details class="ls-review"><summary>Metadata review (${(d.metadataReview||[]).length})</summary>${(d.metadataReview||[]).map(x=>`<section data-review="${E(x.raw)}"><p>${E(x.raw)}</p><label>Artist <input data-review-artist value="${E(x.suggestion?.artist||'')}"></label><label>Album <input data-review-title value="${E(x.suggestion?.title||'')}"></label><button class="btn" data-review-action="approve">Approve</button><button class="btn" data-review-action="reject">Reject</button><button class="btn" data-review-action="retry">Retry</button><small role="status"></small></section>`).join('')||'<p>No pending suggestions.</p>'}</details><details class="ls-history"><summary>Inventory changes</summary>${(d.events||[]).slice(0,50).map(x=>`<p>${E(x.type)} · ${E(x.artist)} — ${E(x.title)} ${E(x.from||'')} ${x.to?'→ '+E(x.to):''} · ${new Date(x.at).toLocaleDateString()}</p>`).join('')}</details>
-          <style>.ls-scan{margin:12px 0;padding:12px;border:1px solid var(--line)}.ls-scan-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.ls-scan-records>div{display:flex;align-items:center;gap:10px;padding:6px;background:var(--panel)}.ls-scan-records img{width:42px;height:42px;object-fit:cover}.ls-scan-records small{margin-left:auto}.ls-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.ls-controls input,.ls-controls select{padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px}.ls-controls input:first-child{flex:1;min-width:200px}.ls-history{margin:24px 0}.ls-card [data-short]{margin:8px 0}</style>
+          <style>.ls-card .ls-info{display:grid;grid-template-columns:minmax(100px,42%) minmax(0,1fr);gap:14px;align-items:start}.ls-card .ls-jacket{width:100%;height:auto;aspect-ratio:1;border-radius:2px}.ls-card .ls-jacket img{width:100%;height:100%;object-fit:contain}.ls-card footer{margin-top:auto}.ls-scan{margin:12px 0;padding:12px;border:1px solid var(--line)}.ls-scan-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.ls-scan-records>div{display:flex;align-items:center;gap:10px;padding:6px;background:var(--panel)}.ls-scan-records img{width:42px;height:42px;object-fit:cover}.ls-scan-records small{margin-left:auto}.ls-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.ls-controls input,.ls-controls select{padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px}.ls-controls input:first-child{flex:1;min-width:200px}.ls-history{margin:24px 0}.ls-card [data-short]{margin:8px 0}</style>
           <p class="muted ls-empty" hidden>No listings match this filter.</p>
           <p class="muted">Prices and availability can change. Check the shop listing before buying.</p>`;
         el.querySelector('.ls-review').onclick=async e=>{const b=e.target.closest('[data-review-action]');if(!b)return;const row=b.closest('[data-review]'),status=row.querySelector('[role=status]');b.disabled=true;try{const r=await fetch('api/radar/local-shop/metadata',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:row.dataset.review,action:b.dataset.reviewAction,artist:row.querySelector('[data-review-artist]').value,title:row.querySelector('[data-review-title]').value})});const result=await r.json();if(!r.ok)throw Error(result.error||'Review failed');row.textContent='Saved. Refresh the shop to see updated metadata.';el.checkedAt=0;}catch(err){status.textContent=err.message;b.disabled=false;}};
@@ -85,7 +85,7 @@
           grid.innerHTML=found.slice(0,limit).map(x=>card(x).replace('</article>','<button class="btn sm" data-short="'+E(x.url)+'">'+(shortlist.has(x.url)?'Remove from shortlist':'Add to shortlist')+'</button></article>')).join('');
           el.querySelector('.ls-empty').hidden=!!found.length;
           el.querySelector('[data-shop-more]').hidden=found.length<=limit;
-          el.querySelector('[data-shop-shortlist]').textContent=shortOnly?'Show all vinyl':'Shopping shortlist ('+shortlist.size+') · C$'+items.filter(x=>shortlist.has(x.url)&&Number.isFinite(amount(x))).reduce((n,x)=>n+amount(x),0).toFixed(2);
+          el.querySelector('[data-shop-shortlist]').textContent=(shortOnly?'Show all vinyl · ':'Shopping shortlist ')+'('+shortlist.size+') · C$'+items.filter(x=>shortlist.has(x.url)&&Number.isFinite(amount(x))).reduce((n,x)=>n+amount(x),0).toFixed(2);
           for(const b of el.querySelectorAll('[data-ls-filter]'))b.setAttribute('aria-pressed',String(b.dataset.lsFilter===active));
         };
         search.oninput=()=>{query=search.value;limit=60;apply()};
