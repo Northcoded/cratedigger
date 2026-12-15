@@ -1,26 +1,71 @@
-/* Local identity studio: constrained tokens, never remote CSS. */
+/* Chameleon-powered Artist Identity Studio: strictly bounded tokens. */
 (()=>{
+'use strict';
 const key=n=>String(n||'').normalize('NFKC').trim().toLowerCase();
 const store='music.artist.identities.v1';
 const effects=['none','photocopy','analogue','chrome','holographic','film','print','psychedelic'];
 const fonts=['system-ui','Georgia','monospace'];
 const hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
-const clean=x=>({accent:hex(x.accent,'#b59a52'),background:hex(x.background,'#181818'),foreground:hex(x.foreground,'#f4efdf'),font:fonts.includes(x.font)?x.font:fonts[0],effect:effects.includes(x.effect)?x.effect:'none'});
+const clean=x=>({accent:hex(x?.accent,'#b59a52'),background:hex(x?.background,'#181818'),foreground:hex(x?.foreground,'#f4efdf'),font:fonts.includes(x?.font)?x.font:fonts[0],effect:effects.includes(x?.effect)?x.effect:'none'});
 const read=()=>{try{return JSON.parse(localStorage.getItem(store)||'{}')||{}}catch{return {}}};
-const save=(name,x)=>{const d=read();d[key(name)]=clean(x);localStorage.setItem(store,JSON.stringify(d));};
-const reset=name=>{const d=read();delete d[key(name)];localStorage.setItem(store,JSON.stringify(d));};
+const write=data=>{try{localStorage.setItem(store,JSON.stringify(data))}catch{}};
 const apply=(el,x)=>{x=clean(x);el.style.setProperty('--identity-accent',x.accent);el.style.setProperty('--identity-bg',x.background);el.style.setProperty('--identity-fg',x.foreground);el.style.setProperty('--identity-font',x.font);el.dataset.identityEffect=x.effect;};
-window.MusicIdentity={get:name=>read()[key(name)]||null,apply};
+const apiFetch=async(path,options)=>{const resp=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options?.headers||{})}});const body=await resp.json();if(!resp.ok)throw Error(body?.error||'Request failed');return body};
+const refresh=async()=>{const data=await apiFetch('api/radar/artist-identities');write(data.identities||{});window.dispatchEvent(new Event('music-identity-changed'));return data.identities||{}};
+const update=async(name,action,identity)=>{const data=await apiFetch('api/radar/artist-identities',{method:'POST',body:JSON.stringify({name,action,identity})});write(data.identities||{});window.dispatchEvent(new Event('music-identity-changed'));};
+const rgbHex=s=>{if(/^#[0-9a-f]{6}$/i.test(s||''))return s;const m=String(s||'').match(/^rgba?\(\s*(\d{1,3})[ ,]+(\d{1,3})[ ,]+(\d{1,3})/);if(!m)return null;return '#'+m.slice(1).map(x=>Math.min(255,Number(x)).toString(16).padStart(2,'0')).join('')};
+window.MusicIdentity={get:name=>read()[key(name)]||null,apply,refresh};
 Cadence.registerPlugin({id:'artist-identity',name:'Artist Identity Studio',category:'Music',setup(api){
+void refresh().then(()=>api.ui.refresh?.()).catch(()=>{});
 api.views.add({id:'artist-identity',group:'music',title:'Identity Studio',wide:true,render(el){
-el.innerHTML='<section class="identity-studio"><h2>Artist Identity Studio</h2><p>Design an artist identity. Handcrafted artist pages retain priority.</p><label>Artist <input data-name></label><div class="identity-controls"><label>Accent <input type="color" data-token="accent"></label><label>Background <input type="color" data-token="background"></label><label>Text <input type="color" data-token="foreground"></label><label>Typography <select data-token="font">'+fonts.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Effect <select data-token="effect">'+effects.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div><div class="identity-preview"><small>ARTIST / MUSIC</small><h2>Artist preview</h2><p>Discography · Discover · Listen</p></div><button class="btn" data-save>Approve identity</button> <button class="btn" data-reset>Reset</button><p role="status"></p></section>';
-const name=el.querySelector('[data-name]'),preview=el.querySelector('.identity-preview'),inputs=[...el.querySelectorAll('[data-token]')],status=el.querySelector('[role=status]');
+el.innerHTML='<section class="identity-studio"><h2>Artist Identity Studio</h2><p>Capture an official website, preview its design, then approve. Handcrafted pages always take priority.</p><label>Artist <input data-name placeholder="Artist name" autocomplete="off"></label><label>Official website URL <input data-website type="url" placeholder="https://artist.example/"></label><button class="btn" data-scan>Scan website with Chameleon</button><div class="identity-controls"><label>Accent <input type="color" data-token="accent"></label><label>Background <input type="color" data-token="background"></label><label>Text <input type="color" data-token="foreground"></label><label>Typography <select data-token="font">'+fonts.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Effect <select data-token="effect">'+effects.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div><div class="identity-preview"><small>ARTIST / MUSIC</small><h2>Artist preview</h2><p>Discography · Discover · Listen</p></div><div class="identity-extraction" hidden><p data-source></p><div class="identity-colours"></div><img data-shot alt="Website screenshot" loading="lazy" style="max-width:100%;border-radius:8px;display:block"><button class="btn" data-adopt>Use extracted colours</button></div><div><button class="btn primary" data-save>Approve identity on NAS</button> <button class="btn" data-reset>Reset identity</button></div><p role="status" aria-live="polite"></p></section>';
+const name=el.querySelector('[data-name]'),url=el.querySelector('[data-website]'),preview=el.querySelector('.identity-preview'),inputs=[...el.querySelectorAll('[data-token]')],status=el.querySelector('[role=status]'),source=el.querySelector('[data-source]'),swatches=el.querySelector('.identity-colours'),panel=el.querySelector('.identity-extraction'),shot=el.querySelector('[data-shot]');
+let extracted=null,scanSeq=0;
+const message=s=>{status.textContent=s};
 const draft=()=>Object.fromEntries(inputs.map(i=>[i.dataset.token,i.value]));
-const draw=()=>{apply(preview,draft());preview.querySelector('h2').textContent=name.value||'Artist preview';};
-const load=()=>{const x=clean(read()[key(name.value)]||{});inputs.forEach(i=>i.value=x[i.dataset.token]);draw();};
+const draw=()=>{apply(preview,draft());preview.querySelector('h2').textContent=name.value||'Artist preview'};
+const load=()=>{const x=clean(read()[key(name.value)]||{});inputs.forEach(i=>i.value=x[i.dataset.token]);draw()};
 name.addEventListener('change',load);name.addEventListener('input',draw);inputs.forEach(i=>i.addEventListener('input',draw));
-el.querySelector('[data-save]').onclick=()=>{if(!key(name.value))return;try{save(name.value,draft());status.textContent='Approved on this device.'}catch{status.textContent='Unable to save identity.'}};
-el.querySelector('[data-reset]').onclick=()=>{try{reset(name.value);load();status.textContent='Identity reset.'}catch{status.textContent='Unable to reset identity.'}};load();
+const palette=()=>{
+ if(!extracted)return null;
+ const colors=[...(extracted.colors||[])].map(x=>rgbHex(x.value)).filter(Boolean);
+ const bg=rgbHex(extracted.rootBackground)||colors[0]||'#181818';
+ const fg=colors.find(x=>x!==bg)||'#f4efdf';
+ const accent=colors.find(x=>x!==bg&&x!==fg)||colors[0]||'#b59a52';
+ const family=String(extracted.fonts?.[0]?.value||'').toLowerCase();
+ return clean({background:bg,foreground:fg,accent,font:family.includes('mono')?'monospace':family.includes('serif')&&!family.includes('sans')?'Georgia':'system-ui',effect:draft().effect});
+};
+el.querySelector('[data-adopt]').onclick=()=>{const x=palette();if(!x)return;inputs.forEach(i=>i.value=x[i.dataset.token]);draw();message('Palette copied into preview. Adjust it before approval.')};
+el.querySelector('[data-scan]').onclick=async()=>{
+ if(!name.value.trim())return message('Enter an artist name first.');
+ if(!/^https:\/\//i.test(url.value.trim()))return message('Enter a public HTTPS website URL.');
+ const seq=++scanSeq;extracted=null;panel.hidden=true;message('Submitting to Chameleon…');
+ try{
+  const job=await apiFetch('api/radar/chameleon/jobs',{method:'POST',body:JSON.stringify({url:url.value.trim()})});
+  if(!/^[0-9a-f-]{36}$/.test(job.id||''))throw Error('Invalid worker job ID');
+  const poll=async()=>{
+   if(seq!==scanSeq||!el.isConnected)return;
+   try{
+    const current=await apiFetch('api/radar/chameleon/jobs/'+job.id);
+    if(seq!==scanSeq)return;
+    message('Chameleon: '+(current.progress||current.status));
+    if(current.status==='failed')return message('Chameleon failed: '+(current.error||'Unknown error'));
+    if(current.status!=='succeeded'){setTimeout(poll,1750);return}
+    extracted=current.result||null;
+    if(!extracted)return message('No visual data was returned.');
+    source.textContent=(extracted.title||'Website')+' · '+(extracted.sourceUrl||'');
+    swatches.replaceChildren();
+    for(const c of (extracted.colors||[]).slice(0,12)){const chip=document.createElement('span');chip.className='identity-chip';chip.title=c.value;const color=rgbHex(c.value);if(color)chip.style.background=color;chip.textContent=color||c.value;swatches.append(chip)}
+    shot.src='api/radar/chameleon/jobs/'+job.id+'/screenshot';panel.hidden=false;
+    message('Website extracted. Review screenshot, then adopt colours or edit manually.');
+   }catch(e){message(e.message||'Unable to read Chameleon job')}
+  };
+  await poll();
+ }catch(e){message(e.message||'Unable to start Chameleon')}
+};
+el.querySelector('[data-save]').onclick=async()=>{if(!key(name.value))return message('Enter an artist.');message('Saving approved identity…');try{await update(name.value,'approve',draft());message('Approved and saved on the Music NAS. Reopen the artist page to see the result.')}catch(e){message(e.message||'Save failed')}};
+el.querySelector('[data-reset]').onclick=async()=>{if(!key(name.value))return;message('Resetting identity…');try{await update(name.value,'reset');load();message('Removed approved identity from NAS.')}catch(e){message(e.message||'Reset failed')}};
+load();
 }});
 }});
 })();
