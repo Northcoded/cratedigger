@@ -21,6 +21,29 @@
       root.querySelectorAll('[data-hifi="vu"] .hifi-needles i').forEach((el,i)=>el.style.setProperty('--needle',(-45+90*Math.max(0,Math.min(1,Number(levels[i])||0)))+'deg'));
     }
   };
+  // Sample the existing opt-in player graph, only while an instrument is visible.
+  let fxTimer=0;
+  function tickHiFi(){
+    const root=document.querySelector('.ap .hifi-fx');
+    if(document.hidden||!root||!root.getClientRects().length){clearInterval(fxTimer);fxTimer=0;return;}
+    const p=window.CadencePodcasts;
+    const g=p?.viz&&p.audio&&!p.audio.paused?p.analyser():null;
+    const bands=[],levels=[];
+    if(g?.an&&g.ctx.state==='running'){
+      const a=g.an,d=new Uint8Array(a.frequencyBinCount);a.getByteFrequencyData(d);
+      for(let i=0;i<16;i++){
+        const lo=Math.max(1,Math.floor(32*Math.pow(500,i/16)*a.fftSize/g.ctx.sampleRate));
+        const hi=Math.min(d.length,Math.max(lo+1,Math.ceil(32*Math.pow(500,(i+1)/16)*a.fftSize/g.ctx.sampleRate)));
+        let sum=0;for(let j=lo;j<hi;j++)sum+=d[j];bands.push(hi>lo?sum/(hi-lo)/255:0);
+      }
+      for(const ch of [g.anL,g.anR]){if(!ch){levels.push(0);continue}const d=new Float32Array(ch.fftSize);ch.getFloatTimeDomainData(d);levels.push(Math.min(1,Math.sqrt(d.reduce((n,v)=>n+v*v,0)/d.length)*3));}
+    }
+    HiFiFX.update(root.parentElement,bands,levels);
+  }
+  function syncHiFi(){if(!fxTimer&&!document.hidden&&document.querySelector('.ap .hifi-fx'))fxTimer=setInterval(tickHiFi,100);}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(fxTimer);fxTimer=0;}else syncHiFi();});
+  const fxObserver=new MutationObserver(syncHiFi);
+  fxObserver.observe(document.documentElement,{childList:true,subtree:true});
   const ARTIST_IDENTITIES = Object.freeze([
     {name:'Pink Floyd',id:'dark-side',mbid:'83d91898-7763-47d7-b03b-b92132375c47'},
     {name:'Radiohead',id:'kid-a',mbid:'a74b1b7f-71a5-4011-9441-d0b5e4122711'},
