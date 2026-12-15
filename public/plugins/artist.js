@@ -851,6 +851,7 @@
                  don't jump when it goes (2026-12-10) */ const wait = d.mbPending || d.adbPending ? `<span class="muted ap-wait">Looking up ${d.mbPending ? 'releases and links' : 'photos, logo and biography'}…</span>` : '';
                 return allLinks.length || wait ? `<div class="ap-lk">${allLinks.map(l => `<a href="${E(l.url)}" target="_blank" rel="noopener" title="${E(l.label)}${l.dj ? ' (posted by a KEXP DJ)' : ''}">${api.ui.logo(l.url, { size: 15 }) || api.ui.icon(l.kind === 'website' ? 'globe' : 'external-link')}<span>${E(l.label)}</span></a>`).join('')}${wait}</div>` : ''; })()}
               ${d.mainstream ? `<p class="muted">Hidden from Music Radar by your mainstream filter.</p>` : ''}</div></header>
+          <div class="ap-identity-launch"><button class="btn ghost" type="button" data-artist-identity title="Preview an artist website in Identity Studio">Identity Studio</button></div>
           ${tiles.length || origin ? `<div class="ap-tiles">${tiles.map(([t, n, l, sub]) => `<button class="ap-tile" data-aptab="${t}"><b>${E(n)}</b><span>${E(l)}</span>${sub ? `<span class="muted">${E(sub)}</span>` : ''}</button>`).join('')}${origin}</div>` : ''}
           <div class="ap-tabs" role="tablist">${TABS.map(([id, l, i]) => `<button role="tab" data-aptab="${id}" aria-selected="${T === id}" class="${T === id ? 'on' : ''}">${api.ui.icon(i)}${l}</button>`).join('')}</div>
           <div class="ap-pane" data-pane="${T}">${pane[T] || pane.overview}</div>
@@ -891,6 +892,13 @@
           } });
         } else el.replaceChildren(next);
         el.querySelector('.ap').lastMarkup = nextMarkup;
+        const studio = el.querySelector('[data-artist-identity]');
+        if (studio) studio.onclick = () => {
+          const official = links.find(l => l.kind === 'website' && /^https:\/\//i.test(l.url || ''))?.url || '';
+          try { sessionStorage.setItem('music.identity.draft', JSON.stringify({ name: d.name, url: official })); } catch {}
+          location.hash = '#view-artist-identity';
+        };
+
         el.querySelectorAll('[data-aptab]').forEach(b => b.onclick = () => { AP.tab = b.dataset.aptab; api.ui.refresh(); window.scrollTo({ top: Math.min(window.scrollY, (el.querySelector('.ap-tabs') || el).offsetTop - 60) }); });
         if (!preserveHero && hero && ad && (ad.photo || ad.fanart)) { const banner = el.querySelector('.ap-hero'); const probe = new Image(); probe.onerror = () => { if (banner && banner.isConnected) banner.classList.add('ap-art-missing'); }; probe.src = kept(ad && (thumbHero ? ad.photo : ad.fanart)); }
         if (!preserveHero && hero && ad) {
