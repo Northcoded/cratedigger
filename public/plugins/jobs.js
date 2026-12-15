@@ -58,7 +58,7 @@
         [/^(radar-|artist-warm|lb-similar|wd-origin|venue-|trends|song-match)/, 'Radar and artists', 'radar', '#7048e8', ['radar/', 'ai-usage.db'], 'Music Radar, artist pages, shows and the AI\'s reading'],
         [/^(records-|discogs|nd-plays)/, 'Your records', 'circle-dot', '#c2255c', [], 'Your Discogs shelf and wantlist, and what you play in Navidrome'],
         [/^(get-|ytdlp|beets-)/, 'Downloads', 'download', '#5c940d', [], 'Songs and records into your music folder'],
-        [/^local-shop(?:-inventory)?$/, 'Record shops', 'store', '#85651e', [], 'Local vinyl inventory, arrivals and wantlist matches'],
+        [/^local-shop(?:-inventory|-metadata)?$/, 'Record shops', 'store', '#85651e', [], 'Local vinyl inventory, arrivals and wantlist matches'],
         [/^(db-|backup)/, 'Upkeep', 'database', '#495057', ['backups/', 'logs/'], 'Backups, tidying, the job log']];
       const groupOf = j => { const g = GROUPS.find(([re]) => re.test(j.name)) || [null, 'Other', 'cog', '#495057', [], '']; return { name: g[1], icon: g[2], col: g[3], files: g[4], about: g[5] }; };
       const ICON = j => groupOf(j).icon;
