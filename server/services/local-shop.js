@@ -150,6 +150,8 @@ async function scanInventory(){
   // Explicit opt-in until the operator verifies shop access rules.
   if(process.env.SHOP_INVENTORY_ENABLED!=='1') return {done:true,note:'Full inventory disabled; set SHOP_INVENTORY_ENABLED=1 after checking shop access rules'};
   const S=await store(), items=new Map();
+  const report=(what)=>require('../lib/scheduler').progress('local-shop-inventory',{done:items.size,unit:'records',what});
+  report('Checking shop crawl rules');
   const robots=await readPage(HOST+'robots.txt');
   if(!robots.trim()||/<html/i.test(robots))throw Error('Cannot verify crawl rules');
   // Conservative: refuse any potentially relevant disallow rather than bypass it.
@@ -161,6 +163,7 @@ async function scanInventory(){
     for(let page=1;page<=250;page++){
       await new Promise(r=>setTimeout(r,delay));
       const url=HOST+'records/'+kind+'/'+(page===1?'':'page'+page+'.html');
+      report('Fetching '+kind+' vinyl · page '+page);
       const html=await readPage(url), listings=catalogue(html);
       if(!listings.size)throw Error('Empty or unrecognized '+kind+' catalogue page '+page);
       let added=0;
@@ -174,6 +177,7 @@ async function scanInventory(){
         items.set(link,{...x,...details(title),artist:parts.length>1?parts[0]:'Unknown artist',url:link,format:'vinyl',kind});
       }
       if(!added)throw Error('Repeated catalogue page');
+      report(kind+' · page '+page+' · '+([...items.values()].at(-1)?.raw||'No records yet'));
       const next=html.match(/href=["']([^"']*page(?:\d+)\.html[^"']*)["']/gi)||[];
       if(!next.some(x=>new RegExp('page'+(page+1)+'\\.html(?:[?"\\x27]|$)').test(x))){complete=true;break;}
     }
@@ -181,6 +185,7 @@ async function scanInventory(){
   }
   const prior=S.getKv('local-shop:inventory',null);
   if(prior && items.size<Object.values(prior.rows).filter(x=>!x.removed).length*0.6)throw Error('Unexpected inventory shrink; preserving prior snapshot');
+  report('Reconciling complete inventory and price history');
   const snapshot=reconcile(prior,[...items.values()],Date.now());
   S.setKv('local-shop:inventory',snapshot);
   return {done:true,note:items.size+' vinyl listings; '+snapshot.events.filter(x=>x.at===snapshot.at).length+' changes'};
