@@ -857,7 +857,16 @@
           <p class="muted ap-src-note">From Music Radar's sources, KEXP's playlist, the other stations' histories, the charts, the year-end lists, the blogs on Writers, MusicBrainz and TheAudioDB.</p></div>`;
         // Reconcile in place. Moving the hero into a template disconnects its
         // decoded images and can restart logo detection on every late response.
-        if (sameArtist && root.lastMarkup === nextMarkup) return;
+        if (sameArtist && root.lastMarkup === nextMarkup) {
+          // Identity approvals can change without artist data changing.
+          const approved = !identity && window.MusicIdentity?.get(d.name);
+          if (approved) window.MusicIdentity.apply(root, approved);
+          else if (root.hasAttribute('data-identity-effect')) {
+            root.removeAttribute('data-identity-effect');
+            for (const token of ['--identity-accent','--identity-bg','--identity-fg','--identity-font']) root.style.removeProperty(token);
+          }
+          return;
+        }
         const fragment = document.createElement('template');
         fragment.innerHTML = nextMarkup;
         const next = fragment.content.firstElementChild;
