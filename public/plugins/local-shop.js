@@ -43,6 +43,24 @@
     const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
     const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
     let shortlist=new Set(read('music.shop.shortlist',[])), saved=read('music.shop.searches',[]);
+    let newsBusy=false;
+    const shopNews=async()=>{
+      if(newsBusy||document.hidden)return;newsBusy=true;
+      try{
+        const response=await fetch('api/radar/local-shop');if(!response.ok)return;
+        const d=await response.json();if(d.error||d.stale||!Array.isArray(d.items))return;
+        const seen=read('music.shop.news',null), known=new Set(seen||[]);
+        const items=new Map(d.items.map(x=>[x.url,x]));
+        const events=(d.events||[]).filter(e=>['arrival','restock','price-drop'].includes(e.type));
+        const key=e=>e.url+'|'+e.at+'|'+e.type;
+        if(seen)for(const e of events.slice().reverse()){
+          const x=items.get(e.url);if(known.has(key(e))||!x||x.own||x.recommendationScore<35||Date.now()-e.at>7*864e5)continue;
+          api.notify({title:'Local vinyl · '+x.artist,body:x.title+' · '+(x.price||'Check shop')+' · '+e.type+' · '+(x.recommendationReasons||[]).join(' / '),route:'view-local-shop',quiet:true});
+        }
+        write('music.shop.news',[...new Set([...events.map(key),...(seen||[])])].slice(0,1000));
+      }catch{}finally{newsBusy=false;}
+    };
+    setTimeout(shopNews,15000);setInterval(shopNews,15*60e3);
     api.views.add({ id:'local-shop', group:'music', title:'Record shop', keepMounted:true, render:async el => {
       if (el.loading || Date.now() - el.checkedAt < 60000) return;
       el.loading = true;
