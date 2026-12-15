@@ -26,15 +26,19 @@ const draft=()=>Object.fromEntries(inputs.map(i=>[i.dataset.token,i.value]));
 const draw=()=>{apply(preview,draft());preview.querySelector('h2').textContent=name.value||'Artist preview'};
 const load=()=>{const x=clean(read()[key(name.value)]||{});inputs.forEach(i=>i.value=x[i.dataset.token]);draw()};
 name.addEventListener('change',load);name.addEventListener('input',draw);inputs.forEach(i=>i.addEventListener('input',draw));
+const channels=h=>h.slice(1).match(/../g).map(v=>parseInt(v,16));
+const chroma=h=>Math.max(...channels(h))-Math.min(...channels(h));
+const lum=h=>channels(h).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
 const palette=()=>{
  if(!extracted)return null;
- if(extracted.suggestion?.tokens)return clean(extracted.suggestion.tokens);
- const colors=[...(extracted.colors||[])].map(x=>rgbHex(x.value)).filter(Boolean);
- const bg=rgbHex(extracted.rootBackground)||colors[0]||'#181818';
- const fg=colors.find(x=>x!==bg)||'#f4efdf';
- const accent=colors.find(x=>x!==bg&&x!==fg)||colors[0]||'#b59a52';
- const family=String(extracted.fonts?.[0]?.value||'').toLowerCase();
- return clean({background:bg,foreground:fg,accent,font:family.includes('mono')?'monospace':family.includes('serif')&&!family.includes('sans')?'Georgia':'system-ui',effect:draft().effect});
+ const colors=[...new Set((extracted.colors||[]).map(x=>rgbHex(x.value)).filter(Boolean))];
+ const suggested=extracted.suggestion?.tokens;
+ const bg=rgbHex(extracted.rootBackground)||suggested?.background||colors.find(x=>chroma(x)<35)||'#181818';
+ const accent=[...colors].sort((a,b)=>chroma(b)-chroma(a)).find(x=>chroma(x)>65)||suggested?.accent||'#b59a52';
+ const fg=colors.filter(x=>chroma(x)<50&&contrast(x,bg)>=4.5).sort((a,b)=>contrast(b,bg)-contrast(a,bg))[0]||(lum(bg)>.179?'#000000':'#ffffff');
+ const family=String(extracted.design?.typography?.headings?.[0]?.family||extracted.fonts?.[0]?.value||'').toLowerCase();
+ return clean({background:bg,foreground:fg,accent,font:/mono/.test(family)?'monospace':/georgia|times|garamond|baskerville|bodoni|playfair|didot|\\bserif\\b/.test(family)&&!family.includes('sans-serif')?'Georgia':suggested?.font||'system-ui',effect:suggested?.effect||'none'});
 };
 el.querySelector('[data-adopt]').onclick=()=>{const x=palette();if(!x)return;inputs.forEach(i=>i.value=x[i.dataset.token]);draw();message('Suggested design copied into preview. Adjust it before approval.')};
 const adopt=x=>{inputs.forEach(i=>i.value=x[i.dataset.token]);draw()};
@@ -48,15 +52,15 @@ for(const b of el.querySelectorAll('[data-variant]'))b.onclick=()=>{
 el.querySelector('[data-scan]').onclick=async()=>{
  if(!name.value.trim())return message('Enter an artist name first.');
  if(!/^https:\/\//i.test(url.value.trim()))return message('Enter a public HTTPS website URL.');
- const seq=++scanSeq;extracted=null;panel.hidden=true;message('Submitting to Chameleon…');
+ const scannedName=key(name.value),seq=++scanSeq;extracted=null;panel.hidden=true;message('Submitting to Chameleon…');
  try{
   const job=await apiFetch('api/radar/chameleon/jobs',{method:'POST',body:JSON.stringify({url:url.value.trim()})});
   if(!/^[0-9a-f-]{36}$/.test(job.id||''))throw Error('Invalid worker job ID');
   const poll=async()=>{
-   if(seq!==scanSeq||!el.isConnected)return;
+   if(seq!==scanSeq||!el.isConnected||key(name.value)!==scannedName)return;
    try{
     const current=await apiFetch('api/radar/chameleon/jobs/'+job.id);
-    if(seq!==scanSeq)return;
+    if(seq!==scanSeq||key(name.value)!==scannedName)return;
     message('Chameleon: '+(current.progress||current.status));
     if(current.status==='failed')return message('Chameleon failed: '+(current.error||'Unknown error'));
     if(current.status!=='succeeded'){setTimeout(poll,1750);return}
@@ -69,7 +73,7 @@ el.querySelector('[data-scan]').onclick=async()=>{
     const d=extracted.design||{},h=d.typography?.headings?.[0];
     el.querySelector('[data-evidence]').textContent=[h?'Heading: '+h.family+' / '+h.size+' / '+h.weight:'Heading style unavailable','Composition regions: '+(d.composition?.length||0),'Artwork candidates: '+(d.artwork?.length||0),'Material samples: '+(d.materials?.length||0),'Motion samples: '+(d.motion?.length||0)].join('\n');
     el.querySelector('[data-adopt]').textContent=extracted.suggestion?.tokens?'Use Ollama design suggestion':'Use extracted colours';
-    message('Website extracted. Review screenshot, then adopt colours or edit manually.');
+    adopt(palette());message('Website design applied to the unsaved preview. Compare or adjust before approval.');
    }catch(e){message(e.message||'Unable to read Chameleon job')}
   };
   await poll();
