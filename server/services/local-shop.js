@@ -108,7 +108,7 @@ async function view(){
  const merged=new Map((inventory?Object.values(inventory.rows).filter(x=>!x.removed):[]).map(x=>[x.url,x]));
  for(const x of cache.items)if(!inventory?.rows[x.url]?.removed)merged.set(x.url,{...merged.get(x.url),...x});
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
- return {...cache,stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
+ return {...cache,stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
@@ -150,7 +150,7 @@ async function scanInventory(){
   // Explicit opt-in until the operator verifies shop access rules.
   if(process.env.SHOP_INVENTORY_ENABLED!=='1') return {done:true,note:'Full inventory disabled; set SHOP_INVENTORY_ENABLED=1 after checking shop access rules'};
   const S=await store(), items=new Map();
-  const report=(what)=>require('../lib/scheduler').progress('local-shop-inventory',{done:items.size,unit:'records',what});
+  const report=(what)=>{require('../lib/scheduler').progress('local-shop-inventory',{done:items.size,unit:'records',what});S.setKv('local-shop:scan',{at:Date.now(),what,count:items.size,recent:[...items.values()].slice(-12).reverse()});};
   report('Checking shop crawl rules');
   const robots=await readPage(HOST+'robots.txt');
   if(!robots.trim()||/<html/i.test(robots))throw Error('Cannot verify crawl rules');
@@ -188,6 +188,7 @@ async function scanInventory(){
   report('Reconciling complete inventory and price history');
   const snapshot=reconcile(prior,[...items.values()],Date.now());
   S.setKv('local-shop:inventory',snapshot);
+  report('Complete catalogue saved');
   return {done:true,note:items.size+' vinyl listings; '+snapshot.events.filter(x=>x.at===snapshot.at).length+' changes'};
 }
 module.exports = { parse, catalogue, view, check, scanInventory, reconcile };
