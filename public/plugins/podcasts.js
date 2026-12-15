@@ -124,7 +124,12 @@
         }
         emit();
       },
-      queue(e) { const q = lsGet('queue', []).filter(x => x.uuid !== e.uuid); q.push(e); lsSet('queue', q); emit(); }, get queued() { return lsGet('queue', []); },
+      queue(e, next=false) { if(!e?.uuid||!e.url)return false;const q=lsGet('queue',[]).filter(x=>x.uuid!==e.uuid);next?q.unshift(e):q.push(e);lsSet('queue',q);emit();return true; },
+      playNext(e){return this.queue(e,true);},
+      removeQueued(uuid){lsSet('queue',lsGet('queue',[]).filter(x=>x.uuid!==uuid));emit();},
+      moveQueued(from,to){const q=lsGet('queue',[]);if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=q.length||to>=q.length)return false;q.splice(to,0,q.splice(from,1)[0]);lsSet('queue',q);emit();return true;},
+      clearQueue(){lsSet('queue',[]);emit();},
+      get queued() { return lsGet('queue', []); },
     };
     // a reload doesn't start playing by itself, but the mini player is ready with your place
     if (cur && cur.url && cur.live) setTimeout(media, 0);   // a stream would start downloading: wait for Play
@@ -132,6 +137,8 @@
     addEventListener('pagehide', () => { savePos(); if (cur && !audio.paused) navigator.sendBeacon && navigator.sendBeacon('api/podcasts/progress', new Blob([JSON.stringify({ uuid: cur.uuid, podcast: cur.podcast, position: audio.currentTime })], { type: 'application/json' })); });
     return api;
   })());
+
+  window.MusicPlayer = P; // shared player, not a second audio element
 
   // ---- the mini player: one bar, kept on <html> like the audio, shown whenever something is loaded ----
   function mini(api) {
