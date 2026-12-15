@@ -5,10 +5,26 @@
 
   // Artist identity registry: shared layout, independent visual identities.
   // Add a record here and scope artwork/palette CSS to its signature.
+  // Shared, passive hi-fi instruments. Audio producers can supply measured bands.
+  // No fabricated playback levels: disconnected instruments remain unlit.
+  const HiFiFX = window.MusicHiFiFX = {
+    render(type) {
+      if(type==='spectrum') return '<div class="hifi-fx hifi-spectrum" data-hifi="spectrum" aria-hidden="true"><div class="hifi-label">GRAPHIC SPECTRUM ANALYZER <span>STEREO</span></div><div class="hifi-bands">'+Array.from({length:16},(_,i)=>'<i data-band="'+i+'">'+Array.from({length:16},(_,j)=>'<b data-segment="'+j+'"></b>').join('')+'</i>').join('')+'</div><div class="hifi-label">32 Hz <span>1 kHz</span> 16 kHz</div></div>';
+      if(type==='vu') return '<div class="hifi-fx hifi-vu" data-hifi="vu" aria-hidden="true"><div class="hifi-label">LEFT <span>RIGHT</span></div><div class="hifi-needles"><i></i><i></i></div></div>';
+      return '';
+    },
+    update(root,bands=[],levels=[]){
+      for(const el of root.querySelectorAll('[data-hifi="spectrum"] [data-band]')){
+        const n=Math.round(Math.max(0,Math.min(1,Number(bands[Number(el.dataset.band)])||0))*16);
+        for(const seg of el.children)seg.classList.toggle('lit',Number(seg.dataset.segment)<n);
+      }
+      root.querySelectorAll('[data-hifi="vu"] .hifi-needles i').forEach((el,i)=>el.style.setProperty('--needle',(-45+90*Math.max(0,Math.min(1,Number(levels[i])||0)))+'deg'));
+    }
+  };
   const ARTIST_IDENTITIES = Object.freeze([
     {name:'Pink Floyd',id:'dark-side',mbid:'83d91898-7763-47d7-b03b-b92132375c47'},
     {name:'Radiohead',id:'kid-a',mbid:'a74b1b7f-71a5-4011-9441-d0b5e4122711'},
-    {name:'Daft Punk',id:'discovery',mbid:'056e4f3e-d505-4dad-8ec1-d04f521cbb56'},
+    {name:'Daft Punk',id:'discovery',fx:'spectrum',mbid:'056e4f3e-d505-4dad-8ec1-d04f521cbb56'},
     {name:'Joy Division',id:'unknown-pleasures',mbid:'9c9f1380-2516-4fc9-a3e6-f9f61941d090'},
     {name:'David Bowie',id:'starman',mbid:'5441c29d-3602-4898-b1a1-b77fa23b8e50'},
     {name:'The Beatles',id:'pepper',mbid:'b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d',aliases:['Beatles']},
@@ -781,7 +797,7 @@
         // no wide photo but their own portrait (2026-12-10, Cameron Winter): the same header, the portrait blurred in black
         // and white behind and shown sharp, framed, on the right
         const thumbHero = !!(ad && !ad.fanart && ad.photo), hero = !!(ad && ad.fanart) || thumbHero || !!signature;
-        const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(ad && (thumbHero ? ad.photo : ad.fanart)))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i>${signatureArt}${identity?.art ? `<div class="${E(identity.art)}" aria-hidden="true"></div>` : ''} </div>
+        const heroHtml = hero ? `<section class="ap-hero${thumbHero ? ' has-cut ap-thumbhero' : ''}" style="--fan:url('${E(kept(ad && (thumbHero ? ad.photo : ad.fanart)))}')"><div class="ap-hero-clip" aria-hidden="true"><i class="ap-hero-bg"></i><i class="ap-hero-tint"></i>${identity?.fx ? HiFiFX.render(identity.fx) : signatureArt}${identity?.art ? `<div class="${E(identity.art)}" aria-hidden="true"></div>` : ''} </div>
             ${thumbHero ? `<img class="ap-tphoto" src="${E(kept(ad.photo))}" alt="" onerror="this.remove()">` : ad && ad.cutout ? `<img class="ap-cut" src="${E(kept(ad.cutout))}" alt="" onerror="this.remove()" data-cut>` : ''}
             <div class="ap-hero-txt">${identity?.kicker ? `<span class="qotsa-kicker">${E(identity.kicker)}</span>` : ''}${ad && ad.logo ? `<img class="ap-hlogo" src="${E(kept(ad.logo))}" alt="" onerror="var h=this.parentNode.querySelector('h2');if(h)h.classList.remove('ap-vh');this.remove()">` : ''}<h2>${E(d.name)}</h2>
               ${mb && mb.disambiguation ? `<p class="ap-dis">${E(mb.disambiguation)}</p>` : ''}${facts.length ? `<p class="ap-facts">${facts.map(E).join(' · ')}</p>` : ''}
