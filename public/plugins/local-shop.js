@@ -53,9 +53,9 @@
           .sort((a,b) => Number(b.want)-Number(a.want) || Number(b.familiar&&!b.own)-Number(a.familiar&&!a.own));
         const stamp = d.at ? new Date(d.at).toLocaleString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
         el.innerHTML = `<section class="ls-hero"><div><small>Kingston, ON</small><h2>Something Else Records</h2>
-          <p>${items.length} vinyl listings · Prices in CAD${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
+          <p>${items.length} vinyl listings · Prices in CAD · ${d.inventoryAt ? 'Full catalogue snapshot' : 'Recent arrivals feed — full catalogue not yet scanned'}${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
           <button class="btn" data-crate="local">Flip through vinyl</button></section>
-          <div class="ls-filters">${filters.map(([id,label,match]) => `<button data-ls-filter="${id}">${label} <b>${items.filter(match).length}</b></button>`).join('')}</div>
+          ${!d.inventoryAt ? `<p class="muted">New and used catalogue counts become available after the first successful inventory scan. Feed listings may have unknown condition.</p>` : ''}<div class="ls-filters">${filters.map(([id,label,match]) => `<button data-ls-filter="${id}">${label} <b>${items.filter(match).length}</b></button>`).join('')}</div>
           <div class="ls-controls"><input data-shop-search placeholder="Search artist, album, pressing or condition" aria-label="Search vinyl"><input data-shop-price type="number" min="0" placeholder="Max CAD" aria-label="Maximum price"><button class="btn" data-shop-save>Save search</button><select data-shop-saved aria-label="Saved searches"><option value="">Saved searches</option></select><button class="btn" data-shop-shortlist>Shopping shortlist</button></div>
           <div class="ls-grid"></div><button class="btn" data-shop-more>Show more records</button>
           <details class="ls-history"><summary>Inventory changes</summary>${(d.events||[]).slice(0,50).map(x=>`<p>${E(x.type)} · ${E(x.artist)} — ${E(x.title)} ${E(x.from||'')} ${x.to?'→ '+E(x.to):''} · ${new Date(x.at).toLocaleDateString()}</p>`).join('')}</details>
