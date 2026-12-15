@@ -26,7 +26,30 @@ const draft=()=>Object.fromEntries(inputs.map(i=>[i.dataset.token,i.value]));
 const draw=()=>{apply(preview,draft());preview.querySelector('h2').textContent=name.value||'Artist preview'};
 const load=()=>{const x=clean(read()[key(name.value)]||{});inputs.forEach(i=>i.value=x[i.dataset.token]);draw()};
 let artSeq=0;
-const loadArt=async()=>{const n=name.value.trim(),seq=++artSeq,box=preview.querySelector('.identity-mock-records'),note=preview.querySelector('[data-art-note]');box.replaceChildren();if(!n)return;try{const d=await apiFetch('api/radar/artist?name='+encodeURIComponent(n));if(seq!==artSeq||!el.isConnected)return;const records=(d.mb?.releases||[]).filter(r=>r.cover).slice(0,6);for(const r of records){const img=document.createElement('img');const u=new URL(r.cover,location.href);if(u.protocol!=='https:'&&u.origin!==location.origin)continue;img.src=u.href;img.alt=r.title||'Album';img.loading='lazy';box.append(img)}note.textContent=box.children.length?'Actual discography artwork':'No release artwork available yet';}catch{note.textContent='Artist metadata unavailable';}};
+const loadArt=async()=>{
+ const n=name.value.trim(),seq=++artSeq,box=preview.querySelector('.identity-mock-records'),note=preview.querySelector('[data-art-note]');
+ box.replaceChildren();if(!n)return;
+ note.textContent='Looking up discography…';
+ for(let attempt=0;attempt<12;attempt++){
+  if(seq!==artSeq||!el.isConnected||key(name.value)!==key(n))return;
+  try{
+   const d=await apiFetch('api/radar/artist?name='+encodeURIComponent(n));
+   if(seq!==artSeq||!el.isConnected||key(name.value)!==key(n))return;
+   const records=(d.mb?.releases||[]).slice(0,6);
+   box.replaceChildren();
+   for(const r of records){
+    const item=document.createElement('figure'),caption=document.createElement('figcaption');
+    caption.textContent=r.title||'Release';
+    if(r.cover){try{const u=new URL(r.cover,location.href);if(u.protocol==='https:'||u.origin===location.origin){const img=document.createElement('img');img.src=u.href;img.alt=r.title||'Album';img.loading='lazy';img.onerror=()=>img.remove();item.append(img)}}catch{}}
+    item.append(caption);box.append(item);
+   }
+   if(records.length&&!d.mbPending){note.textContent='Actual discography · '+records.length+' releases';return}
+   if(!d.mbPending&&!d.refreshing){note.textContent=records.length?'Actual discography':'No releases found';return}
+  }catch{if(attempt===11){note.textContent='Artist metadata unavailable';return}}
+  await new Promise(resolve=>setTimeout(resolve,5000));
+ }
+ if(seq===artSeq)note.textContent='Release lookup still pending. Scan again to refresh.';
+};
 name.addEventListener('change',()=>{load();void loadArt()});
 el.querySelector('[data-live]').onclick=()=>{if(!key(name.value))return message('Enter an artist first');window.MusicIdentity.preview={name:key(name.value),tokens:draft()};window.CadenceArtist.open(name.value)};
 name.addEventListener('input',draw);inputs.forEach(i=>i.addEventListener('input',draw));
