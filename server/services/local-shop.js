@@ -124,18 +124,18 @@ async function view(){
  for(const [url,x] of merged){const m=metadata[x.raw];if(m?.status==='approved')merged.set(url,{...x,...m.suggestion});}
  const SK=require('../lib/songkey'),D=await import('./radar/lib/discogs.mjs'),ix=D.discogsIndex();
  const collection=D.discogsData(),radio=await radioAlbums();
- return {...cache,collectionStatus:{synced:!!collection,owned:collection?.collection?.length||0,wanted:collection?.wants?.length||0},stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,metadataReview:Object.values(metadata).filter(x=>x.status==='pending'||x.status==='unresolved').slice(0,100),scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,kexpPlays:radio.get(SK.songKey(x.artist,x.title))||0,collectionGap:ix.artists.has(SK.artistKey(x.artist))&&!ix.own.has(SK.songKey(x.artist,x.title)),change:x.change==='arrival'&&!baseline.has(x.url)?null:x.change,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))}))};
+ return {...cache,collectionStatus:{synced:!!collection,owned:collection?.collection?.length||0,wanted:collection?.wants?.length||0},stale:Date.now()-cache.at>900000,inventoryAt:inventory?.at,metadataReview:Object.values(metadata).filter(x=>x.status==='pending'||x.status==='unresolved').slice(0,100),scan:(await store()).getKv('local-shop:scan',null),events:inventory?.events?.slice(0,200)||[],items:[...merged.values()].filter(x=>x.format==='vinyl').map(x=>({...x,kexpPlays:radio.get(SK.songKey(x.artist,x.title))||0,collectionGap:ix.artists.has(SK.artistKey(x.artist))&&!ix.own.has(SK.songKey(x.artist,x.title)),change:x.change==='arrival'&&!baseline.has(x.url)?null:x.change,want:ix.want.has(SK.songKey(x.artist,x.title)),own:ix.own.has(SK.songKey(x.artist,x.title)),familiar:ix.artists.has(SK.artistKey(x.artist))||ix.wantArtists.has(SK.artistKey(x.artist))})).map(x=>({...x,recommendationScore:x.own?0:(x.want?100:0)+(x.collectionGap?35:0)+(x.familiar?20:0)+Math.min(30,Math.log2(1+x.kexpPlays)*6),recommendationReasons:[x.want&&'On your wantlist',x.collectionGap&&'Collection gap',x.familiar&&'Familiar artist',x.kexpPlays>0&&('KEXP: '+x.kexpPlays+' album plays')].filter(Boolean)}))};
 }
 async function check(){
  const d=await view();if(d.error||d.stale)throw Error(d.error||'Shop feed stale');
  const S=await store(), prior=S.getKv('local-shop:history',null), history=prior||{};
  const fresh=d.items.filter(x=>x.format==='vinyl'&&x.want&&!history[x.url]?.notified);
  for(const x of d.items)history[x.url]={...x,lastSeen:d.at,notified:history[x.url]?.notified||false};
- const inventoryEvents=d.events.filter(x=>x.type==='price-drop'||x.type==='restock');
- const matches=new Map(d.items.filter(x=>x.want).map(x=>[x.url,x]));
+ const inventoryEvents=d.events.filter(x=>x.type==='price-drop'||x.type==='restock'||x.type==='arrival');
+ const matches=new Map(d.items.filter(x=>x.want||(!x.own&&x.recommendationScore>=35)).map(x=>[x.url,x]));
  const sent=S.getKv('local-shop:alerts',{});
  const alerts=inventoryEvents.filter(x=>matches.has(x.url)&&!sent[x.url+'|'+x.at+'|'+x.type]);
- if(prior&&alerts.length){await require('./push').pushAll({title:'Wanted vinyl: price drops or returning stock',body:alerts.slice(0,4).map(x=>x.artist+' – '+x.title+(x.to?' '+x.to:'')).join('; '),tag:'local-shop-changes',url:'/#view-local-shop'});}
+ if(prior&&alerts.length){await require('./push').pushAll({title:'Your local crate: arrivals, price drops and returning stock',body:alerts.slice(0,4).map(x=>x.artist+' – '+x.title+(x.to?' '+x.to:'')).join('; '),tag:'local-shop-changes',url:'/#view-local-shop'});}
  for(const x of alerts)sent[x.url+'|'+x.at+'|'+x.type]=Date.now();
  S.setKv('local-shop:alerts',Object.fromEntries(Object.entries(sent).sort((a,b)=>b[1]-a[1]).slice(0,5000)));
  if(prior&&fresh.length){
