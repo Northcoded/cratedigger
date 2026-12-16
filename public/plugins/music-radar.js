@@ -190,13 +190,16 @@
       const get = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
       const post = async (u, b) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }); return r.json(); };
       // each piece draws when it lands (2026-11-19); this device's last copy draws first, so the page is never blank
+      const feedbackEdits = new Map();
+      let feedbackRevision = 0;
       let redrawQ = 0;
       const redraw = () => { if (redrawQ) return; redrawQ = requestAnimationFrame(() => { redrawQ = 0; if (api.ui.currentRoute() === 'view-radar') api.ui.refresh(); }); };
       const PIECES = [['st', 'api/radar/status'], ['d', 'api/radar/data'], ['comm', 'api/radar/community'], ['rel', 'api/radar/releases'], ['called', 'api/radar/calledit'], ['home', 'api/radar/home']];
       async function load({ quiet = false } = {}) {
         if (api.system().mode !== 'nas') return;
         G.loadedAt = Date.now();
-        await Promise.all(PIECES.map(([k, u]) => api.cached(u, (v, info) => { G[k] = v; if (!(quiet && info.stale)) redraw(); }).catch(() => { if (k === 'd' && !G.d) { G.err = true; redraw(); } })));
+        const revision = feedbackRevision;
+        await Promise.all(PIECES.map(([k, u]) => api.cached(u, (v, info) => { if (k === 'd') for (const p of v.picks || []) { const edit = feedbackEdits.get(p.id); if (!edit) continue; if (!info.stale && !edit.pending && revision >= edit.revision && p.feedback === edit.value) feedbackEdits.delete(p.id); else p.feedback = edit.value; } G[k] = v; if (!(quiet && info.stale)) redraw(); }).catch(() => { if (k === 'd' && !G.d) { G.err = true; redraw(); } })));
         clearTimeout(G.poll); if (G.st && G.st.job) G.poll = setTimeout(load, 3000);   // a scan is running: check back
       }
       window.__radar = { load, get G() { return G; } };
@@ -338,11 +341,18 @@
         const lg = $('#mr-log'); if (lg) lg.onclick = () => { (window.__dbv = window.__dbv || {}).want = 'sql:radar_jobs'; };
         // thumbs: they light up at once and save in the background; no reload (2026-11-24: on a phone the reload failed)
         el.querySelectorAll('[data-fb]').forEach(b => b.onclick = async () => {
-          const box = b.parentElement, btns = [...box.querySelectorAll('[data-fb]')], v = +b.dataset.v, cur = +b.dataset.cur, next = cur === v ? 0 : v;
-          const paint = n => btns.forEach(x => { x.classList.toggle('on', +x.dataset.v === n); x.dataset.cur = n; x.setAttribute('aria-pressed', +x.dataset.v === n ? 'true' : 'false'); });
+          const id = b.dataset.fb, v = +b.dataset.v, cur = +b.dataset.cur, next = cur === v ? 0 : v;
+          if (feedbackEdits.get(id)?.pending) return;
+          const edit = { value: next, pending: true, revision: ++feedbackRevision };
+          feedbackEdits.set(id, edit);
+          const paint = n => {
+            const pick = G.d?.picks.find(p => p.id === id);
+            if (pick) pick.feedback = n;
+            el.querySelectorAll('[data-fb]').forEach(x => { if (x.dataset.fb !== id) return; x.classList.toggle('on', +x.dataset.v === n); x.dataset.cur = String(n); x.setAttribute('aria-pressed', String(+x.dataset.v === n)); });
+          };
           paint(next);
-          try { const r = await post('api/radar/feedback', { id: b.dataset.fb, v: next }); if (!r || r.error || r.ok === false) throw new Error('not saved'); }
-          catch (e) { paint(cur); api.ui.toast("Couldn't save that just now. Try again in a moment"); }
+          try { const r = await post('api/radar/feedback', { id, v: next }); if (!r || r.error || r.ok === false) throw new Error('not saved'); edit.pending = false; edit.revision = ++feedbackRevision; }
+          catch (e) { edit.value = cur; edit.pending = false; edit.revision = ++feedbackRevision; paint(cur); api.ui.toast("Couldn't save that just now. Try again in a moment"); }
         });
         // sections instead of one long page (user, 2026-11-17: "so long… needs to be presented better"): every card is
         // filed by its heading, chips at the top switch between them, and the choice is remembered
