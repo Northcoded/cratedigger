@@ -996,3 +996,11 @@ whether the person has a key to Music (`/api/app/member`), remembered for when t
     ids folded), typical and slowest. Next: look at that list on the box and fix what's at the top.
   - Measured here (empty data, desktop): about 1.1 MB of code (before compression) and 100–190 ms of script to open a
     page. Not done yet: loading each page's code only when it's opened (the bundle loads every page up front).
+- (2026-12-16) The user's idea, from r/LocalLLaMA: offline Wikipedia with Kiwix (a no-pictures ZIM made into an MCP
+  tool for the local AI with zim-mcp + supergateway, a full ZIM with pictures served by kiwix-serve), Qwen 35B-A3B
+  served locally, and a web UI with tool calling. For Music: once kiwix-serve runs on the box, artist and song pages
+  could look in the local Wikipedia first (instant, no rate limits, works offline; still Wikipedia's words, credited
+  and linked) and keep the live Wikidata/Wikipedia lookup for what the snapshot lacks (newer and smaller artists).
+  The bigger model could make the behind-the-scenes AI (Radar names, song matching, RPM pages, list pages) more
+  accurate, but on the RX 580 (8 GB) it would run mostly on the CPU: try it for a day and compare the Job log times
+  and the AI corrections. The MCP and web UI parts are for Open WebUI (which already takes MCP tools), not Music.
