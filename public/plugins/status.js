@@ -138,7 +138,7 @@
         const jobs = async u => { try { const r = await fetch(u); return r.ok ? await r.json() : []; } catch (e) { return []; } };
         // both at once, and the Problems list from this device's last copy first (2026-11-19)
         const log = api.cached('api/problems', v => { PR.d = v; });   // hands over the saved copy before anything waits
-        const [j1, j2] = await Promise.all([jobs('api/jobs'), jobs('api/radar/jobs')]); PR.jobs = [...j1, ...j2];
+        const [j1, j2, sp] = await Promise.all([jobs('api/jobs'), jobs('api/radar/jobs'), jobs('api/problems/speed')]); PR.jobs = [...j1, ...j2]; PR.speed = sp && sp.pages ? sp : null;
         try { await log; } catch (e) { PR.d = PR.d && !PR.d.error ? PR.d : { error: e.message }; } PR.at = Date.now(); if (api.ui.currentRoute() === 'view-problems') api.ui.refresh(); };
       // the same problem over and over (2026-12-10, "this could be presented better"): one card, how many times, when it
       // started, and the range of the numbers that differ (seconds held up); the newest copy is the one shown
@@ -159,6 +159,8 @@
           <div class="pr-bar"><div class="pr-f">${[['all', 'Everything'], ['serious', 'Errors and freezes'], ['slow', 'Slow']].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-pf="${k}">${l}</button>`).join('')}</div>
             <div><button class="btn ghost" id="pr-re">${api.ui.icon('refresh-cw')}Check again</button>${list.length ? `<button class="btn ghost" id="pr-clear">Clear the log</button>` : ''}</div></div>
           ${!list.length ? '<p class="muted">Nothing has gone wrong that ' + window.CadenceAppName + ' noticed.</p>' : `<p class="muted pr-sum">${[['stopped', 'unexpected stops'], ['error', 'errors'], ['stuck', 'freezes'], ['slow', 'slow spots'], ['browser', 'browser errors']].map(([k, l]) => counts(k) ? counts(k) + ' ' + l : '').filter(Boolean).join(' · ')}</p>
+          ${f === 'slow' && PR.speed && PR.speed.pages.length ? `<h3 class="pr-sp-h">Slowest pages since the server started (${E(new Date(PR.speed.since).toLocaleString())})</h3>
+            <table class="pr-sp"><thead><tr><th>Asked for</th><th>Times</th><th>Typical</th><th>Slowest</th></tr></thead><tbody>${PR.speed.pages.map(x => `<tr><td><code>${E(x.route)}</code></td><td>${x.n.toLocaleString()}</td><td>${(x.typical / 1000).toFixed(x.typical < 1000 ? 2 : 1)} s</td><td>${(x.slowest / 1000).toFixed(1)} s</td></tr>`).join('')}</tbody></table>` : ''}
           <ul class="pr-l">${groups(shown).map(({ x, n, first, ms }) => { const [label, ic] = KIND[x.kind] || [x.kind, 'circle-alert'];
             return `<li class="pr-${E(x.kind)}"><span class="pr-ic">${api.ui.icon(ic)}</span><div><div class="pr-h"><b>${E(label)}</b>${n > 1 ? `<span class="pr-n">${n} times</span>` : ''}<span class="muted">${n > 1 ? `latest ${E(new Date(x.at).toLocaleString())}, first ${E(new Date(first).toLocaleString())}${ms.length > 1 ? ` · ${(Math.min(...ms) / 1000).toFixed(1)} to ${(Math.max(...ms) / 1000).toFixed(1)} s` : ''}` : E(new Date(x.at).toLocaleString())}${x.mb ? ` · ${x.mb} MB in use` : ''}</span></div><div class="pr-m">${E(x.msg)}</div>
               ${x.stack || x.where || x.doing || x.before || x.lastMb || x.detail ? `<details><summary>Details</summary><pre>${E([x.where && 'Page: ' + x.where, x.detail && 'Sizes: ' + x.detail, x.doing && 'Was serving: ' + x.doing, x.lastMb && 'Memory in use before it stopped: ' + x.lastMb + ' MB', x.lastVersion && 'Version: ' + x.lastVersion, x.version && 'Version: ' + x.version, x.before, x.stack].filter(Boolean).join('\n'))}</pre></details>` : ''}</div></li>`; }).join('')}</ul>`}</div>`;
@@ -185,6 +187,7 @@
       api.commands.add({ title: 'Problems', run: () => api.ui.navigate('view-problems') });
       if (!document.getElementById('pr-css')) { const st = document.createElement('style'); st.id = 'pr-css'; st.textContent = `
         .pr-bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px} .pr-f{display:flex;gap:6px;flex-wrap:wrap}
+        .pr-sp-h{font-size:14px;margin:14px 0 6px} .pr-sp{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px} .pr-sp th,.pr-sp td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)} .pr-sp td:nth-child(n+2),.pr-sp th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .pr-sp code{font-size:12px;word-break:break-all}
         .pr-l{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px} .pr-l li{display:flex;gap:10px;border:1px solid var(--line);border-radius:var(--r-l);padding:10px 12px;background:var(--panel)}
         .pr-ic{color:var(--muted);flex:none} .pr-ic svg{width:16px;height:16px} .pr-error .pr-ic,.pr-stopped .pr-ic,.pr-failed .pr-ic{color:var(--warn,#c08a2c)} .pr-stuck .pr-ic{color:var(--accent)}
         .pr-jh{font-size:14px;margin:20px 0 2px} .pr-jobs{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px}

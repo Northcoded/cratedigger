@@ -83,3 +83,26 @@ test('repeats are grouped: one card with the count, first and latest, and the ra
   await expect(items.filter({ hasText: 'NACC' }).locator('.pr-n')).toHaveCount(0);
   s.p.kill('SIGTERM'); await new Promise(r => s.p.once('exit', r));
 });
+
+test('speed by page: every request timed by its path, the slowest listed; identical requests at once share one', async ({ page }) => {
+  // the tally (lib/problems.js), in this process
+  const { createRequire } = await import('node:module'); const require = createRequire(import.meta.url);
+  const P = require('../server/lib/problems.js');
+  for (let i = 0; i < 5; i++) P.timing('GET', `/api/radio/year-lists?year=2026`, 4000 + i);
+  P.timing('GET', '/api/radar/artist/12345', 1200); P.timing('GET', '/api/radar/artist/678', 900);
+  P.timing('GET', '/api/radio/nd/stream', 99999); P.timing('GET', '/api/health', 3);
+  const s = P.speed();
+  expect(s.pages[0]).toMatchObject({ route: 'GET /api/radio/year-lists', n: 5, typical: 4002, slowest: 4004 });
+  expect(s.pages.find(x => x.route === 'GET /api/radar/artist/:n')).toMatchObject({ n: 2, slowest: 1200 });
+  expect(s.pages.some(x => /stream|health/.test(x.route))).toBe(false);          // streams and quick ones left out
+  // the page: the same address asked for twice at once goes to the server once
+  const { B, p } = await start();
+  try {
+    await page.goto(B + '/'); await expect(page.locator('#sync')).toBeVisible({ timeout: 10000 });
+    let n = 0; page.on('request', r => { if (r.url().includes('/api/radar/want?twice')) n++; });
+    const got = await page.evaluate(async () => { const [a, b] = await Promise.all([fetch('api/radar/want?twice'), fetch('api/radar/want?twice')]); return [a.status, b.status, typeof (await a.json()), typeof (await b.json())]; });
+    expect(got).toEqual([200, 200, 'object', 'object']);
+    expect(n).toBe(1);
+    expect((await (await fetch(B + '/api/problems/speed')).json())).toMatchObject({ since: expect.any(String), pages: expect.any(Array) });
+  } finally { p.kill(); }
+});

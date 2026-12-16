@@ -54,6 +54,7 @@ function open() {
     CREATE TABLE IF NOT EXISTS yl_pages (url TEXT PRIMARY KEY, site TEXT NOT NULL, year INTEGER NOT NULL, title TEXT, kind TEXT, status TEXT NOT NULL DEFAULT 'todo', how TEXT,
       entries INTEGER, ranked INTEGER, dropped INTEGER, found INTEGER, read_at INTEGER, note TEXT);
     CREATE INDEX IF NOT EXISTS yl_pages_todo ON yl_pages(status, found);
+    CREATE TABLE IF NOT EXISTS yl_kept (k TEXT PRIMARY KEY, at INTEGER NOT NULL, v TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS yl_entries (url TEXT NOT NULL, n INTEGER NOT NULL, pos INTEGER, artist TEXT NOT NULL, title TEXT NOT NULL, extra TEXT, kind TEXT,
       ak TEXT, k TEXT, PRIMARY KEY (url, n)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS yl_entries_k ON yl_entries(k);
@@ -310,7 +311,7 @@ async function bring({ year = thisYear(), pub, title, url, kind, text, html } = 
   if (!d.prepare('SELECT 1 FROM yl_sites WHERE id = ?').get(id)) d.prepare('INSERT INTO yl_sites (id, name, start, mine) VALUES (?, ?, ?, 1)').run(id, pub, '[]');
   const key = link || `brought:${id}:${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}:${year}`;
   d.prepare('INSERT OR REPLACE INTO yl_pages (url, site, year, status, found) VALUES (?, ?, ?, ?, ?)').run(key, id, +year, 'todo', Date.now());
-  save(key, r);
+  save(key, r); try { await view(+year); } catch {}
   return { ok: true, url: key, picks: r.list.length, how: r.how, dropped: r.dropped || 0, title: r.title };
 }
 function save(url, r) {
@@ -366,7 +367,8 @@ function addSite(url, name) {
   else d.prepare('INSERT INTO yl_sites (id, name, start, mine) VALUES (?, ?, ?, 1)').run(id, String(name || '').trim() || id, JSON.stringify([u.href]));
   return { ok: true, id };
 }
-function setSite(id, { off } = {}) { open().prepare('UPDATE yl_sites SET off = ? WHERE id = ?').run(off ? 1 : 0, String(id || '')); for (const k of [...meta.keys()]) if (k.startsWith('view')) meta.delete(k); return { ok: true }; }
+const forget = () => { for (const k of [...meta.keys()]) if (k.startsWith('view')) meta.delete(k); try { open().prepare("DELETE FROM yl_kept WHERE k LIKE 'view%'").run(); } catch {} };
+function setSite(id, { off } = {}) { open().prepare('UPDATE yl_sites SET off = ? WHERE id = ?').run(off ? 1 : 0, String(id || '')); forget(); return { ok: true }; }
 // a site you added, gone with the lists read from it (the built-in ones can only be left out)
 function removeSite(id) {
   const d = open(), s = d.prepare('SELECT * FROM yl_sites WHERE id = ?').get(String(id || ''));
@@ -375,7 +377,7 @@ function removeSite(id) {
   d.exec('BEGIN');
   try { d.prepare('DELETE FROM yl_entries WHERE url IN (SELECT url FROM yl_pages WHERE site = ?)').run(s.id); d.prepare('DELETE FROM yl_pages WHERE site = ?').run(s.id); d.prepare('DELETE FROM yl_sites WHERE id = ?').run(s.id); d.exec('COMMIT'); }
   catch (e) { try { d.exec('ROLLBACK'); } catch {} throw e; }
-  for (const k of [...meta.keys()]) if (k.startsWith('view')) meta.delete(k);
+  forget();
   return { ok: true };
 }
 function lookAgain() { open().prepare('UPDATE yl_sites SET last = NULL').run(); meta.set('force', 1); return { ok: true }; }
@@ -560,6 +562,7 @@ async function view(year = thisYear(), { limit = 400 } = {}) {
     all: top,
   };
   meta.set(key, { at: Date.now(), v });
+  try { open().prepare('INSERT OR REPLACE INTO yl_kept (k, at, v) VALUES (?, ?, ?)').run(key, Date.now(), JSON.stringify(v)); } catch {}
   return v;
 }
 // which picks are in your music folder or Navidrome (asked for by the page, so the view stays quick)
@@ -577,7 +580,26 @@ async function owned(items = []) {
   return out;
 }
 
+// The page opens from the last saved answer (2026-12-15, "make it feel fast": working it out on the spot took ~6 s with
+// real data). The background job works it out again when lists were read since, or every few hours (KEXP's plays and
+// the stations move too); something you do on the page (a list you brought, a site removed) works it out right away.
+function viewFast(year = thisYear()) {
+  if (process.env.YL_ALWAYS_FRESH === '1') return view(year);     // the tests: every answer worked out on the spot
+  const key = 'view' + year, had = meta.get(key); if (had) return Promise.resolve(had.v);
+  let row = null; try { row = open().prepare('SELECT at, v FROM yl_kept WHERE k = ?').get(key); } catch {}
+  if (row) { const v = JSON.parse(row.v); meta.set(key, { at: row.at, v }); return Promise.resolve(v); }
+  return view(year);
+}
+async function rebuildView() {
+  const year = thisYear(), d = open(), key = 'view' + year;
+  const kept = d.prepare('SELECT at FROM yl_kept WHERE k = ?').get(key), newest = (d.prepare("SELECT MAX(read_at) AS t FROM yl_pages WHERE year = ? AND status = 'read'").get(year) || {}).t || 0;
+  if (kept && kept.at >= newest && Date.now() - kept.at < 4 * 3600e3) return undefined;
+  for (const k of [...meta.keys()]) if (k.startsWith('view')) meta.delete(k);
+  const t0 = Date.now(), v = await view(year);
+  return { note: `Year-end lists: worked out ${v.picks.toLocaleString('en-CA')} picks from ${v.lists} lists ahead of time (${((Date.now() - t0) / 1000).toFixed(1)} s)` };
+}
 if (process.env.YL === '1' || (!process.env.CI && process.env.YL !== '0')) {
+  sched.add('year-lists-view', rebuildView, { label: 'Year-end lists: working out the page ahead of time', quiet: true, every: 30 * 60e3, first: 5 * 60e3, retry: 3600e3 });
   sched.add('year-lists', step, { label: 'Year-end lists: looking for best-of lists on the sites and reading them', quiet: true, every: 6 * 3600e3, first: +process.env.YL_DELAY || 15 * 60e3, retry: 3600e3 });
 }
 // The Top Albums Mega List (user, 2026-12-10): a public Google Sheet that gathers dozens of publications' year-end album
@@ -705,4 +727,4 @@ function canonFor(where, arg) {
   return out;
 }
 if (process.env.YL !== '0' && !process.env.CI || process.env.YL_CANON_RUN === '1') sched.add('yl-canon', canonStep, { label: 'All-time album lists: the Album List of Lists sheet (Rolling Stone, NME, Larkin, the 1001 Albums books)', quiet: true, every: 30 * 24 * 3600e3, first: +process.env.YL_CANON_DELAY || 25 * 60e3, retry: 12 * 3600e3 });
-module.exports = { bring, readHtml, canonStep, canonParse, canonView, canonFor, megaStep, megaParse, csvRows, radarFirst, stackedLines, numberedHeadings, step, sites, addSite, setSite, removeSite, lookAgain, readAgain, lists, view, owned, thisYear, readList, lineEntry, fromLines, listLinks, FILE, open };
+module.exports = { viewFast, rebuildView, bring, readHtml, canonStep, canonParse, canonView, canonFor, megaStep, megaParse, csvRows, radarFirst, stackedLines, numberedHeadings, step, sites, addSite, setSite, removeSite, lookAgain, readAgain, lists, view, owned, thisYear, readList, lineEntry, fromLines, listLinks, FILE, open };

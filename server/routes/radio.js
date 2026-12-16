@@ -98,7 +98,7 @@ module.exports = async function radioRoutes(req, res, { url, p }) {
   if (p.startsWith('/api/radio/year-lists')) {
     const YL = require('../services/yearlists'), q = Object.fromEntries(url.searchParams), year = +q.year || YL.thisYear();
     try {
-      if (p === '/api/radio/year-lists' && req.method === 'GET') return send(res, 200, { ...(await YL.view(year)), sitesList: YL.sites(), other: YL.lists(year).other });
+      if (p === '/api/radio/year-lists' && req.method === 'GET') return send(res, 200, { ...(await YL.viewFast(year)), sitesList: YL.sites(), other: YL.lists(year).other });
       if (p === '/api/radio/year-lists/lists') return send(res, 200, YL.lists(year));
       if (p === '/api/radio/year-lists/canon') return send(res, 200, YL.canonView({ decade: +q.decade || null }));
       if (p === '/api/radio/year-lists/bring' && req.method === 'POST') { const b = await readJson(req, 5 * 1024 * 1024); return send(res, 200, await YL.bring({ ...b, year: +b.year || year })); }

@@ -76,9 +76,18 @@ function pastWeeks(now) {
   }
   return out;
 }
+// kept a few minutes (2026-12-15, "make it feel fast"): opening Today again shows the last answer at once, and an
+// answer older than that is still shown while a fresh one is worked out for next time; a new day starts over
+let memo = null, making = null;
 async function today({ now = Date.now() } = {}) {
+  if (process.env.TODAY_FRESH === '1' || now !== undefined && Math.abs(now - Date.now()) > 60e3) return build({ now });
+  const fresh = () => (making = making || build({ now: Date.now() }).then(v => { memo = { at: Date.now(), v }; return v; }).finally(() => { making = null; }));
+  if (memo && memo.v.day === iso(Date.now())) { if (Date.now() - memo.at > 3 * 60e3) fresh().catch(() => {}); return memo.v; }
+  return fresh();
+}
+async function build({ now = Date.now() } = {}) {
   const [rd, wl, ky, rel] = await Promise.all([safe(radar, null), safe(wantlist, []), safe(() => kexpYours(now), []), safe(() => released(now), [])]);
   const past = (() => { try { return pastWeeks(now); } catch { return []; } })();
   return { day: iso(now), friday: weekday(now) === 'Fri', radar: rd, wantlist: wl, kexp: ky, released: rel, past };
 }
-module.exports = { today, _test: { pastWeeks, kexpYours } };
+module.exports = { today, _forget: () => { memo = null; }, _test: { pastWeeks, kexpYours } };

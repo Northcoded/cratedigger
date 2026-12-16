@@ -985,3 +985,14 @@ whether the person has a key to Music (`/api/app/member`), remembered for when t
   sites, and real cover art in the discography shelf. It would also settle the audit's open point: the signatures
   that redraw album covers (dark-side, unknown-pleasures, discovery, pepper, kid-a, starman) could use the real
   covers, shown as they are and credited, instead.
+- (2026-12-15) Making it feel fast (the user picked 2 of "what would you improve"), first round:
+  - Year-end lists open from an answer worked out ahead of time (yl_kept in yearlists.db; job 'year-lists-view'
+    every 30 min when lists were read since, or every 4 hours); was ~6 s worked out on the spot. Your own changes
+    (a site left out or removed, a list brought in) clear it so they show at once.
+  - Today keeps its answer 3 minutes and works a fresh one out in the background after that (new day: fresh).
+  - In the browser, the same /api/ address asked for at once (follows, Want to hear… as the app opens) goes as one
+    request, each caller getting its own copy (core.js, plain GETs only, not streams).
+  - Problems → Slow shows the slowest pages since the server started: every request timed by its path (numbers and
+    ids folded), typical and slowest. Next: look at that list on the box and fix what's at the top.
+  - Measured here (empty data, desktop): about 1.1 MB of code (before compression) and 100–190 ms of script to open a
+    page. Not done yet: loading each page's code only when it's opened (the bundle loads every page up front).

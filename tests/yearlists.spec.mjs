@@ -47,7 +47,7 @@ test.beforeAll(async () => {
   ins.run(T('2025-03-01'), 'Searows', 'Dearly Missed', 'Death in the Business of Whaling'); ins.run(T('2026-02-01'), 'Searows', 'Dearly Missed', 'Death in the Business of Whaling');
   ins.run(T('2026-05-01'), 'Lambchop', 'Punching the Clown', 'Punching the Clown (Deluxe Edition)');
   k.close();
-  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, YL_TEST_ORIGIN: F + ',' + F.replace('127.0.0.1', 'localhost'), YL_RANKING_SITES: 'localhost', YL_BUILTIN: '0', YL_YEAR: '2026', YL_GAP_MS: '10', YL_STEP_HERE: '1', OLLAMA_URL: F, ANTHROPIC_API_KEY: '', CHARTS: '0', KEXP_LOG: '1', KEXP_API: F, KEXP_BACKFILL_DAYS: '0', RADIO_HISTORY: '0', STATIONS: '0', PITCHFORK: '0', RPM: '0' }, stdio: 'ignore' });
+  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, YL_TEST_ORIGIN: F + ',' + F.replace('127.0.0.1', 'localhost'), YL_RANKING_SITES: 'localhost', YL_BUILTIN: '0', YL_YEAR: '2026', YL_GAP_MS: '10', YL_STEP_HERE: '1', YL_ALWAYS_FRESH: '1', OLLAMA_URL: F, ANTHROPIC_API_KEY: '', CHARTS: '0', KEXP_LOG: '1', KEXP_API: F, KEXP_BACKFILL_DAYS: '0', RADIO_HISTORY: '0', STATIONS: '0', PITCHFORK: '0', RPM: '0' }, stdio: 'ignore' });
   for (let i = 0; i < 150; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   globalThis.F = F;
 });
@@ -314,4 +314,29 @@ test('a list you bring in: pasted or a saved page, credited to the publication a
   await page.getByLabel('The list', { exact: true }).fill('Searows – Death in the Business of Whaling\nWet Leg – Moisturizer\nTomberlin – Projected Self');
   await page.getByRole('button', { name: 'Add the list' }).click();
   await expect(page.locator('.yl-s li', { hasText: 'The Line of Best Fit' })).toContainText('1 list read');
+});
+
+test('the page opens from the answer worked out ahead of time; your own changes show at once', async () => {
+  const { createRequire } = await import('node:module'); const require = createRequire(import.meta.url);
+  const { mkdtempSync, rmSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  const dir2 = mkdtempSync(join(tmpdir(), 'cadence-ylk-')), keep = { ...process.env };
+  Object.assign(process.env, { DATA_DIR: dir2, CI: '1', YL_BUILTIN: '0', YL_YEAR: '2026', YL_ALWAYS_FRESH: '0', YL_RANKING_SITES: 'none' });
+  try {
+    const p = require.resolve('../server/services/yearlists.js'); delete require.cache[p];
+    const Y = require(p);
+    await Y.bring({ pub: 'Treble', title: 'Top Albums of 2026', text: 'Searows – Death in the Business of Whaling\nWet Leg – Moisturizer\nTomberlin – Projected Self' });
+    expect((await Y.viewFast(2026)).lists).toBe(1);
+    // a list read in the background: the saved answer is kept until the job works it out again
+    const d = Y.open();
+    d.prepare("INSERT INTO yl_sites (id, name, start, mine) VALUES ('x', 'Other', '[]', 1)").run();
+    d.prepare("INSERT INTO yl_pages (url, site, year, status, found, read_at, title, kind) VALUES ('u', 'x', 2026, 'read', 1, ?, 'Best of 2026', 'albums')").run(Date.now());
+    d.prepare("INSERT INTO yl_entries (url, n, artist, title, kind) VALUES ('u', 1, 'Searows', 'Death in the Business of Whaling', 'albums'), ('u', 2, 'A', 'B', 'albums'), ('u', 3, 'C', 'D', 'albums')").run();
+    expect((await Y.viewFast(2026)).lists).toBe(1);
+    expect((await Y.rebuildView()).note).toContain('worked out');
+    expect((await Y.viewFast(2026)).lists).toBe(2);
+    expect(await Y.rebuildView()).toBeUndefined();                                   // nothing new: left alone
+    // something you do on the page: shows straight away
+    Y.setSite('x', { off: true });
+    expect((await Y.viewFast(2026)).lists).toBe(1);
+  } finally { Object.assign(process.env, keep); for (const k of ['YL_ALWAYS_FRESH', 'YL_RANKING_SITES']) if (!(k in keep)) delete process.env[k]; rmSync(dir2, { recursive: true, force: true }); }
 });

@@ -30,7 +30,7 @@ test.beforeAll(async () => {
   for (let i = 0; i < 3; i++) kp.run(t15 - i * 86400, 'Elbow', 'Magnificent (She Says)');
   for (let i = 0; i < 2; i++) kp.run(t15 - i * 3600, 'Feist', 'How Come You Never Go There');
   k.close();
-  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, CHARTS: '0', TRENDS: '0', KEXP_LOG: '1', KEXP_API: 'http://127.0.0.1:9', KEXP_BACKFILL_DAYS: '0', STATIONS: '0', RADIO_HISTORY: '0', YL: '0' }, stdio: 'ignore' });
+  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, TODAY_FRESH: '1', CHARTS: '0', TRENDS: '0', KEXP_LOG: '1', KEXP_API: 'http://127.0.0.1:9', KEXP_BACKFILL_DAYS: '0', STATIONS: '0', RADIO_HISTORY: '0', YL: '0' }, stdio: 'ignore' });
   for (let i = 0; i < 150; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
 });
 test.afterAll(() => { server && server.kill(); rmSync(dir, { recursive: true, force: true }); });

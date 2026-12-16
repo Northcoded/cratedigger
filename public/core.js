@@ -4,6 +4,28 @@
    Stereo's core (split from THING's on 2026-11-25; the task, client and meeting parts were taken out on 2026-12-04)
    Core: state, storage, sync, rendering, plugin host
    ========================================================= */
+/* One request for the same thing (2026-12-15, making it feel faster): when several parts of the page ask the server for
+   the same address at once (your follows, Want to hear… as the app opens), they share one request and each gets its
+   own copy of the answer. Only plain GETs to /api/ without a cancel signal; streams and live updates are left alone. */
+(function () {
+  const real = window.fetch && window.fetch.bind(window); if (!real) return;
+  const live = new Map();
+  window.fetch = function (input, init) {
+    try {
+      const url = typeof input === 'string' ? input : input && input.url;
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      if (method === 'GET' && url && !(init && (init.signal || init.body || init.cache === 'no-store')) && typeof input === 'string') {
+        const u = new URL(url, location.href);
+        if (u.origin === location.origin && /^\/api\//.test(u.pathname) && !/\/(stream|events|file)$|\/nd\/(stream|cover)|favicon|logo|image/.test(u.pathname)) {
+          const k = u.pathname + u.search;
+          if (!live.has(k)) { const p = real(input, init); live.set(k, p); const done = () => { if (live.get(k) === p) live.delete(k); }; p.then(done, done); }
+          return live.get(k).then(r => r.clone());
+        }
+      }
+    } catch (e) {}
+    return real(input, init);
+  };
+})();
 /* Problems: errors in this page are sent to the NAS's Problems log (Settings → Problems), at most once a minute per
    message, so a crash while moving around shows up there with where it happened (user, 2026-11-17). */
 (function () {

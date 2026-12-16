@@ -24,6 +24,7 @@ module.exports = async function problemsRoutes(req, res, { p }) {
   }
   if (!p.startsWith('/api/problems')) return NEXT;
   if (p === '/api/problems' && req.method === 'GET') return send(res, 200, P.list());
+  if (p === '/api/problems/speed' && req.method === 'GET') return send(res, 200, P.speed());
   if (p === '/api/problems' && req.method === 'DELETE') { P.clear(); return send(res, 200, { ok: true }); }
   if (p === '/api/problems/browser' && req.method === 'POST') {
     if (Date.now() - window0.at > 60e3) window0 = { at: Date.now(), n: 0 };

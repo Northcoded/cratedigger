@@ -32,6 +32,21 @@ function list(limit = 300) {
   for (const f of [FILE, OLD]) { try { for (const l of fs.readFileSync(f, 'utf8').split('\n')) if (l) try { out.push(JSON.parse(l)); } catch {} } catch {} }
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
+// Speed by page (2026-12-15, "make it feel fast"): every request's time, grouped by its path (numbers and ids folded),
+// since the server started; the Problems page shows the slowest so the next fixes go where the time actually goes.
+const speeds = new Map(), started = Date.now();
+const routeOf = p => String(p || '').split('?')[0].replace(/\/[0-9a-f-]{8,}(?=\/|$)/gi, '/:id').replace(/\/\d+(?=\/|$)/g, '/:n').slice(0, 80);
+function timing(method, path, ms) {
+  if (!/^\/api\//.test(path) || /\/(stream|events|file)$|\/nd\/(stream|cover)|^\/api\/(favicon|logo|image|problems)/.test(path)) return;
+  const k = method + ' ' + routeOf(path); let s = speeds.get(k);
+  if (!s) { if (speeds.size > 600) return; s = { n: 0, total: 0, max: 0, recent: [] }; speeds.set(k, s); }
+  s.n++; s.total += ms; if (ms > s.max) s.max = ms; s.recent.push(ms); if (s.recent.length > 50) s.recent.shift();
+}
+function speed(limit = 15) {
+  const mid = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)] || 0; };
+  return { since: new Date(started).toISOString(), pages: [...speeds.entries()].map(([k, s]) => ({ route: k, n: s.n, typical: mid(s.recent), slowest: s.max, avg: Math.round(s.total / s.n) }))
+    .filter(x => x.typical >= 150 || x.slowest >= 1000).sort((a, b) => b.typical * Math.log(1 + b.n) - a.typical * Math.log(1 + a.n)).slice(0, limit) };
+}
 function clear() { for (const f of [FILE, OLD]) try { fs.unlinkSync(f); } catch {} }
 
 // on start: did the last run stop without saying goodbye?
@@ -58,4 +73,4 @@ function watchCrashes(who = '', before = () => {}) {
 let currentFn = () => null;
 const current = () => { try { return currentFn(); } catch { return null; } };
 const setCurrent = fn => { currentFn = fn; };
-module.exports = { record, list, clear, startWatch, watchCrashes, setCurrent };
+module.exports = { timing, speed, record, list, clear, startWatch, watchCrashes, setCurrent };
