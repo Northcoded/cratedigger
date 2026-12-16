@@ -963,3 +963,6 @@ Phones use the kit's lowest quality; three.js and the kit load only when a foil 
   the site has none; FAVICONS_OUTSIDE=0 never asks them. Still open from the audit, the user's calls: the artist
   signatures that redraw album covers (dark-side, unknown-pleasures, discovery, pepper, kid-a, starman), and
   checking APP_PASSWORD is set on the box.
+- (2026-12-15) The user's idea: rework the old themes under the new design philosophy. Every theme file deleted
+  earlier today is back as reference only, in design/themes-reference/ (README there: what each pack was, where the
+  new look lives); not served, loaded, tested or in the image.
