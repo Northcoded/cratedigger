@@ -3,8 +3,11 @@
 Music discovery on the user's TV box (was the Synology NAS): Music Radar, Downloads, Radio, KEXP, artist pages, Want to hear, Shows, Writers,
 Said the Gramophone, Podcasts and the shared player. Split out of THING (repo nickmackenzie1/cadence) on 2026-11-25 and
 built on THING's core: `public/core.js` is now music-only, set up by `window.CADENCE_APP` in index.html (the sidebar
-lists the views; always the Life space). Written on screen as **CRATE DIGGER**, in capitals like THING.
+lists the views; always the Life space). Written on screen as **Music** since the redesign of 2026-12-13 (it was
+CRATE DIGGER, and Stereo in the House); the repo, container and image keep the cratedigger name.
 `docs/HANDOFF.md` has the user's rules and the open backlog. `docs/PLUGINS.md` covers the plugin and theme API.
+`docs/MUSIC-OVERHAUL.md` is the checklist for the redesign (playback, artist identities, artwork, shop, crate);
+`docs/ARTIST-IDENTITIES.md` explains the artist signatures and how to add one; `docs/BEETS.md` the beets hand-off.
 
 ## Rules (from the user, these override everything)
 - **No Tailscale, no Cloudflare. Never expose an app to the internet** (no Let's Encrypt HTTP challenge, no app port
@@ -50,6 +53,12 @@ The data and sync code still keep Work and Life apart (this app is always Life) 
   music.js through `server/lib/jobs-link.js`; jobs marked `{ api: true }` (Downloads, Radar scans) stay
   in music.js. Each run worth noting goes to `DATA_DIR/logs/jobs.log` (the Job log page).
 - `public/sw.js`: offline app shell. It never caches `/api/*`, login, or audio/video.
+- Pieces added in the redesign (2026-12-13 to 12-15): Music Peek (`music-peek.js`, the hover panel on any song,
+  album or artist), Press Desk (notices), record shops (`server/services/local-shop.js`: Something Else Records'
+  feed and full vinyl inventory), artist signatures (in `artist.js` and `core.css`), Identity Studio
+  (`artist-identity.js`, approved looks saved on the server). Identity Studio's site scans come from **Chameleon**,
+  the user's own private service (repo nickmackenzie1/chameleon, on the box, reached at `CHAMELEON_URL` with
+  `CHAMELEON_API_TOKEN` through `server/services/chameleon.js`); nothing from a scanned site runs in Music.
 - Outbound fetches go through `safeFetch` (public hosts only); addresses the user types for services on their own
   network (slskd, SABnzbd, NZBGet) are fetched directly.
 
@@ -69,4 +78,6 @@ machines that pull instead of build (the TV box, via Arcane).
 - Docker Hub is blocked in the agent workspace, so image builds can't be tested here; the NAS precheck build catches failures.
 
 ## Commits
-Commit to `main` with a one-line message saying what changed for the user. Keep reformatting in its own commit.
+Commit to `main` with a one-line message saying what changed for the user, in plain words (not "Map identity tokens
+to bounded visual systems"). Bump the version before each push, once per push, and don't push the same commit twice.
+Keep reformatting in its own commit.

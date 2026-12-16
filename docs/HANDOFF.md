@@ -929,3 +929,29 @@ Phones use the kit's lowest quality; three.js and the kit load only when a foil 
     alternate lines) or choose a page saved from a site that blocks Stereo; credited to the publication you name (a
     site "added by you", removable), read like any list (AI last, checked against what you gave), counted once;
     bringing the same list again replaces it.
+- (2026-12-15) Catching up the notes on 2026-12-13 to 12-15 (192 commits made outside these Claude sessions, notes
+  not kept at the time; versions 0.13.107 to 0.13.111):
+  - The redesign: the app is **Music** on screen; mustard screen-print look, dark by default; eight destinations in a
+    numbered record-label sidebar; Today rebuilt as Daily Dig (an editorial front page from real discovery and vinyl
+    data); Press Desk replaces the notification island (newsprint history, read controls); the old theme packs
+    retired from the runtime (Theme Lab and a set of skins came first, then were folded in).
+  - Music Peek: hover or tap any song, album or artist for discography, tracklist and the Get/Want buttons.
+  - Record shops: Something Else Records, every 15 minutes from its feed plus an opt-in full vinyl inventory scan;
+    price history, restock and price-drop alerts for wanted records, a shortlist with a CAD total, matches with
+    recent KEXP plays and collection gaps, personalised crates; shop changes go to Press Desk with artwork.
+  - Artist pages: signatures for particular artists (the Hip's Kingston concert archive, QOTSA desert radio,
+    Pink Floyd, Radiohead, Bowie, Daft Punk and more; docs/ARTIST-IDENTITIES.md); discographies as record shelves,
+    sleeves that open with spinning vinyl; hi-fi spectrum and VU meters from the player's (opt-in) audio analysis;
+    colours taken from the artwork.
+  - Identity Studio: a look for any other artist from their official site, scanned by Chameleon (the user's own
+    private service, repo nickmackenzie1/chameleon: computed styles and a screenshot, Ollama suggests design
+    settings from the measurements only); side-by-side versions, approve or reset; hand-made signatures win.
+  - Downloads as a dashboard grouped by status; scheduler caps jobs running at once and runs manual ones first,
+    stuck workers recover.
+  - To check (Claude, 2026-12-15): some signature graphics (a Pink Floyd prism, Daft Punk "optical chrome", an
+    original QOTSA-style desert poster) come close to redrawing album art, which the themes rule in CLAUDE.md says
+    Claude doesn't do; images the user uploaded (the QOTSA artwork) are fine. The user's call.
+  - Chameleon's README says screenshot/vision analysis isn't implemented, but src/interpret.js has a vision path,
+    and it still says "Music's NAS" (everything is on the box). Its repo isn't attached here, so not changed.
+  - Fixed in CLAUDE.md: the on-screen name, the new pieces and docs, and the commit rules (plain messages, one
+    version bump per push, no duplicate pushes).
