@@ -3,8 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { MIME, PASSWORD, PUBLIC_DIR } = require('./config');
-const { OPEN, authorized, sameOrigin } = require('./lib/auth');
+const { MIME, PUBLIC_DIR } = require('./config');
+const { OPEN, authOn, authorized, sameOrigin } = require('./lib/auth');
 const { NEXT, send } = require('./lib/http');
 const { TLS, sendCA } = require('./lib/tls');
 const bundle = require('./lib/bundle');
@@ -62,7 +62,7 @@ async function handle(req, res) {
         return res.end();
       }
     }
-    if (leaf === '/login' && PASSWORD && authorized(req)) { res.writeHead(302, { Location: './', 'Cache-Control': 'no-store' }); return res.end(); }
+    if (leaf === '/login' && authOn() && authorized(req)) { res.writeHead(302, { Location: './', 'Cache-Control': 'no-store' }); return res.end(); }
 
     // the API, in order: the first route that answers wins
     for (const route of API) if (await route(req, res, ctx) !== NEXT) return;

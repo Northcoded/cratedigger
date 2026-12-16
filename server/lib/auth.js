@@ -5,6 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { DATA_DIR, PASSWORD, USERNAME } = require('../config');
+const oidc = require('./oidc');
+// sign-in is on when there's a password, Pocket ID, or both (the password stays as the way in if Pocket ID is down)
+const authOn = () => !!PASSWORD || oidc.configured();
 
 // ---- login: cookie sessions (stored hashed in data/sessions.json), Basic auth still accepted for scripts ----
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
@@ -33,7 +36,7 @@ function safeEq(a, b) { const x = Buffer.from(sha(String(a))), y = Buffer.from(s
 // even a correct password is refused, and every wrong one counts toward the lock
 function basicOK(req) {
   const h = req.headers.authorization || '';
-  if (!h.startsWith('Basic ')) return false;
+  if (!h.startsWith('Basic ') || !PASSWORD) return false;
   const ip = req.socket.remoteAddress || '?';
   if (lockedFor(ip)) return false;
   const [u, ...p] = Buffer.from(h.slice(6), 'base64').toString().split(':');
@@ -42,7 +45,7 @@ function basicOK(req) {
   if (ok) fails.delete(ip); else { const f = fails.get(ip), tag = sha(h); if (!f || f.last !== tag) { noteFail(ip); fails.get(ip).last = tag; } }
   return ok;
 }
-function authorized(req) { return !PASSWORD || !!session(req) || basicOK(req); }
+function authorized(req) { return !authOn() || !!session(req) || basicOK(req); }
 // brute-force guard: per address, doubling lockout after 5 misses (max 15 min)
 const fails = new Map();
 function lockedFor(ip) { const f = fails.get(ip); return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0; }
@@ -58,7 +61,8 @@ function sameOrigin(req) {
 }
 // pages and files you can load before signing in
 const OPEN = new Set(['/login', '/login.html', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-32.png', '/icons/icon-192.png', '/icons/icon-512.png', '/api/login', '/api/logout', '/api/whoami']);
-function createSession(tok, keep, ua) { sessions[sha(tok)] = { created: Date.now(), seen: Date.now(), exp: Date.now() + (keep ? LONG : SHORT), keep, ua }; saveSessions(); }
+// user: the Pocket ID email when signed in that way (shown in the app), none for the shared password
+function createSession(tok, keep, ua, user) { sessions[sha(tok)] = { created: Date.now(), seen: Date.now(), exp: Date.now() + (keep ? LONG : SHORT), keep, ua, ...(user ? { user } : {}) }; saveSessions(); }
 function dropSession(id) { delete sessions[id]; saveSessions(); }
 
-module.exports = { COOKIE, LONG, OPEN, PW_TAG, SESSIONS_FILE, SHORT, authorized, basicOK, cookies, createSession, dropSession, fails, lockedFor, noteFail, safeEq, sameOrigin, saveSessions, sessTimer, session, sessions, setCookie, sha };
+module.exports = { authOn, COOKIE, LONG, OPEN, PW_TAG, SESSIONS_FILE, SHORT, authorized, basicOK, cookies, createSession, dropSession, fails, lockedFor, noteFail, safeEq, sameOrigin, saveSessions, sessTimer, session, sessions, setCookie, sha };

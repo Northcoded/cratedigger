@@ -38,7 +38,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,va
 .show:hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
 .keep{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text);font-weight:500;margin:4px 0 20px;cursor:pointer;user-select:none}
 .keep input{width:16px;height:16px;accent-color:var(--accent);margin:0}
-.go{width:100%;height:46px;border:0;border-radius:11px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
+.go{text-decoration:none;width:100%;height:46px;border:0;border-radius:11px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
 .go:hover{filter:brightness(1.08)}.go:active{transform:scale(.99)}
 .go[disabled]{opacity:.6;cursor:default}
 .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
@@ -51,6 +51,14 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,va
 .conn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .conn.ok{color:var(--ok)}.conn.warn{color:var(--warn)}
 .conn a{color:inherit;font-weight:600}
+/* Pocket ID: one button, with the shared password tucked underneath as the way in if Pocket ID is down */
+.pid{display:none}.has-pid .pid{display:block}
+.has-pid #f{display:none}.has-pid.show-pw #f{display:block;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alt{display:block;width:100%;margin-top:12px;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:8px}
+.alt:hover{color:var(--text)}.has-pid.show-pw .alt,.no-pw .alt{display:none}
+.note{min-height:0;margin:12px 0 0;font-size:13.5px;color:var(--muted);text-align:center}
+.note:empty{display:none}
 </style>
 </head>
 <body>
@@ -58,7 +66,12 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,va
 <main class="card" id="card">
   <img class="logo" src="favicon.svg" alt="">
   <h1>Welcome back</h1>
-  <p class="sub">Sign in to Stereo</p>
+  <p class="sub">Sign in to Music</p>
+  <div class="pid">
+    <a class="go" id="pid" href="api/auth/oidc/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></svg><span>Sign in with your passkey</span></a>
+    <p class="note" id="note" role="status"></p>
+    <button type="button" class="alt" id="alt">Use the password instead</button>
+  </div>
   <form id="f" autocomplete="on" novalidate>
     <div class="f"><label for="u">Username</label><input type="text" id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
     <div class="f pw"><label for="p">Password</label><input type="password" id="p" name="password" autocomplete="current-password" required><button type="button" class="show" id="show" aria-label="Show password">Show</button></div>
@@ -87,7 +100,20 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,va
     else { c.className = 'conn warn'; c.innerHTML = warn + 'Not encrypted' + (info && info.httpsPort ? ` · <a href="https://${location.hostname}:${info.httpsPort}/login">use HTTPS</a>` : ''); }
   }
   conn();
-  fetch('api/whoami', { cache: 'no-store' }).then(r => r.json()).then(w => { if (!w.auth || w.signedIn) location.replace(target()); }).catch(() => {});
+  // Pocket ID: the passkey button goes first; with no error to show, go straight there (one tap fewer for the family)
+  const NOTES = { cancelled: 'The sign-in didn’t finish. Nothing changed.', failed: 'That sign-in didn’t check out. Try again.', notallowed: 'That Pocket ID account doesn’t have a key to Music. Ask whoever runs the House.', unreachable: 'Pocket ID can’t be reached right now. You can use the password instead.' };
+  const err = q.get('error');
+  $('#pid').href = 'api/auth/oidc/login' + (next ? '?next=' + encodeURIComponent('/' + next) : '');
+  $('#alt').onclick = () => { document.body.classList.add('show-pw'); ($('#u').value ? $('#p') : $('#u')).focus(); };
+  fetch('api/whoami', { cache: 'no-store' }).then(r => r.json()).then(w => {
+    if (!w.auth || w.signedIn) return location.replace(target());
+    if (!w.oidc) return;
+    document.body.classList.add('has-pid');
+    if (!w.password) document.body.classList.add('no-pw');
+    if (err) { $('#note').textContent = NOTES[err] || NOTES.failed; if (err === 'unreachable' && w.password) document.body.classList.add('show-pw'); }
+    else if (q.has('out')) $('#note').textContent = 'Signed out.';
+    else if (!q.has('password')) location.replace($('#pid').href);
+  }).catch(() => {});
 
   $('#show').onclick = () => { const p = $('#p'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('#show').textContent = on ? 'Hide' : 'Show'; $('#show').setAttribute('aria-label', on ? 'Hide password' : 'Show password'); p.focus(); };
 

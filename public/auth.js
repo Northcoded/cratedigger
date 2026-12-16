@@ -34,6 +34,6 @@
   window.CadenceAuth = {
     async signOut() { try { await real('api/logout', { method: 'POST' }); } catch (e) {}
       try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); r && r.active && r.active.postMessage('cadence-clear-shell'); } catch (e) {}   // drop the offline copy too
-      location.replace('login'); },
+      location.replace('login?out=1'); },   // ?out: the sign-in page waits instead of going straight back to Pocket ID
   };
 })();

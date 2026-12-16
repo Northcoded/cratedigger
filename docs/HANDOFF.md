@@ -966,3 +966,15 @@ Phones use the kit's lowest quality; three.js and the kit load only when a foil 
 - (2026-12-15) The user's idea: rework the old themes under the new design philosophy. Every theme file deleted
   earlier today is back as reference only, in design/themes-reference/ (README there: what each pack was, where the
   new look lives); not served, loaded, tested or in the image.
+
+
+## Sign in with Pocket ID (user, 2026-12-15)
+The House's sign-in is now Pocket ID (passkeys) at id.mackenzie.house; see lifesuite-hub `docs/HANDOFF.md`. Music is its
+own Pocket ID client: `server/lib/oidc.js` (same module as the Hub's), routes `/api/auth/oidc/login` and
+`/api/auth/oidc/callback` in `server/routes/auth.js`. The sign-in page goes straight to Pocket ID unless there's
+something to say (`?error=`, `?out=1` after signing out, `?password`); the shared password stays underneath as the way
+in when Pocket ID is down. The callback answers with a tiny page that moves on, because the session cookie is
+SameSite=Strict and a redirect at the end of a trip from another site wouldn't carry it. `OIDC_ALLOWED_EMAILS`
+limits who gets in. Tests: `tests/oidc.spec.mjs` (a fake Pocket ID on another site, real browser). Next: ask the Hub
+whether the person has a key to Music (`/api/app/member`), remembered for when the Hub is down.
+
