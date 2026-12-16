@@ -978,3 +978,10 @@ SameSite=Strict and a redirect at the end of a trip from another site wouldn't c
 limits who gets in. Tests: `tests/oidc.spec.mjs` (a fake Pocket ID on another site, real browser). Next: ask the Hub
 whether the person has a key to Music (`/api/app/member`), remembered for when the Hub is down.
 
+- (2026-12-15) The user's idea, concept for now: artist pages built from the artist's actual artwork (album covers,
+  photos, the official site's imagery) with the page's colours pulled from it, rather than drawn signatures. Pieces
+  already there to build on: the artwork colour engine (local palette extraction with a safe fallback, used on Daily
+  Dig, Music Peek and the artist hero), the header colour taken from the band photo, Chameleon's scans of official
+  sites, and real cover art in the discography shelf. It would also settle the audit's open point: the signatures
+  that redraw album covers (dark-side, unknown-pleasures, discovery, pepper, kid-a, starman) could use the real
+  covers, shown as they are and credited, instead.
