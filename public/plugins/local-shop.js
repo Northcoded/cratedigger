@@ -17,6 +17,24 @@
     ['vinyl', 'Confirmed vinyl', x => x.format === 'vinyl'],
   ];
 
+  function exportCsv(items, snapshot, shortlist, scope) {
+    const preferred = ['artist','title','price','kind','format','condition','grades','pressingYear','country','tags','url','cover','raw','want','own','collectionGap','kexpPlays','recommendationScore','recommendationReasons','change','changedAt'];
+    const keys = [...new Set([...preferred, ...items.flatMap(x => Object.keys(x))])];
+    const cell = value => {
+      let v = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+      if (typeof value !== 'number' && /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(v)) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
+    };
+    const row = values => values.map(cell).join(',');
+    const csv = [row([...keys,'export_currency','export_shortlisted','export_snapshot_at','export_inventory_at','export_stale','export_scope']), ...items.map(x => row([...keys.map(k => x[k]),'CAD',shortlist.has(x.url),snapshot.at ? new Date(snapshot.at).toISOString() : '',snapshot.inventoryAt ? new Date(snapshot.inventoryAt).toISOString() : '',!!snapshot.stale,scope]))].join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF',csv], {type:'text/csv;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'something-else-records-' + scope + '-' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function card(x) {
     const grades = x.grades || [];
     const tags = [x.want && 'Wantlist match', x.own && 'On your shelf',
@@ -79,7 +97,7 @@
           <p>${items.length} vinyl listings · Prices in CAD · ${d.inventoryAt ? 'Full catalogue snapshot' : 'Recent arrivals feed — full catalogue not yet scanned'}${stamp ? ' · ' + (d.stale ? 'Cached ' : 'Checked ') + E(stamp) : ''}</p></div>
           <button class="btn" data-crate="local">Flip through vinyl</button></section>
           ${!d.inventoryAt ? `<p class="muted">New and used catalogue counts become available after the first successful inventory scan. Feed listings may have unknown condition.</p>` : ''}<details class="ls-scan" ${d.scan&&!d.inventoryAt?'open':''}><summary>Latest catalogue scan</summary><div data-ls-scan></div></details><div class="ls-filters">${filters.map(([id,label,match]) => `<button data-ls-filter="${id}">${label} <b>${items.filter(match).length}</b></button>`).join('')}</div>
-          <div class="ls-controls"><input data-shop-search placeholder="Search artist, album, pressing or condition" aria-label="Search vinyl"><input data-shop-price type="number" min="0" placeholder="Max CAD" aria-label="Maximum price"><button class="btn" data-shop-save>Save search</button><select data-shop-saved aria-label="Saved searches"><option value="">Saved searches</option></select><button class="btn" data-shop-shortlist>Shopping shortlist</button></div>
+          <div class="ls-controls"><input data-shop-search placeholder="Search artist, album, pressing or condition" aria-label="Search vinyl"><input data-shop-price type="number" min="0" placeholder="Max CAD" aria-label="Maximum price"><button class="btn" data-shop-export>Export CSV · all vinyl</button><button class="btn" data-shop-export-filtered>Export filtered CSV</button><button class="btn" data-shop-save>Save search</button><select data-shop-saved aria-label="Saved searches"><option value="">Saved searches</option></select><button class="btn" data-shop-shortlist>Shopping shortlist</button></div>
           <div class="ls-grid"></div><button class="btn" data-shop-more>Show more records</button>
           <details class="ls-review"><summary>Metadata review (${(d.metadataReview||[]).length})</summary>${(d.metadataReview||[]).map(x=>`<section data-review="${E(x.raw)}"><p>${E(x.raw)}</p><label>Artist <input data-review-artist value="${E(x.suggestion?.artist||'')}"></label><label>Album <input data-review-title value="${E(x.suggestion?.title||'')}"></label><button class="btn" data-review-action="approve">Approve</button><button class="btn" data-review-action="reject">Reject</button><button class="btn" data-review-action="retry">Retry</button><small role="status"></small></section>`).join('')||'<p>No pending suggestions.</p>'}</details><details class="ls-history"><summary>Inventory changes</summary>${(d.events||[]).slice(0,50).map(x=>`<p>${E(x.type)} · ${E(x.artist)} — ${E(x.title)} ${E(x.from||'')} ${x.to?'→ '+E(x.to):''} · ${new Date(x.at).toLocaleDateString()}</p>`).join('')}</details>
           <style>.ls-card .ls-info{display:grid;grid-template-columns:minmax(100px,42%) minmax(0,1fr);gap:14px;align-items:start}.ls-card .ls-jacket{width:100%;height:auto;aspect-ratio:1;border-radius:2px}.ls-card .ls-jacket img{width:100%;height:100%;object-fit:contain}.ls-card footer{margin-top:auto}.ls-scan{margin:12px 0;padding:12px;border:1px solid var(--line)}.ls-scan-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.ls-scan-records>div{display:flex;align-items:center;gap:10px;padding:6px;background:var(--panel)}.ls-scan-records img{width:42px;height:42px;object-fit:cover}.ls-scan-records small{margin-left:auto}.ls-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.ls-controls input,.ls-controls select{padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px}.ls-controls input:first-child{flex:1;min-width:200px}.ls-history{margin:24px 0}.ls-card [data-short]{margin:8px 0}</style>
@@ -97,15 +115,21 @@
         let shortOnly=false;
         const fillSaved=()=>{select.innerHTML='<option value="">Saved searches</option>'+saved.map((x,i)=>'<option value="'+i+'">'+E(x.query||'All vinyl')+' · '+E(x.ceiling||'Any price')+'</option>').join('')};
         fillSaved();
-        const apply=()=>{
+        const filtered=()=>{
           const match=filters.find(([id])=>id===active)[2];
-          const found=items.filter(x=>match(x)&&(!shortOnly||shortlist.has(x.url))&&(!query||[x.artist,x.title,x.raw,x.country,x.condition].join(' ').toLowerCase().includes(query.toLowerCase()))&&(!ceiling||(x.price&&Number(x.price.replace(/[^0-9.]/g,''))<=Number(ceiling))));
+          return items.filter(x=>match(x)&&(!shortOnly||shortlist.has(x.url))&&(!query||[x.artist,x.title,x.raw,x.country,x.condition].join(' ').toLowerCase().includes(query.toLowerCase()))&&(!ceiling||(x.price&&Number(x.price.replace(/[^0-9.]/g,''))<=Number(ceiling))));
+        };
+        const apply=()=>{
+          const found=filtered();
+          el.querySelector('[data-shop-export-filtered]').textContent='Export filtered CSV ('+found.length+')';
           grid.innerHTML=found.slice(0,limit).map(x=>card(x).replace('</article>','<button class="btn sm" data-short="'+E(x.url)+'">'+(shortlist.has(x.url)?'Remove from shortlist':'Add to shortlist')+'</button></article>')).join('');
           el.querySelector('.ls-empty').hidden=!!found.length;
           el.querySelector('[data-shop-more]').hidden=found.length<=limit;
           el.querySelector('[data-shop-shortlist]').textContent=(shortOnly?'Show all vinyl · ':'Shopping shortlist ')+'('+shortlist.size+') · C$'+items.filter(x=>shortlist.has(x.url)&&Number.isFinite(amount(x))).reduce((n,x)=>n+amount(x),0).toFixed(2);
           for(const b of el.querySelectorAll('[data-ls-filter]'))b.setAttribute('aria-pressed',String(b.dataset.lsFilter===active));
         };
+        el.querySelector('[data-shop-export]').onclick=()=>exportCsv(items,d,shortlist,'all');
+        el.querySelector('[data-shop-export-filtered]').onclick=()=>exportCsv(filtered(),d,shortlist,'filtered');
         search.oninput=()=>{query=search.value;limit=60;apply()};
         price.oninput=()=>{ceiling=price.value;limit=60;apply()};
         el.querySelector('[data-shop-more]').onclick=()=>{limit+=60;apply()};
