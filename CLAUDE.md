@@ -46,7 +46,8 @@ The data and sync code still keep Work and Life apart (this app is always Life) 
 
 ## Layout
 - `public/core.js` + `core.css`: the core (one IIFE). `public/plugins/*.js`: everything else, registered with
-  `Cadence.registerPlugin({id, name, setup(api)})`. Themes: `CadenceThemes.register({...})`.
+  `Cadence.registerPlugin({id, name, setup(api)})`. The theme packs (`themes*.js`, `house.js`) were retired in the
+  redesign and deleted on 2026-12-15; the look lives in `core.css` and the artist signatures.
 - `server.js` + `server/`: Node 22, no npm dependencies. Storage is `node:sqlite`. The music side (Radar, Radio, KEXP,
   Downloads) runs in its own process (`server/music.js`, proxied by `server/lib/music-proxy.js`).
   Its background work (collectors, imports, rebuilds) runs in a third process, `server/jobs.js`, started and watched by

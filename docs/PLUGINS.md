@@ -73,6 +73,9 @@ Options for `show`: `title`, `sub`, `icon` + `color`, `image` (HTML, e.g. an ava
 
 ## Themes (`window.CadenceThemes`)
 
+**Retired (2026-12-15):** the theme packs and `themes.js` were deleted after the Music redesign; nothing registers
+themes now. Kept below for history, and in case THING (which still has them) is the one being worked on.
+
 The Themes plugin is a small engine that every plugin can use. A theme is a set of design tokens (CSS variables)
 plus optional CSS, fonts, stylesheets and effects. The active theme is synced like everything else.
 

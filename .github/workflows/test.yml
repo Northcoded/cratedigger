@@ -51,14 +51,6 @@ jobs:
       # the RPM pages are read with pdftotext and tesseract, as in the image (Dockerfile); without them rpm.spec fails
       - run: sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr
       - run: npx playwright test --shard=${{ matrix.shard }}/3
-      # a picture of every theme plus report.json (tests/themes-health.spec.mjs), to look through after a look change
-      - if: always()
-        uses: actions/upload-artifact@v5
-        with:
-          name: themes-${{ matrix.shard }}
-          path: test-results/themes/
-          retention-days: 14
-          if-no-files-found: ignore
 
   # only when every shard is green
   release:

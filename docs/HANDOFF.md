@@ -955,3 +955,11 @@ Phones use the kit's lowest quality; three.js and the kit load only when a foil 
     and it still says "Music's NAS" (everything is on the box). Its repo isn't attached here, so not changed.
   - Fixed in CLAUDE.md: the on-screen name, the new pieces and docs, and the commit rules (plain messages, one
     version bump per push, no duplicate pushes).
+- (2026-12-15) From the audit (user: "do 4 5 and favs"): the retired theme packs deleted (themes*.js, house.js, their
+  four specs, the two build scripts, the CI step that uploaded theme pictures, and their vendor assets: 98.css,
+  system.css, css-doodle, NeoBrutalism, Tufte, daisyUI and 55 fonts); kept the three fonts the podcast player uses,
+  with their licences and a short CREDITS.md. Deleted the stray 2-byte public/qotsa-desert.png. Favicons: the site's
+  own /favicon.ico (then apple-touch-icon, favicon.png) first, through safeFetch; DuckDuckGo then Google only when
+  the site has none; FAVICONS_OUTSIDE=0 never asks them. Still open from the audit, the user's calls: the artist
+  signatures that redraw album covers (dark-side, unknown-pleasures, discovery, pepper, kid-a, starman), and
+  checking APP_PASSWORD is set on the box.
