@@ -1004,3 +1004,8 @@ whether the person has a key to Music (`/api/app/member`), remembered for when t
   The bigger model could make the behind-the-scenes AI (Radar names, song matching, RPM pages, list pages) more
   accurate, but on the RX 580 (8 GB) it would run mostly on the CPU: try it for a day and compare the Job log times
   and the AI corrections. The MCP and web UI parts are for Open WebUI (which already takes MCP tools), not Music.
+- (2026-12-17) Citizen Freak (the Museum of Canadian Music, citizenfreak.com): the user asked and they gave permission
+  to use it. Its lists (Top 1000 Canadian Albums /playlists/7, Singles /playlists/8, Top 100 /playlists/196…) are
+  unranked tables of tracks (Artist, Track, Title = the album), the rest loaded by a "MORE"/"ALL" button. Would add
+  Canadian deep cuts to the All time tab ("on the list", no place) with a Canadian filter. Left for now (user: "Nah
+  I'm good"); if picked up, ask them for a spreadsheet, or have the user save the ALL page so the reader matches it.
