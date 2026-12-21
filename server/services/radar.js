@@ -336,7 +336,12 @@ if (!process.env.CI) {   // the token can arrive later (Settings → Connections
 // (MusicBrainz, then the Cover Art Archive, one a second) and come back on the next ask
 async function art(items = []) {
   await load(); const C = await import(pathToFileURL(path.join(__dirname, 'radar', 'lib', 'coverart.mjs')).href), out = {};
-  for (const x of (Array.isArray(items) ? items : []).slice(0, 200)) { const a = C.artFor(String(x.artist || ''), String(x.title || '')); if (a && a.img) out[String(x.artist) + '|' + String(x.title)] = { img: a.img, year: a.date ? String(a.date).slice(0, 4) : null }; }
+  const { knownAlbumId } = await import(pathToFileURL(path.join(__dirname, 'radar', 'lib', 'album-id.mjs')).href);
+  for (const x of (Array.isArray(items) ? items : []).slice(0, 200)) {
+    const artist = String(x.artist || ''), title = String(x.title || ''), a = C.artFor(artist, title);
+    const releaseGroupMbid = knownAlbumId(artist, title);
+    if (a?.img || releaseGroupMbid) out[artist + '|' + title] = { img: a?.img || null, year: a?.date ? String(a.date).slice(0, 4) : null, releaseGroupMbid };
+  }
   return out;
 }
 async function libraryPlays() {

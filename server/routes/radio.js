@@ -100,6 +100,13 @@ module.exports = async function radioRoutes(req, res, { url, p }) {
     try {
       if (p === '/api/radio/year-lists' && req.method === 'GET') return send(res, 200, { ...(await YL.viewFast(year)), sitesList: YL.sites(), other: YL.lists(year).other });
       if (p === '/api/radio/year-lists/lists') return send(res, 200, YL.lists(year));
+      if (p === '/api/radio/year-lists/polaris' && req.method === 'GET') {
+        const P = require('../services/polaris'), v = P.view(+q.year || null);
+        const rows = require('../lib/no-country').scrub(v.rows);
+        if (q.matches === '1') return send(res, 200, { year: v.year, ...(await P.matches(rows)) });
+        const ids = await import('../services/radar/lib/album-id.mjs').catch(() => null);
+        return send(res, 200, { ...v, rows: ids ? rows.map(r => ({ ...r, releaseGroupMbid: ids.knownAlbumId(r.artist, r.title) })) : rows });
+      }
       if (p === '/api/radio/year-lists/canon') return send(res, 200, YL.canonView({ decade: +q.decade || null }));
       if (p === '/api/radio/year-lists/bring' && req.method === 'POST') { const b = await readJson(req, 5 * 1024 * 1024); return send(res, 200, await YL.bring({ ...b, year: +b.year || year })); }
       if (p === '/api/radio/year-lists/owned' && req.method === 'POST') { const b = await readJson(req); return send(res, 200, await YL.owned(Array.isArray(b.items) ? b.items.slice(0, 500) : [])); }

@@ -531,13 +531,31 @@ async function owned(list = []) {
 // which records are in the music folder (Artist/Album folders), for many at once: one pass over what's there
 async function ownedAlbums(list = []) {
   if (!lib.at || Date.now() - lib.at > 6 * 3600e3) await lib.scan();
-  const folders = new Map();
-  for (const r of new Set(lib.items.values())) { const p = r.split('/'); if (p.length >= 3) { const k = norm(p[0]); if (!folders.has(k)) folders.set(k, new Set()); folders.get(k).add(norm(p[1])); } }
-  const out = {};
-  for (const x of arr(list).slice(0, 1000)) {
-    const have = folders.get(norm(x.artist)); if (!have) continue;
-    const nb = norm(String(x.title || '').replace(/\s*\([^)]*\)\s*$/, '')); if (!nb) continue;
-    for (const f of have) if (f.includes(nb)) { out[key(x.artist, x.title)] = { album: true }; break; }
+  const { ambiguousAlbum, knownAlbumId } = await import('./radar/lib/album-id.mjs');
+  const folders = new Map(), out = {};
+  const picks = arr(list).slice(0, 1000).map(x => ({ ...x, id: knownAlbumId(x.artist, x.title) }));
+  const wanted = new Set(picks.map(x => x.id).filter(Boolean)), linked = new Set(), seen = new Set();
+  for (const r of new Set(lib.items.values())) {
+    const [artist, title, file] = r.split('/');
+    if (!file) continue;
+    const folder = artist + '/' + title;
+    if (seen.has(folder)) continue;
+    seen.add(folder);
+    const id = wanted.size ? knownAlbumId(artist, title) : null;
+    if (id && wanted.has(id)) linked.add(id);
+    const k = norm(artist); if (!folders.has(k)) folders.set(k, new Map());
+    folders.get(k).set(norm(title), { id, title });
+  }
+  for (const x of picks) {
+    if (x.id && linked.has(x.id)) { out[key(x.artist, x.title)] = { album: true, releaseGroupMbid: x.id }; continue; }
+    const have = folders.get(norm(x.artist)); if (!have || ambiguousAlbum(x.artist, x.title)) continue;
+    const nb = norm(x.title); if (!nb) continue;
+    // Never infer that an unrelated title containing this one is the same album.
+    const exact = have.get(nb), edition = exact || [...have.values()].find(({ title }) =>
+      norm(title.replace(/\s*[([](?:deluxe|expanded|remaster(?:ed)?|[0-9]{4} remaster|anniversary)\b[^)\]]*[)\]]$/i, '')) === nb);
+    if (edition && (!x.id || !edition.id || x.id === edition.id)) {
+      out[key(x.artist, x.title)] = { album: true, ...(x.id ? { releaseGroupMbid: x.id } : {}) };
+    }
   }
   return out;
 }

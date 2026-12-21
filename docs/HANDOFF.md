@@ -1063,3 +1063,19 @@ do not merge on bare title or count syndicated copies as independent endorsement
 reviews. Replaying a fixture twice must not duplicate picks; stale or unreachable feeds must report the last success
 instead of looking empty. Radar’s Sources dialog shows per-feed retrieval status, last success and latest dated post.
 After rollout, check which of the four sources surface records that KEXP and the existing feeds did not already find.
+
+## Discovery: Polaris → album identities → Reissue Watch (2026-12-21)
+
+1. **Polaris:** Backfill the [official Album Prize archive](https://polarismusicprize.ca/past-album-prize-winners-and-nominees/) into
+   **Year-end lists → Polaris**. Keep winner, shortlist and longlist memberships without inventing ranks or feeding the
+   same nomination into editorial consensus. Collection matches and local KEXP plays are comparison tools, not additional
+   votes. The 2006–07 archive only lists shortlists and winners; 2014 publishes 41 longlist entries. See [Polaris](POLARIS.md).
+2. **Album identity:** Reuse verified MusicBrainz release-group IDs across Radar, Year-end and local folder ownership.
+   A release group is the album, not a track or a specific edition. Discogs IDs still refer to the exact pressing. Cache
+   positive matches, preserve source citations and leave uncertain matches unresolved. No full database mirror.
+3. **Reissue Watch:** Follow the public label catalogs for Numero Group and Light in the Attic from **The Dig**. Only
+   label-documented vinyl reissues qualify; do not treat restocks or first releases as reissues. Show original year and new
+   pressing date separately, omitting guesses. This is its own shelf, not general Radar votes, and it never changes a wantlist. See [Reissue Watch](REISSUE-WATCH.md).
+
+Later ideas: consider a small, opted-in set of NTS shows with DJ attribution. Keep pressing-level deal checks separate
+from album discovery, and don't claim a bargain on a title-only match.

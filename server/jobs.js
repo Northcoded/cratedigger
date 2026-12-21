@@ -23,6 +23,7 @@ require('./services/rpm');                             // RPM Canada, read from 
 require('./services/uk-charts');                      // the UK Official Singles and Albums Charts, back to 2001
 require('./services/spotify-charts');                 // Spotify's weekly charts (Canada, US, UK, global), from kworb.net
 require('./services/nacc-chart');                     // NACC, college and community radio: the free top 30 each week
+require('./services/polaris');                        // the Polaris Canadian album prize archive
 require('./services/yearlists');                     // year-end best-of lists from music sites
 require('./services/no-country');                      // the country artists to leave out of the pages
 require('./services/stations');
