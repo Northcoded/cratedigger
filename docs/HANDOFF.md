@@ -1009,3 +1009,45 @@ whether the person has a key to Music (`/api/app/member`), remembered for when t
   unranked tables of tracks (Artist, Track, Title = the album), the rest loaded by a "MORE"/"ALL" button. Would add
   Canadian deep cuts to the All time tab ("on the list", no place) with a Canadian filter. Left for now (user: "Nah
   I'm good"); if picked up, ask them for a spreadsheet, or have the user save the ALL page so the reader matches it.
+
+## Discovery source backlog (2026-12-21)
+
+Nick wants more DJ-led picks and small editorial sources in the spirit of KEXP: garage, psych, post-punk, independent
+records and Canadian scenes, including Kingston. This is a backlog, not a list of sources enabled on the box.
+
+### 1. Finish KEXP before adding more feeds
+
+- [Weekly charts](https://www.kexp.org/charts/) already feed Radar by default (Top 90, genre/regional charts and Adds).
+  Keep those separate from station plays and annual lists. Show the source's actual chart week and recent import count
+  in the existing source/job view so a configured adapter is not mistaken for a working collector.
+- Fix the direct-list import's `found` initialization before saving any new lists. Add explicit fixtures for the 2026
+  [listener countdown](https://www.kexp.org/countdowns/best-albums-of-2026/),
+  [DJ ballots](https://www.kexp.org/read/2026/12/11/kexp-djs-top-albums-of-2026/) and
+  [staff, volunteer and intern picks](https://www.kexp.org/read/2026/12/17/kexp-staff-volunteers-and-interns-top-albums-of-2026/).
+  The current parser gets 99 of 100 listener picks, dropping artist `@` at #92, and mistakes some contributor headings
+  for album rows. Use the table/heading structure to keep contributor and pick together. Preserve printed ranks
+  and leave unranked picks unranked.
+- Discover 2009–2026 via the archive categories (for example, [2026](https://www.kexp.org/read/?category=2026-countdown)).
+  Don't guess the countdown slugs or assume every year has all three list types. Backfill oldest years in small,
+  resumable batches after the 2026 fixtures pass. Keep listener, DJ and staff lists browseable separately; treat KEXP
+  as one publisher when calculating agreement across sources.
+
+### 2. Next sources, in order
+
+| Priority | Source | First useful addition |
+| --- | --- | --- |
+| 1 | WXPN: [host ballots](https://xpn.org/our-hosts-10-favorite-albums-of-2026/), [editorial list](https://xpn.org/wxpns-best-of-2026-mega-list-albums-of-the-year/), [Press Play](https://xpn.org/press-play/) | Closest KEXP counterpart. Import host ballots by DJ and the editorial list separately. Pilot Press Play as a new-release lane; leave track playlist history for later. |
+| 2 | [Raven Sings the Blues](https://ravensingstheblues.com/) ([RSS](https://ravensingstheblues.com/feed/)) | Try release reviews for garage, psych and obscure reissues. Keep reissues labeled separately from new records. |
+| 3 | [RANGE](https://readrange.com/) ([RSS](https://readrange.com/feed/)) | Add Canadian release coverage and its annual album lists. Keep local scene and genre tags where the source actually gives them. |
+| 4 | [Various Small Flames](https://varioussmallflames.co.uk/about/) ([RSS](https://varioussmallflames.co.uk/feed/)) | Add DIY, home-recorded indie and quieter discoveries; prefer release-led posts over general news. |
+| 5 | [Aquarium Drunkard Year in Review](https://aquariumdrunkard.com/category/year-in-review/) | Add unranked annual picks to Year-end. Its RSS is already a Radar source; do not duplicate the feed. |
+| 6 | [CFRC's The Charts](https://radio.cfrc.ca/programs/64) | Kingston watchlist: CFRC play history and !earshot are already separate inputs. Check whether the weekly show shares usable tracklists before adding a parser; prefer a working structured link over duplicating chart votes. |
+
+### 3. Gate any new collector
+
+Use the existing exclusion rules and public, permitted feeds or list pages. Show provenance (publisher, curator if
+printed, source date, original URL, rank only when printed). Keep artist/release matching deterministic where possible;
+do not merge on bare title or count syndicated copies as independent endorsements. Retain attribution without copying
+reviews. Replaying a fixture twice must not duplicate picks; stale or unreachable feeds must report the last success
+instead of looking empty. Start with two new sources, WXPN and Raven, and check whether they surface good records
+that KEXP and the existing feeds did not already find.
