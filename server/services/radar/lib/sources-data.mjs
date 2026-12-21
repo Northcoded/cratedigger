@@ -12,14 +12,20 @@ import { SOURCES, DEFAULT_CFG, tagsFor, blogList } from "./sources.mjs";
 import { nfmCfg, nfmSourceOff } from "./foryou.mjs";
 // catch-all tags that say little about a sound (also used by For you)
 export const UMBRELLA = new Set(["alternative", "pop", "rock", "electronic", "electronica", "dance", "hip hop", "hip-hop", "hip hop/rap", "rap", "r&b", "r&b/soul", "soul", "country", "singer/songwriter", "world", "music", "indie", "energizing", "chill", "workout", "focus", "party", "relaxing", "feel good", "happy", "sad", "romantic", "upbeat", "mellow", "fun", "sleep", "study", "instrumental", "soundtrack", "latin", "k-pop", "j-pop"]);
-const WEIGHT = { community: 3, blogs: 3, hypem: 3, kexp: 3.5, kexpchart: 3, earshot: 3, nacc: 3, stations: 2, yearlists: 1.5, audius: 2, bandcamp: 1.5, listenbrainz: 0.75, apple: 1, lastfm: 1, lbcharts: 1 };
+const WEIGHT = { community: 3, blogs: 3, hypem: 3, kexp: 3.5, kexpchart: 3, earshot: 3, nacc: 3, stations: 2, yearlists: 1.5, wxpn: 3, audius: 2, bandcamp: 1.5, listenbrainz: 0.75, apple: 1, lastfm: 1, lbcharts: 1 };
 const TIER_WEIGHT = { big: 1.5, small: 3.5 };
 const CHARTS = new Set(["apple", "audius", "lastfm", "lbcharts", "hypem", "earshot", "kexpchart", "nacc"]);
 export const sourcesCfg = () => { const c = store.getKv("sourcesCfg", {}) || {}; return { ...DEFAULT_CFG, ...c, on: { ...DEFAULT_CFG.on, ...(c.on || {}) } }; };
 
 export function sourcesData(state, snaps, hide = null) {
   const t = now(), cfg = sourcesCfg();
-  const tierOf = new Map(blogList(cfg).map((b) => [b.name, b.tier]));
+  const blogs = blogList(cfg);
+  const tierOf = new Map(blogs.map((b) => [b.name, b.tier]));
+  const feedRuns = new Map((store.getKv("radarBlogHealth", []) || []).map((r) => [r.url, r]));
+  const feedHealth = blogs.map(({ name, url }) => {
+    const r = feedRuns.get(url);
+    return { name, lastOk: r?.lastOk ?? null, published: r?.published ?? null, n: r?.n ?? null, ok: r?.ok ?? null };
+  });
   const nfm = nfmCfg();   // a source (or one blog) marked "Not for me" counts for nothing
   const weight = (s) => (nfmSourceOff(nfm, s.source, s.feed) ? 0 : s.source === "blogs" ? TIER_WEIGHT[tierOf.get(s.feed)] || WEIGHT.blogs : WEIGHT[s.source] || 1);
   if (!store.usingDb()) return { available: false, note: store.storageNote };
@@ -36,12 +42,14 @@ export function sourcesData(state, snaps, hide = null) {
   const list = Object.entries(SOURCES).map(([id, src]) => {
     const rows = bySource[id] || [], latest = rows.reduce((m, r) => (r.last_seen > m ? r.last_seen : m), 0);   // not Math.max(...): too many rows for one call
     const current = rows.filter((r) => r.last_seen === latest);
+    // The publication week isn't the fetch time, and KEXP's headings don't always give a year.
+    const chartWeek = id === "kexpchart" ? current.find((r) => /^Week of /i.test(r.date || ""))?.date || null : null;
     const items = (CHARTS.has(id) ? current.sort((a, b) => (a.feed || "").localeCompare(b.feed || "") || (a.rank ?? 999) - (b.rank ?? 999)) : rows.slice(0, 60))
       .slice(0, 120).map((r) => ({ ...r, was: firstRank.get(id + "|" + r.uid) ?? null }));
     // album art + release date from MusicBrainz where the source didn't bring a picture (only for releases, first 40)
     withArt(items.filter((r) => r.title && r.type !== "artist" && r.type !== "session").slice(0, 40));
     return { id, name: src.name, kind: src.kind, site: src.site, on: !!cfg.on[id], needs: src.needs || null, missing: !!(src.needs && !process.env[src.needs]),
-      run: runs[id] || null, total: rows.length, week: rows.filter((r) => t - r.first_seen < 7 * DAY).length, chart: CHARTS.has(id), items,
+      run: runs[id] || null, chartWeek, ...(id === "blogs" ? { feedHealth } : {}), total: rows.length, week: rows.filter((r) => t - r.first_seen < 7 * DAY).length, chart: CHARTS.has(id), items,
       feeds: [...new Set(items.map((r) => r.feed).filter(Boolean))] };
   });
 

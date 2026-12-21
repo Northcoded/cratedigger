@@ -126,3 +126,28 @@ test.describe('on a phone', () => {
     expect(errs).toEqual([]);
   });
 });
+
+test('Source health separates KEXP chart week from fetch time and retains the last good feed read', async ({ page }) => {
+  const day = Math.floor(Date.now() / 1000);
+  await page.route('**/api/radar/data', async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const kexp = data.sources.list.find(x => x.id === 'kexpchart');
+    kexp.chartWeek = 'Week of Nov. 6 – Nov. 12';
+    kexp.run = { ts: day, n: 90, fresh: 0, ok: 1 };
+    const blogs = data.sources.list.find(x => x.id === 'blogs');
+    blogs.feedHealth = [{ name: 'Raven Sings the Blues', lastOk: day - 86400, published: day - 172800, n: 12, ok: false }];
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto(B + '/#view-radar');
+  await page.locator('.mr-sec[data-sec=sources]').click();
+  const section = page.locator('#mr-sources');
+  await section.locator('[data-src=kexpchart]').click();
+  await expect(section).toContainText('Week of Nov. 6 – Nov. 12');
+  await expect(section).toContainText(/Checked .*90 found, 0 new/);
+  await page.locator('#mr-srcset').click();
+  await page.getByText('Blog feed health', { exact: true }).click();
+  const feed = page.locator('li', { hasText: 'Raven Sings the Blues' });
+  await expect(feed).toContainText('Could not read at last check');
+  await expect(feed).toContainText(/Last successful read .*Latest dated post .*12 posts/);
+});

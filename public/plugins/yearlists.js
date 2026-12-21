@@ -39,7 +39,11 @@
       // each list it's on: the site, the list's own name (shortened), its number there
       const short = t => { t = String(t || '').replace(/\s*[|–—-]\s*[^|–—-]*$/, '').trim(); return t.length > 44 ? t.slice(0, 42) + '…' : t; };
       const rankChip = g => g.rank ? `<a href="${E(g.rank.url)}" target="_blank" rel="noopener" class="yl-on yl-rk" title="Album of the Year's ranking of every publication's list">Album of the Year #${g.rank.pos}</a>` : '';
-      const where = g => rankChip(g) + g.on.map(o => `<a href="${E(o.url)}" target="_blank" rel="noopener" class="yl-on" title="${E(o.list || '')}${/\/spreadsheets\/d\//.test(o.url) ? ' (from the Top Albums Mega List)' : ''}">${E(o.siteName)}${o.list ? ': ' + E(short(o.list)) : ''}${o.pos != null ? ' #' + o.pos : ''}</a>`).join('');
+      const where = g => rankChip(g) + g.on.map(o => {
+        const curators = (o.curators || []).map(c => c.name + (c.pos == null ? '' : ' #' + c.pos));
+        const title = (o.list || '') + (curators.length ? ' · ' + curators.join(', ') : '');
+        return `<a href="${E(o.url)}" target="_blank" rel="noopener" class="yl-on" title="${E(title)}${/\/spreadsheets\/d\//.test(o.url) ? ' (from the Top Albums Mega List)' : ''}">${E(o.siteName)}${o.list ? ': ' + E(short(o.list)) : ''}${o.pos != null ? ' #' + o.pos : ''}${curators.length ? ' · ' + E(curators.length === 1 ? curators[0] : curators.length + ' curators') : ''}</a>`;
+      }).join('');
       const facts = g => {
         const f = [];
         if (g.kexp && g.kexp.first) f.push(`KEXP first played it ${E(longDay(g.kexp.first))} (${g.kexp.n.toLocaleString('en-CA')} play${g.kexp.n === 1 ? '' : 's'})`);
@@ -58,7 +62,7 @@
       const listOf = (rows, empty, note = '') => rows && rows.length ? `${note ? `<p class="muted yl-note">${note}</p>` : ''}<ol class="yl-l">${rows.map(row).join('')}</ol>${rows.some(g => g.kind === 'songs') ? `<p><button class="btn sm" data-yl="play">${api.ui.icon('play')}Play the songs</button>${window.CadenceND && window.CadenceND.on ? ' <button class="btn sm ghost" data-yl="nd">Save the songs to Navidrome</button>' : ''}</p>` : ''}` : `<p class="muted">${empty}</p>`;
       // the gathering, on this page (user, 2026-12-10: "where the album of the year jobs and how can i kick that off and
       // view progress"): the three jobs that fill it, what each is doing, Run now; checked every few seconds while one works
-      const YJ = [['year-lists', 'Reading the sites (Album of the Year, Pitchfork, Stereogum and the rest)'], ['yl-megalist', 'The Top Albums Mega List (dozens of publications)'], ['yl-canon', 'The all-time lists (Album List of Lists)']];
+      const YJ = [['year-lists', 'Reading the sites (Album of the Year, Pitchfork, Stereogum and the rest)'], ['year-lists-kexp-archive', 'KEXP countdown and contributor archive'], ['yl-megalist', 'The Top Albums Mega List (dozens of publications)'], ['yl-canon', 'The all-time lists (Album List of Lists)']];
       const jobsLoad = () => fetch('api/radar/jobs', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []).then(l => {
         const jobs = (Array.isArray(l) ? l : []).filter(j => YJ.some(y => y[0] === j.name)), was = S.jobsSig;
         S.jobs = jobs; S.jobsAt = Date.now();
@@ -79,7 +83,7 @@
             <button class="btn sm" data-yl-run="${E(id)}" ${j.state === 'running' || j.soon ? 'disabled' : ''}>${api.ui.icon('play')} Run now</button></li>`; }).join('')}</ul>
           <p class="muted yl-jn">Pages behind a browser check go through FlareSolverr; <a href="#view-jobs">Background work</a> has its log.</p></details>`;
       };
-      const years = () => { const n = new Date(), y = n.getMonth() >= 5 ? n.getFullYear() : n.getFullYear() - 1; return [y, y - 1, y - 2]; };
+      const years = () => { const n = new Date(), y = n.getMonth() >= 5 ? n.getFullYear() : n.getFullYear() - 1; return Array.from({ length: y - 2009 + 1 }, (_, i) => y - i); };
       const shown = () => { const d = S.data || {}; return S.tab === 'you' ? d.consensus : S.tab === 'most' ? d.consensus : S.tab === 'rank' ? d.byRank : S.tab === 'first' ? d.calledIt : S.tab === 'unplayed' ? d.unplayed : S.tab === 'charted' ? d.charted : null; };
       // a list you bring in yourself: pasted, or a page saved from a site that won't let Stereo read it (2026-12-10)
       const bringHtml = () => `<details class="yl-bring"${S.bringOpen ? ' open' : ''}><summary><b>Add a list yourself</b> <span class="muted">· paste one, or a page you saved from a site that blocks Stereo</span></summary>
@@ -100,9 +104,19 @@
       const listsHtml = () => {
         const L = S.lists; if (!L) { fetch('api/radio/year-lists/lists?year=' + (S.year || '')).then(r => r.json()).catch(() => ({ lists: [] })).then(v => { S.lists = v; api.ui.refresh(); }); return '<p class="muted">Looking…</p>'; }
         if (!L.lists.length) return '<p class="muted">No lists read yet.</p>';
-        return L.lists.map(l => `<details class="yl-d"><summary><b>${E(l.title || l.url)}</b> <span class="muted">· ${E(l.siteName)} · ${l.picks.length} pick${l.picks.length === 1 ? '' : 's'}${l.ranked ? '' : ', in no order'}</span></summary>
+        const picksHtml = picks => `<ol class="yl-l yl-plain">${picks.map(p => `<li><span class="yl-n">${p.pos == null ? '·' : p.pos}</span><div><b>${E(p.title)}</b> <span class="muted">· ${E(p.artist)}${p.extra ? ' · ' + E(p.extra) : ''}</span></div></li>`).join('')}</ol>`;
+        return L.lists.map(l => {
+          const groups = new Map();
+          for (const p of l.picks) {
+            const k = p.curator || '';
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(p);
+          }
+          return `<details class="yl-d"><summary><b>${E(l.title || l.url)}</b> <span class="muted">· ${E(l.siteName)} · ${l.picks.length} pick${l.picks.length === 1 ? '' : 's'}${l.ranked ? '' : ', in no order'}</span></summary>
           <p class="muted yl-sm">${/\/spreadsheets\/d\//.test(l.url) ? `${E(l.siteName)}'s picks, as gathered in <a href="${E(l.url)}" target="_blank" rel="noopener">the Top Albums Mega List</a> (a public Google Sheet)` : `<a href="${E(l.url)}" target="_blank" rel="noopener">The list on ${E(l.siteName)}</a>`}${l.how && l.how !== 'page' ? ` · read with the ${E(l.how)}` : ''}</p>
-          <ol class="yl-l yl-plain">${l.picks.map((p, i) => `<li><span class="yl-n">${p.pos ?? i + 1}</span><div><b>${E(p.title)}</b> <span class="muted">· ${E(p.artist)}${p.extra ? ' · ' + E(p.extra) : ''}</span></div></li>`).join('')}</ol></details>`).join('');
+          ${[...groups].map(([curator, picks]) => (curator ? `<h4 class="rd-h">${E(curator)}</h4>` : '') + picksHtml(picks)).join('')}</details>`;
+        }).join('');
+
       };
       api.views.add({ id: 'yearlists', group: 'music', order: 35, title: 'Year-end lists', icon: '🏆', subtitle: "Every site's best of the year", wide: true, render: el => {
         if (!S.data && !S.loading) load();
@@ -120,7 +134,7 @@
           body = !w.picks.length ? '<p class="muted">None of the records on two or more lists has been played or charted where Stereo keeps a history yet.</p>'
             : `<p class="muted">For each record on two or more lists: who played or charted that exact record first, among KEXP's DJs, the stations in Station histories and the charts (college radio among them). Only what Stereo has saved counts, so a station whose history here starts later can't be first.</p>
               <h4 class="rd-h">First most often</h4><ol class="yl-board">${w.board.map(b => `<li><b>${E(b.who)}</b> <span class="muted">${E(b.where === 'KEXP DJ' ? 'on KEXP' : b.where === 'chart' ? 'chart' : b.where === 'station' ? 'station' : '')} · first on ${b.n} · ${b.picks.map(E).join(', ')}${b.n > b.picks.length ? '…' : ''}</span></li>`).join('')}</ol>
-              <h4 class="rd-h">Each record</h4><ol class="yl-l">${w.picks.map(x => `<li class="yl-r"><div class="yl-b"><div><b>${E(x.title)}</b> <span class="muted">· ${E(x.artist)} · on ${x.sites} lists</span></div>
+              <h4 class="rd-h">Each record</h4><ol class="yl-l">${w.picks.map(x => `<li class="yl-r"><div class="yl-b"><div><b>${E(x.title)}</b> <span class="muted">· ${E(x.artist)} · on ${x.sites} publication${x.sites === 1 ? '' : 's'}</span></div>
                 <div class="yl-f muted">First: <b>${E(x.first.who)}</b>${x.first.where === 'KEXP DJ' ? ' on KEXP' : ''}, ${E(longDay(x.first.date))}${x.next ? ` · ${gapTxt(x.next.days)} before ${E(x.next.who)}` : ' · nobody else here yet'}</div></div></li>`).join('')}</ol>`;
         }
         else if (S.tab === 'canon') {

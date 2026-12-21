@@ -116,7 +116,7 @@
       const run = cur.run, items = cur.items.filter(x => !G.feed || x.feed === G.feed);
       const status = cur.missing ? `Needs <code>${esc(cur.needs)}</code> in the NAS .env.` : !run ? 'Not checked yet.'
         : `Checked ${esc(ago(run.ts * 1000))}: ${run.n} found, ${run.fresh} new.` + (run.error ? ` <span class="mr-warn">${esc(run.error)}</span>` : '');
-      body = `<p class="mr-sub">${esc(cur.kind)} · ${status}${cur.site ? ` · ${link(cur.site, 'Open site')}` : ''}${cur.on ? '' : ' · switched off in Sources'}
+      body = `<p class="mr-sub">${esc(cur.kind)}${cur.chartWeek ? ` · ${esc(cur.chartWeek)}` : ''} · ${status}${cur.site ? ` · ${link(cur.site, 'Open site')}` : ''}${cur.on ? '' : ' · switched off in Sources'}
           · <button class="linkish" data-nfm-type="source" data-nfm-value="${esc(cur.id === 'blogs' && G.feed ? 'blog:' + G.feed : cur.id)}">${ic('eye-off')}Not for me${cur.id === 'blogs' && G.feed ? ': ' + esc(G.feed) : ''}</button></p>
         ${cur.feeds.length > 1 ? `<div class="mr-chips">${['', ...cur.feeds].map(f => `<button class="mr-chip ${G.feed === f ? 'on' : ''}" data-feed="${esc(f)}">${f && cur.id === 'blogs' ? srcLogo('blogs', f) : ''}${esc(f || 'All')}</button>`).join('')}</div>` : ''}
         ${items.length ? `<table class="mr-t"><tr>${cur.chart ? '<th class="n">#</th>' : ''}<th>Artist</th><th>Title</th><th>Where</th><th>${cur.chart ? 'Move' : 'First seen'}</th></tr>${items.slice(0, 80).map(x => `<tr>
@@ -150,13 +150,14 @@
     const g = document.getElementById('mr-nfm-gadd'); if (g) g.onclick = () => { const v = document.getElementById('mr-nfm-g').value.trim(); if (v) window.CadenceNfm.set('genre', v, true).then(() => api.ui.close()); };
   }
   function sourcesDialog(api, S0) {
-    const c = S0.cfg, E = esc;
+    const c = S0.cfg, E = esc, feedHealth = S0.list.find(x => x.id === 'blogs')?.feedHealth || [];
     api.ui.modal('Sources', `<div class="mr-dlg">
       <p class="mr-small">Checked after every scan, or with Check sources. Each one is free; Last.fm only runs with a key that has Last.fm Pro (from 1 December 2026).</p>
       ${S0.list.map(x => `<label class="mr-srcrow"><input type="checkbox" data-on="${x.id}" ${c.on[x.id] ? 'checked' : ''}> ${srcLogo(x.id)}<b>${E(x.name)}</b> <span class="mr-small">${E(x.kind)}${x.missing ? ' · needs ' + E(x.needs) : ''}</span></label>`).join('')}
       <div class="field"><label>ListenBrainz username (adds releases picked for you)</label><input class="inp" id="mr-lb" value="${E(c.lbUser || '')}" placeholder="optional"></div>
       <div class="field"><label>Apple Music store region</label><input class="inp" id="mr-cc" value="${E(c.appleCountry || 'ca')}" maxlength="2" style="width:5em"></div>
       <div class="field"><label>Tags for Bandcamp and Last.fm (comma separated)</label><input class="inp" id="mr-tags" value="${E((c.tags || []).join(', '))}" placeholder="${E((c.tagsUsed || []).join(', '))}"><div class="mr-small">Empty uses your taste: genres of picks you liked, then a starter set.</div></div>
+      ${feedHealth.length ? `<details class="field"><summary>Blog feed health</summary><ul>${feedHealth.map(x => `<li><b>${E(x.name)}</b> <span class="mr-small">${x.ok === null ? 'Not checked yet' : x.ok ? 'Read successfully' : 'Could not read at last check'}${x.lastOk ? ' · Last successful read ' + E(ago(x.lastOk * 1000)) : ''}${x.published ? ' · Latest dated post ' + E(day(x.published)) : ''}${x.n != null ? ' · ' + E(x.n) + ' posts' : ''}</span></li>`).join('')}</ul></details>` : ''}
       <div class="field"><label>Blogs and magazines (one per line: name | feed address | small or big). Small blogs count for more; big outlets count for less.</label><textarea class="inp" id="mr-blogs" rows="7" style="font-family:var(--mono);font-size:12px">${E((c.blogs || []).map(b => `${b.name} | ${b.url}${b.tier ? ' | ' + b.tier : ''}`).join('\n'))}</textarea></div>
     </div>`, `<button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" id="mr-srcsave">Save</button>`);
     document.getElementById('mr-srcsave').onclick = async () => {

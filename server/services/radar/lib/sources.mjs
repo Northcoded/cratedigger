@@ -15,6 +15,7 @@ import { now, DAY } from "./config.mjs";
 import { lastfmTurnedDown, lastfmJson } from "./enrich.mjs";
 
 const require = createRequire(import.meta.url);
+const { EDITORIAL_BLOGS, editorialBlogItem, editorialHeadline, PRESS_URL, wxpnPressRows } = require("../../editorial-sources.js");
 // read one of Stereo's own databases (read-only), for the sources made from saved data
 const ownDb = (file, fn) => { const fs2 = require("fs"), path2 = require("path"); const f = path2.join(process.env.DATA_DIR || path2.join(path2.dirname(new URL(import.meta.url).pathname), "..", "..", "..", "..", "data"), file);
   if (!fs2.existsSync(f)) return []; const { DatabaseSync } = require("node:sqlite"); const d = new DatabaseSync(f, { readOnly: true }); try { return fn(d); } catch { return []; } finally { d.close(); } };
@@ -76,7 +77,9 @@ const V0110 = [...V0101, "Said the Gramophone", "Spill Magazine", "Canadian Beat
 const V0272 = [...V0110, "The Line of Best Fit", "!earshot reviews", "Drowned in Sound", "The Last Mixed Tape", "Right Chord Music", "Indie Pulse Music", "Indie Rock Cafe"];
 // the defaults until 0.28.1 (before BrooklynVegan, My AMP Music, Indie Shuffle and Nialler9)
 const V0281 = [...new Set(V0272), "Pitchfork Best New Albums", "Pitchfork Best New Tracks", "Pitchfork Best New Reissues", "Pitchfork track reviews", "Pitchfork: The Pitch", "Pitchfork features"];
-export const OLD_DEFAULT_SETS = [SIX, V080, [...V080, "!earshot reviews"], V0101, V0110, [...new Set(V0272)], V0281];
+const PRE_EDITORIAL = DEFAULT_BLOGS.map(b => b.name);
+DEFAULT_BLOGS.push(...EDITORIAL_BLOGS);
+export const OLD_DEFAULT_SETS = [PRE_EDITORIAL, SIX, V080, [...V080, "!earshot reviews"], V0101, V0110, [...new Set(V0272)], V0281];
 // feeds that moved or went away (checked 2026-11-16): saved lists follow these too. null = no feed any more.
 const MOVED = {
   "https://www.thefader.com/rss.xml": "https://www.thefader.com/feed.rss",
@@ -93,7 +96,7 @@ export function blogList(cfg) {
   return b.map((x) => { const d = DEFAULT_BLOGS.find((d) => d.url === x.url || d.name === x.name); return { ...x, tier: x.tier || d?.tier, skip: x.skip || d?.skip }; });
 }
 export const DEFAULT_CFG = {
-  on: { listenbrainz: true, lbcharts: true, apple: true, audius: true, lastfm: true, bandcamp: true, hypem: true, blogs: true, kexp: true, earshot: true, kexpchart: true, nacc: true, stations: true, yearlists: true },
+  on: { listenbrainz: true, lbcharts: true, apple: true, audius: true, lastfm: true, bandcamp: true, hypem: true, blogs: true, kexp: true, earshot: true, kexpchart: true, nacc: true, stations: true, yearlists: true, wxpn: true },
   lbUser: "",            // ListenBrainz username for your own fresh releases
   appleCountry: "ca",
   audiusGenres: ["", "Electronic", "Hip-Hop/Rap", "Alternative"],   // "" = all genres
@@ -302,18 +305,42 @@ export const SOURCES = {
       return v;
     },
   },
+  wxpn: {
+    name: "WXPN", kind: "New releases", site: PRESS_URL,
+    async fetch() {
+      const { safeFetch } = require("../../../lib/net");
+      const page = await safeFetch(PRESS_URL, { timeout: 12000 }, 4 * 1024 * 1024);
+      const rows = wxpnPressRows(page.buf.toString("utf8"), page.url);
+      if (!rows.length) throw new Error("couldn't read WXPN's public Press Play release section");
+      return rows;
+    },
+  },
   blogs: {
     name: "Blogs and magazines", kind: "Headlines", site: null,
     async fetch(cfg, ctx) {
       if (!parseFeed) throw new Error("feed parser not available");
-      const items = [], errors = [];
+      const items = [], errors = [], checkedAt = now();
+      const previous = new Map((ctx?.store?.getKv?.("radarBlogHealth", []) || []).map((r) => [r.url, r]));
+      const health = [];
       for (const b of blogList(cfg)) {
         try {
-          const f = parseFeed(await httpText(b.url), b.url), skip = b.skip ? new RegExp(b.skip, "i") : null;
-          for (const it of f.items.slice(0, 40)) if (!skip || !(skip.test(it.title) || (it.categories || []).some((c) => skip.test(c)))) items.push({ ...it, feed: b.name });
+          const xml = EDITORIAL_BLOGS.some((source) => source.url === b.url)
+            ? (await require("../../../lib/net").safeFetch(b.url, { timeout: 12000 }, 2 * 1024 * 1024)).buf.toString("utf8")
+            : await httpText(b.url);
+          if (!/<(?:rss|feed|rdf:RDF)\b/i.test(xml)) throw new Error("address did not return an RSS or Atom feed");
+          const f = parseFeed(xml, b.url), skip = b.skip ? new RegExp(b.skip, "i") : null;
+          const recent = f.items.slice(0, 40);
+          const published = recent.reduce((latest, it) => Math.max(latest, Math.floor(Date.parse(it.date) / 1000) || 0), 0);
+          health.push({ url: b.url, name: b.name, checkedAt, lastOk: checkedAt, published: published || null, n: recent.length, ok: true });
+          for (const it of recent) if (editorialBlogItem(b, it) && (!skip || !(skip.test(it.title) || (it.categories || []).some((c) => skip.test(c))))) items.push({ ...it, feed: b.name });
         }
-        catch (e) { errors.push(`${b.name}: ${e.message}`); }
+        catch (e) {
+          const old = previous.get(b.url);
+          health.push({ url: b.url, name: b.name, checkedAt, lastOk: old?.lastOk || null, published: old?.published || null, n: old?.n ?? null, ok: false });
+          errors.push(`${b.name}: ${e.message}`);
+        }
       }
+      ctx?.store?.setKv?.("radarBlogHealth", health);
       if (!items.length && errors.length) throw new Error(errors.join("; "));
       const found = await headlines(items, ctx && ctx.store);
       return Object.assign(found, { warnings: errors });
@@ -330,7 +357,10 @@ export function kexpChart(html) {
   const ent = (t) => t.replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&quot;/g, '"').replace(/&#39;|&apos;|&rsquo;/g, "’").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   const text = (h) => ent(String(h).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
   html = String(html);
-  const week = text((html.match(/KEXP Charts for the Week of[^<]*/i) || [""])[0]).replace(/^KEXP Charts for the /i, "") || null;
+  const week = [...html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)]
+    .map((m) => text(m[1]))
+    .find((line) => /^KEXP Charts for the Week of\s+\w/i.test(line))
+    ?.replace(/^KEXP Charts for the /i, "") || null;
   const out = [], seen = new Set();
   const parts = html.split(/<h[1-6][^>]*>/i).slice(1);
   let ordered = 0;
@@ -498,11 +528,13 @@ async function headlines(allItems, store = null) {
   };
   // the rules, helped by the post's tags when the headline alone doesn't say who it's about
   const byRules = (it) => { const f = fromHeadline(it.title); if (f) return f; const a = tagArtist(it); return a ? { artist: a, title: it.title, type: ANNOUNCE.test(it.title) ? "album" : "article" } : null; };
-  if (hasAI() && items.length) {
+  for (const it of items) { const release = editorialHeadline(it); if (release) add(it, release); }
+  const remaining = items.filter(it => !heads.has(uidOf(it)));
+  if (hasAI() && remaining.length) {
     // Claude reads the headlines in batches: better than the rules for things like "Pitchfork's 30 best albums of…"
     const per = usesOllama() ? 20 : 40;   // a local model's window is smaller
-    for (let i = 0; i < items.length; i += per) {
-      const batch = items.slice(i, i + per);
+    for (let i = 0; i < remaining.length; i += per) {
+      const batch = remaining.slice(i, i + per);
       try {
         const res = parseJson(await askAI("For each music headline, give the main artist it's about and the song/album title if any. "
           + 'Skip lists, roundups and non-music headlines. Reply with JSON only: [{"i":0,"artist":"…","title":"…","type":"album|ep|track|article","genres":["…"]}].\n\n'
@@ -513,7 +545,7 @@ async function headlines(allItems, store = null) {
       } catch (e) { console.log(`  ! AI headline reading failed (using rules): ${e.message}`); }
       for (const it of batch) { const f = byRules(it); if (f) add(it, f); }
     }
-  } else for (const it of items) { const f = byRules(it); if (f) add(it, f); }
+  } else for (const it of remaining) { const f = byRules(it); if (f) add(it, f); }
   for (const it of allItems) { const h = known.get(uidOf(it)); if (h) add(it, h); }
   if (store && store.savePosts) try {
     store.savePosts(items.map((it) => ({ uid: uidOf(it), feed: it.feed, title: it.title, url: it.link || null, date: it.date || null, image: it.image || null,

@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const SK = require('../lib/songkey');
 const sched = require('../lib/scheduler');
+const editorial = require('./editorial-sources');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
 const FILE = path.join(DATA_DIR, 'yearlists.db');
 // a season or a month ("The Best Albums of Spring 2026"): not a year-end list
@@ -23,6 +24,7 @@ const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/c
 // the year being gathered: this year from June on, last year before that (January still has last year's lists)
 const thisYear = () => { if (+process.env.YL_YEAR) return +process.env.YL_YEAR; const d = new Date(); return d.getUTCMonth() >= 5 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
 const BUILT_IN = [
+  ...editorial.YEAR_END_SOURCES,
   { id: 'stereogum.com', name: 'Stereogum', start: ['https://stereogum.com/category/lists/year-in-review/{year}-in-review'] },
   { id: 'arcticdrones.net', name: 'Arctic Drones', start: ['https://arcticdrones.net/{year}/', 'https://arcticdrones.net/'] },
   { id: 'kcrw.com', name: 'KCRW', start: ['https://www.kcrw.com/pages/music-best-of-{year}'] },
@@ -31,7 +33,7 @@ const BUILT_IN = [
   { id: 'npr.org', name: 'NPR Music', start: ['https://www.npr.org/music/'] },   // was /sections/music/ (404 by 2026-12-09)
   { id: 'thequietus.com', name: 'The Quietus', start: ['https://thequietus.com/columns/tq-charts/albums-of-the-year'] },
   { id: 'daily.bandcamp.com', name: 'Bandcamp Daily', start: ['https://daily.bandcamp.com/best-of-{year}'] },
-  { id: 'kexp.org', name: 'KEXP', start: ['https://www.kexp.org/read/', 'https://www.kexp.org/countdowns/best-albums-of-{year}/'] },
+  { id: 'kexp.org', name: 'KEXP', start: ['https://www.kexp.org/read/?category={year}-countdown'] },
   { id: 'exclaim.ca', name: 'Exclaim!', start: ['https://exclaim.ca/music'] },
   { id: 'cbc.ca', name: 'CBC Music', start: ['https://www.cbc.ca/music'] },
   // added 2026-12-09 (user). "list:" marks a start page that is itself a list (read even when it links to others)
@@ -58,6 +60,7 @@ function open() {
     CREATE TABLE IF NOT EXISTS yl_entries (url TEXT NOT NULL, n INTEGER NOT NULL, pos INTEGER, artist TEXT NOT NULL, title TEXT NOT NULL, extra TEXT, kind TEXT,
       ak TEXT, k TEXT, PRIMARY KEY (url, n)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS yl_entries_k ON yl_entries(k);
+    CREATE TABLE IF NOT EXISTS yl_kexp_archive (year INTEGER PRIMARY KEY, page INTEGER NOT NULL DEFAULT 1, done INTEGER NOT NULL DEFAULT 0, retry_at INTEGER NOT NULL DEFAULT 0, note TEXT);
     CREATE TABLE IF NOT EXISTS canon (k TEXT PRIMARY KEY, ak TEXT, artist TEXT NOT NULL, title TEXT NOT NULL, year INTEGER, n INTEGER, lists TEXT NOT NULL) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS canon_ak ON canon(ak);`);
   const add = db.prepare('INSERT OR IGNORE INTO yl_sites (id, name, start) VALUES (?, ?, ?)');
@@ -73,6 +76,18 @@ function open() {
       db.exec('PRAGMA user_version = 1');
     }
   } catch {}
+  try {
+    if ((db.prepare('PRAGMA user_version').get() || {}).user_version < 2) {
+      db.exec('BEGIN');
+      db.exec(`ALTER TABLE yl_entries ADD COLUMN lane TEXT;
+        ALTER TABLE yl_entries ADD COLUMN curator TEXT;
+        UPDATE yl_pages SET status = 'todo', note = NULL WHERE site = 'kexp.org';
+        UPDATE yl_sites SET last = NULL WHERE id = 'kexp.org';
+        DELETE FROM yl_kept WHERE k LIKE 'view%';
+        PRAGMA user_version = 2;
+        COMMIT;`);
+    }
+  } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
   // lists for a season or a month already read before they were left out (2026-12-09) go too
   try {
     const off = db.prepare("UPDATE yl_pages SET status = 'none', note = 'a season or a month, not the year' WHERE url = ?");
@@ -224,9 +239,17 @@ async function byAI(text) {
 }
 
 // ---- reading one list page ----
-async function readList(url) { const { html } = await get(url); return readHtml(html, url); }
+async function readList(url) {
+  const selected = await editorial.readSpecific(url, getPublicList, { titleOf, readGeneric: readHtml });
+  if (selected) return selected;
+  const { html } = await (host(url) === KEXP ? getPublicList : get)(url); return readHtml(html, url);
+}
 async function readHtml(html, url = '') {
   const title = titleOf(html), kind = kindOf(title, url);
+  if (host(url) === KEXP) {
+    const parsed = kexpRead(html, url, title);
+    if (parsed.list.length || /\b(?:staff|volunteers|interns|djs?)\b.*\btop (?:\d+ )?albums\b/i.test(title) || parsed.lane === 'listener') return parsed;
+  }
   let list = fromLines([...numberedHeadings(html), ...stackedLines(html), ...blocks(html), ...tableLines(html)]), how = 'page', dropped = 0;
   if (list.length < 5) { const j = fromLines(scriptStrings(html)); if (j.length > list.length) { list = j; how = 'page data'; } }
   if (list.length < 5) {
@@ -263,22 +286,193 @@ function listLinks(html, base, year) {
   }
   return { lists, more };
 }
+const KEXP = 'kexp.org';
+const KEXP_HOME = 'https://www.kexp.org';
+const KEXP_FIRST_YEAR = 2009;
+const KEXP_LAST_ARCHIVE_YEAR = 2026;
+const kexpIndex = (year, page = 1) => `${KEXP_HOME}/read/?category=${year}-countdown${page > 1 ? '&page=' + page : ''}`;
+// Verified published pages with paths that vary by year and aren't always linked by the index.
+const KEXP_SEEDS = {
+  2013: ['/countdowns/kexp-listeners-top-903-albums-2013/'],
+  2015: ['/countdowns/kexp-listeners-top-903-albums-2015/'],
+  2016: ['/countdowns/kexp-listeners-top-903-albums-2016/'],
+  2017: ['/countdowns/kexp-listeners-top-903-albums-2017/'],
+  2018: ['/countdowns/kexp-listeners-top-903-albums-2018/'],
+  2019: ['/kexp-top-903-albums-2019/'],
+  2020: ['/top-903-albums-2020/', '/read/2021/1/1/kexp-staff-volunteers-interns-top-10-albums-2020/'],
+  2021: ['/top-903-albums-2021/'],
+  2022: ['/countdowns/top-903-albums-of-2022/', '/read/2022/12/8/kexp-djs-top-albums-of-2022/',
+    '/read/2023/1/3/kexp-staff-volunteers-and-interns-top-albums-of-2022/'],
+  2023: ['/countdowns/best-albums-of-2023/', '/read/2023/12/4/kexp-djs-top-albums-of-2023/'],
+  2024: ['/countdowns/best-albums-of-2024/'],
+  2025: ['/countdowns/best-of-2025/'],
+  2026: ['/countdowns/best-albums-of-2026/', '/read/2026/12/11/kexp-djs-top-albums-of-2026/',
+    '/read/2026/12/17/kexp-staff-volunteers-and-interns-top-albums-of-2026/'],
+};
+
+function kexpLane(url, title = '') {
+  const s = `${url} ${title}`;
+  if (/\/countdowns\/|\/(?:kexp-)?top-903-albums-\d{4}\//i.test(url)) return 'listener';
+  if (/staff|volunteers|interns/i.test(s)) return 'staff';
+  if (/\bdjs?\b|\bspotlight\b/i.test(s)) return 'dj';
+  if (/listeners?|countdown results/i.test(s)) return 'listener';
+  return 'editorial';
+}
+
+function kexpRead(html, url, title) {
+  const lane = kexpLane(url, title), list = [], seen = new Set();
+  const row = (entry, curator) => {
+    const { artist, title: name } = entry;
+    if (!artist || !name || artist.length > 180 || name.length > 240 ||
+        /^(?:rank|artist|album(?: title)?|title|label)$/i.test(artist) && /^(?:rank|artist|album(?: title)?|title|label)$/i.test(name)) return;
+    const key = JSON.stringify([curator, artist.toLowerCase(), name.toLowerCase()]);
+    if (seen.has(key)) return;
+    seen.add(key);
+    list.push({ ...entry, lane, curator });
+  };
+  // Contributor headings precede their own tables. Read table cells directly: e.g. @ is a real artist.
+  // A heading inside an article is never itself an artist/album pair.
+  const doc = noScripts(html);
+  const spotlight = /\bspotlight:\s*(.+)$/i.exec(title)?.[1] || null;
+  let curator = spotlight;
+  for (const m of doc.matchAll(/<h([2-6])\b[^>]*>([\s\S]*?)<\/h\1>|<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    if (m[2] != null) {
+      if (!spotlight && (lane === 'dj' || lane === 'staff')) {
+        const h = strip(m[2]).replace(/\s*\/\/.*$/, '').trim();
+        if (h && h.length <= 160 && !/^(?:honou?rable mentions?|rank|artist|album|label|related|latest articles)$/i.test(h)) curator = h;
+      }
+      continue;
+    }
+    for (const tr of m[3].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+      if (/<th\b/i.test(tr[1]) && !/<td\b/i.test(tr[1])) continue;
+      const cells = [...tr[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c => strip(c[1]));
+      if (cells.length < 2) continue;
+      const numbered = /^\d{1,3}[.)]?$/.test(cells[0]);
+      const [artist, name, label] = cells.slice(numbered ? 1 : 0);
+      row({ pos: numbered ? parseInt(cells[0], 10) : null, artist, title: name, extra: label || null }, curator);
+    }
+  }
+  // Early archived pages sometimes use ranked text, including the station's literal rank 90.3.
+  if (!list.length && (spotlight || lane === 'listener')) {
+    for (const line of textOf(doc).split('\n')) {
+      const match = /^(\d{1,3}(?:\.\d+)?)\s*[.)]\s+(.{1,180}?)\s+[-–—]\s+(.{1,240})$/.exec(line);
+      if (match) row({ pos: +match[1], artist: match[2], title: match[3], extra: null }, spotlight);
+    }
+  }
+  return { title, kind: 'albums', list, how: 'KEXP list', lane };
+}
+
+function kexpLinks(html, base, year) {
+  return [...new Set(links(html, base).map(l => {
+    const u = new URL(l.url), p = u.pathname;
+    if (host(l.url) !== KEXP) return null;
+    const article = new RegExp(`^/read/${year}/\\d{1,2}/\\d{1,2}/[^/]+/?$`).test(p)
+      || new RegExp(`^/read/${year + 1}/0?[12]/\\d{1,2}/[^/]*${year}[^/]*/?$`).test(p);
+    const countdown = (/^\/countdowns\/[^/]+\/?$/.test(p) || /^\/(?:kexp-)?top-903-albums-\d{4}\/?$/.test(p)) && p.includes(String(year));
+    if (!countdown && !(article && /countdown|year.in.review|year.end|spotlight|best|top|favorites?|favourites?|essential/i.test(p))) return null;
+    return KEXP_HOME + p.replace(/\/?$/, '/');
+  }).filter(Boolean))];
+}
+
+function kexpMore(html, base, year, page) {
+  return page < 80 && links(html, base).some(l => {
+    const u = new URL(l.url);
+    return host(l.url) === KEXP && u.pathname === '/read/' &&
+      u.searchParams.get('category') === year + '-countdown' && +u.searchParams.get('page') === page + 1;
+  });
+}
+
+function seedKexp(year, candidates = []) {
+  const insert = open().prepare('INSERT OR IGNORE INTO yl_pages (url, site, year, found) VALUES (?, ?, ?, ?)');
+  return [...new Set([...(KEXP_SEEDS[year] || []).map(p => KEXP_HOME + p), ...candidates])]
+    .reduce((n, url) => n + insert.run(url, KEXP, year, Date.now()).changes, 0);
+}
+
+async function getPublicList(url) {
+  const result = await get1(url);
+  if (challenged(result.html)) throw new Error('The publisher returned a verification page; skipped');
+  return result;
+}
+
+async function crawlKexp(site, year) {
+  const d = open();
+  let found = seedKexp(year), page = 1, note = null;
+  while (page <= 6) {
+    const url = kexpIndex(year, page);
+    let fetched;
+    try { fetched = await getPublicList(url); } catch (e) { note = e.message.slice(0, 200); break; }
+    found += seedKexp(year, kexpLinks(fetched.html, url, year));
+    if (!kexpMore(fetched.html, url, year, page)) break;
+    page++;
+  }
+  d.prepare('UPDATE yl_sites SET last = ?, note = ? WHERE id = ?').run(Date.now(), note, site.id);
+  return { found };
+}
+
+async function stepKexpArchive({ fetchPage = getPublicList, currentYear = thisYear() } = {}) {
+  const d = open();
+  if (!d.prepare('SELECT 1 FROM yl_sites WHERE id = ? AND off = 0').get(KEXP)) return { again: 24 * 3600e3, note: 'KEXP archive is off' };
+  const add = d.prepare('INSERT OR IGNORE INTO yl_kexp_archive (year) VALUES (?)');
+  for (let year = KEXP_FIRST_YEAR; year <= KEXP_LAST_ARCHIVE_YEAR && year < currentYear; year++) add.run(year);
+  const task = d.prepare('SELECT year, page FROM yl_kexp_archive WHERE done = 0 AND retry_at <= ? AND year < ? ORDER BY year DESC LIMIT 1').get(Date.now(), currentYear);
+  const pending = d.prepare(`SELECT url, year FROM yl_pages WHERE site = ? AND year < ? AND status = 'todo'
+    AND COALESCE(read_at, 0) <= ? ORDER BY year DESC, found LIMIT 1`).get(KEXP, currentYear, Date.now() - 3600e3);
+  // Read already found lists before the next index page; all progress survives restarts.
+  if (pending) {
+    try {
+      const { html } = await fetchPage(pending.url);
+      const parsed = kexpRead(html, pending.url, titleOf(html));
+      save(pending.url, parsed);
+      seedKexp(pending.year, kexpLinks(html, pending.url, pending.year).filter(url => kexpLane(url) === 'listener'));
+      return { again: 20e3, note: `KEXP ${pending.year}: ${parsed.list.length} picks` };
+    } catch (e) {
+      // Keep transient errors retryable without stalling a year or stopping the rest of the archive.
+      const missing = /\bHTTP (?:404|410)\b/i.test(e.message);
+      d.prepare('UPDATE yl_pages SET status = ?, read_at = ?, note = ? WHERE url = ?')
+        .run(missing ? 'none' : 'todo', Date.now(), e.message.slice(0, 200), pending.url);
+      return { again: 20e3, note: `KEXP ${pending.year}: ${missing ? 'list no longer available' : 'list will retry'}` };
+    }
+  }
+  if (!task) {
+    const remaining = d.prepare('SELECT 1 FROM yl_kexp_archive WHERE done = 0 AND year < ? LIMIT 1').get(currentYear)
+      || d.prepare("SELECT 1 FROM yl_pages WHERE site = ? AND year < ? AND status = 'todo' LIMIT 1").get(KEXP, currentYear);
+    return remaining ? { again: 3600e3, note: 'KEXP archive: retrying deferred pages later' } : { again: 24 * 3600e3, note: 'KEXP archive: indexed all available categories' };
+  }
+  const { year, page } = task, url = kexpIndex(year, page);
+  seedKexp(year);
+  try {
+    const { html } = await fetchPage(url);
+    const found = seedKexp(year, kexpLinks(html, url, year));
+    d.prepare('UPDATE yl_kexp_archive SET page = ?, done = ?, retry_at = 0, note = NULL WHERE year = ?')
+      .run(page + 1, kexpMore(html, url, year, page) ? 0 : 1, year);
+    return { again: 20e3, note: `KEXP ${year} archive page ${page}: ${found} new lists` };
+  } catch (e) {
+    const missing = /\bHTTP (?:404|410)\b/i.test(e.message);
+    d.prepare('UPDATE yl_kexp_archive SET done = ?, retry_at = ?, note = ? WHERE year = ?')
+      .run(missing ? 1 : 0, Date.now() + 3600e3, e.message.slice(0, 200), year);
+    return { again: 20e3, note: `KEXP ${year} archive: ${missing ? 'category no longer available' : 'will retry'}` };
+  }
+}
+
 async function crawlSite(site, year) {
+  if (site.id === KEXP && !site.mine) return crawlKexp(site, year);
+  let found = 0, read = 0; const notes = [];
   const d = open(), add = d.prepare('INSERT OR IGNORE INTO yl_pages (url, site, year, found) VALUES (?, ?, ?, ?)');
-  const all = JSON.parse(site.start || '[]').map(u => u.replace(/\{year\}/g, year));
+  const editorialSite = editorial.YEAR_END_SOURCES.find(s => s.id === site.id);
+  const extra = site.mine ? [] : (editorialSite?.dated?.[year] || []);
+  const all = [...extra, ...JSON.parse(site.start || '[]').map(u => u.replace(/\{year\}/g, year))];
   // "list:" pages are lists themselves: straight onto the reading list (a page that isn't there just fails, quietly)
   for (const u of all.filter(u => u.startsWith('list:'))) if (add.run(u.slice(5), site.id, year, Date.now()).changes) found++;
   const starts = all.filter(u => !u.startsWith('list:'));
-  let found = 0, read = 0; const notes = [];
   const queue = starts.map(u => ({ url: u, depth: 0 })), done = new Set();
   while (queue.length && read < 6) {
     const { url, depth } = queue.shift(); if (done.has(url)) continue; done.add(url); read++;
-    let page; try { page = await get(url); } catch (e) { notes.push(`${url}: ${/HTTP 404/.test(e.message) && url.includes(String(year)) ? `not posted yet for ${year}` : e.message}`); continue; }
+    let page; try { page = await (editorialSite ? getPublicList : get)(url); } catch (e) { notes.push(`${url}: ${/HTTP 404/.test(e.message) && url.includes(String(year)) ? `not posted yet for ${year}` : e.message}`); continue; }
     // a start page can be a list itself
     const { lists, more } = listLinks(page.html, page.url, year);
     // a start page that links to no lists may be a list itself (one you added, or a "best of" page)
-    if (depth === 0 && !lists.length && (site.mine || /best[-_]of|top[-_]?\d+/i.test(url)) && add.run(url, site.id, year, Date.now()).changes) found++;
-    for (const l of lists) if (add.run(l, site.id, year, Date.now()).changes) found++;
+    if (depth === 0 && !lists.length && editorial.isYearList(site.id, url) && (site.mine || /best[-_]of|top[-_]?\d+/i.test(url)) && add.run(url, site.id, year, Date.now()).changes) found++;
+    for (const l of lists) if (editorial.isYearList(site.id, l) && add.run(l, site.id, year, Date.now()).changes) found++;
     if (depth < 2) for (const m of more.slice(0, 3)) queue.push({ url: m, depth: depth + 1 });
   }
   d.prepare('UPDATE yl_sites SET last = ?, note = ? WHERE id = ?').run(Date.now(), notes.length && !found ? notes[0].slice(0, 200) : null, site.id);
@@ -315,16 +509,17 @@ async function bring({ year = thisYear(), pub, title, url, kind, text, html } = 
   return { ok: true, url: key, picks: r.list.length, how: r.how, dropped: r.dropped || 0, title: r.title };
 }
 function save(url, r) {
-  const d = open(), ins = d.prepare('INSERT OR REPLACE INTO yl_entries (url, n, pos, artist, title, extra, kind, ak, k) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  const d = open(), ins = d.prepare('INSERT OR REPLACE INTO yl_entries (url, n, pos, artist, title, extra, kind, ak, k, lane, curator) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   d.exec('BEGIN');
   try {
     d.prepare('DELETE FROM yl_entries WHERE url = ?').run(url);
-    r.list.forEach((e, i) => ins.run(url, i + 1, e.pos, e.artist, e.title, e.extra || null, e.kind || r.kind, SK.artistKey(e.artist), SK.songKey(e.artist, e.title)));
+    r.list.forEach((e, i) => ins.run(url, i + 1, e.pos, e.artist, e.title, e.extra || null, e.kind || r.kind, SK.artistKey(e.artist), SK.songKey(e.artist, e.title), e.lane || null, e.curator || null));
     d.prepare('UPDATE yl_pages SET title = ?, kind = ?, status = ?, how = ?, entries = ?, ranked = ?, dropped = ?, read_at = ?, note = NULL WHERE url = ?')
-      .run(r.title || null, r.kind, r.list.length >= 3 ? 'read' : 'none', r.how, r.list.length, r.list.some(e => e.pos != null) ? 1 : 0, r.dropped || 0, Date.now(), url);
+      .run(r.title || null, r.kind, r.list.length >= (r.how === 'KEXP list' ? 1 : 3) ? 'read' : 'none', r.how, r.list.length, r.list.some(e => e.pos != null) ? 1 : 0, r.dropped || 0, Date.now(), url);
     d.exec('COMMIT');
   } catch (e) { try { d.exec('ROLLBACK'); } catch {} throw e; }
-  for (const k of [...meta.keys()]) if (k.startsWith('view')) meta.delete(k);
+  const savedYear = d.prepare('SELECT year FROM yl_pages WHERE url = ?').get(url)?.year;
+  if (savedYear != null) { const key = 'view' + savedYear; meta.delete(key); d.prepare('DELETE FROM yl_kept WHERE k = ?').run(key); }
 }
 async function step({ year = thisYear(), per = +process.env.YL_PER_STEP || 3 } = {}) {
   const d = open(), notes = [];
@@ -396,7 +591,14 @@ function lists(year = thisYear()) {
   for (const p of pages) perSite.set(p.site, (perSite.get(p.site) || 0) + 1);
   for (const r of rows) { const site = siteOf.get(r.url); if (!site) continue; const k = site + '\u0000' + r.k; if (!seenOn.has(k)) seenOn.set(k, new Set()); seenOn.get(k).add(r.url); }
   const furniture = r => { const site = siteOf.get(r.url), n = perSite.get(site) || 0, on = (seenOn.get(site + '\u0000' + r.k) || new Set()).size; return (n >= 3 && on >= Math.max(3, n * 0.8)) || CHROME.test(r.artist) || CHROME.test(r.title); };
-  const by = new Map(); for (const r of rows) { if (furniture(r) || !/\p{L}/u.test(r.artist)) continue; if (!by.has(r.url)) by.set(r.url, []); by.get(r.url).push({ pos: r.pos, artist: r.artist, title: r.title, extra: r.extra, kind: r.kind }); }
+  const by = new Map();
+  for (const r of rows) {
+    const verified = siteOf.get(r.url) === KEXP && r.lane;
+    if ((!verified && furniture(r)) || (!/\p{L}/u.test(r.artist) && !(verified && r.artist === '@'))) continue;
+    if (!by.has(r.url)) by.set(r.url, []);
+    by.get(r.url).push({ pos: r.pos, artist: r.artist, title: r.title, extra: r.extra, kind: r.kind,
+      ...(r.lane ? { lane: r.lane } : {}), ...(r.curator ? { curator: r.curator } : {}) });
+  }
   const other = d.prepare("SELECT url, site, status, note, title FROM yl_pages WHERE year = ? AND status IN ('none', 'failed', 'todo') ORDER BY site").all(+year).filter(p => on.has(p.site));
   return { year: +year, lists: pages.map(p => ({ url: p.url, site: p.site, siteName: names[p.site] || p.site, title: p.title, kind: p.kind, how: p.how, ranked: !!p.ranked, dropped: p.dropped || 0, picks: by.get(p.url) || [] })), other: other.map(p => ({ ...p, siteName: names[p.site] || p.site })) };
 }
@@ -461,7 +663,7 @@ function whoCalled(picks) {
     if (!c.length) continue;
     c.sort((a, b) => a.at - b.at);
     const first = c[0], next = c.find(x => x.who !== first.who);
-    out.push({ artist: g.artist, title: g.title, kind: g.kind, sites: g.on.length, first: { who: first.who, where: first.where, date: day(first.at) }, next: next ? { who: next.who, date: day(next.at), days: Math.round((next.at - first.at) / 86400) } : null });
+    out.push({ artist: g.artist, title: g.title, kind: g.kind, sites: g.sites, first: { who: first.who, where: first.where, date: day(first.at) }, next: next ? { who: next.who, date: day(next.at), days: Math.round((next.at - first.at) / 86400) } : null });
     const t = tally.get(first.who) || { who: first.who, where: first.where, n: 0, picks: [] }; t.n++; if (t.picks.length < 4) t.picks.push(g.title); tally.set(first.who, t);
   }
   return { picks: out, board: [...tally.values()].sort((a, b) => b.n - a.n).slice(0, 15) };
@@ -532,12 +734,23 @@ async function view(year = thisYear(), { limit = 400 } = {}) {
   for (const l of counted) for (const p of l.picks) {
     const k = SK.songKey(p.artist, p.title); if (!k) continue;
     const g = groups.get(k) || { artist: p.artist, title: p.title, kind: p.kind || l.kind, extra: p.extra, on: [] }; groups.set(k, g);
-    if (!g.on.some(o => o.url === l.url)) g.on.push({ site: l.site, siteName: l.pub, list: l.title, url: l.url, pos: p.pos });
+    let source = g.on.find(o => o.url === l.url);
+    if (!source) {
+      source = { site: l.site, siteName: l.pub, list: l.title, url: l.url, pos: p.curator ? null : p.pos };
+      if (p.lane) source.lane = p.lane;
+      g.on.push(source);
+    }
+    if (p.curator) {
+      source.curators ||= [];
+      if (!source.curators.some(c => c.name === p.curator)) source.curators.push({ name: p.curator, pos: p.pos });
+    }
     if (g.kind === 'mixed' && p.kind && p.kind !== 'mixed') g.kind = p.kind;
   }
   const rankOf = k => { const r = ranking.get(k); return r ? { pos: r.pos, url: r.url, name: r.name } : null; };
+  const ballotPublishers = new Set(['kexp', 'wxpn']);
+  const votes = g => new Set(g.on.map(o => ballotPublishers.has(pubKey(o.siteName)) ? pubKey(o.siteName) : o.url)).size;
   const all = [...groups.entries()].map(([k, g]) => ({ ...g, k, sites: new Set(g.on.map(o => pubKey(o.siteName))).size, best: Math.min(...g.on.map(o => o.pos ?? 999)), rank: rankOf(k) }))
-    .sort((a, b) => b.sites - a.sites || b.on.length - a.on.length || (a.rank ? a.rank.pos : 999) - (b.rank ? b.rank.pos : 999) || a.best - b.best || a.artist.localeCompare(b.artist));
+    .sort((a, b) => b.sites - a.sites || votes(b) - votes(a) || (a.rank ? a.rank.pos : 999) - (b.rank ? b.rank.pos : 999) || a.best - b.best || a.artist.localeCompare(b.artist));
   const top = all.slice(0, +limit || 400);
   for (const [i, g] of top.entries()) { await enrich(g); if (i % 20 === 19) await tick(); }
   // the ranking's own order, with the lists each record is on
@@ -550,9 +763,9 @@ async function view(year = thisYear(), { limit = 400 } = {}) {
   const v = {
     year: +year, lists: counted.length, sites: new Set(counted.map(l => pubKey(l.pub))).size, picks: all.length,
     rankings: rankLists.map(l => ({ name: l.siteName, url: l.url, n: l.picks.length })), byRank,
-    consensus: top.filter(g => g.on.length >= 2).slice(0, 100),        // on more than one list (most sites first)
+    consensus: top.filter(g => votes(g) >= 2).slice(0, 100),        // on more than one list (most sites first)
     // KEXP before the year the lists are about (or before any other station we track)
-    whoCalled: whoCalled(top.filter(g => g.on.length >= 2).slice(0, 100)),
+    whoCalled: whoCalled(top.filter(g => votes(g) >= 2).slice(0, 100)),
     calledIt: top.filter(g => g.kexp && (g.kexp.first || g.kexp.artistFirst) && (earlier(g.kexp.first || g.kexp.artistFirst, ys) || (g.stations && earlier(g.kexp.first || g.kexp.artistFirst, g.stations.first))))
       .sort((a, b) => String(a.kexp.first || a.kexp.artistFirst).localeCompare(String(b.kexp.first || b.kexp.artistFirst))).slice(0, 100),
     radarFirst: top.filter(g => g.radar && earlier(g.radar, g.kexp && (g.kexp.first || g.kexp.artistFirst))).slice(0, 60),
@@ -600,6 +813,7 @@ async function rebuildView() {
 }
 if (process.env.YL === '1' || (!process.env.CI && process.env.YL !== '0')) {
   sched.add('year-lists-view', rebuildView, { label: 'Year-end lists: working out the page ahead of time', quiet: true, every: 30 * 60e3, first: 5 * 60e3, retry: 3600e3 });
+  sched.add('year-lists-kexp-archive', stepKexpArchive, { label: 'KEXP: filling in archived countdowns and contributor lists', quiet: true, every: 24 * 3600e3, first: 25 * 60e3, retry: 3600e3 });
   sched.add('year-lists', step, { label: 'Year-end lists: looking for best-of lists on the sites and reading them', quiet: true, every: 6 * 3600e3, first: +process.env.YL_DELAY || 15 * 60e3, retry: 3600e3 });
 }
 // The Top Albums Mega List (user, 2026-12-10): a public Google Sheet that gathers dozens of publications' year-end album
@@ -727,4 +941,4 @@ function canonFor(where, arg) {
   return out;
 }
 if (process.env.YL !== '0' && !process.env.CI || process.env.YL_CANON_RUN === '1') sched.add('yl-canon', canonStep, { label: 'All-time album lists: the Album List of Lists sheet (Rolling Stone, NME, Larkin, the 1001 Albums books)', quiet: true, every: 30 * 24 * 3600e3, first: +process.env.YL_CANON_DELAY || 25 * 60e3, retry: 12 * 3600e3 });
-module.exports = { viewFast, rebuildView, bring, readHtml, canonStep, canonParse, canonView, canonFor, megaStep, megaParse, csvRows, radarFirst, stackedLines, numberedHeadings, step, sites, addSite, setSite, removeSite, lookAgain, readAgain, lists, view, owned, thisYear, readList, lineEntry, fromLines, listLinks, FILE, open };
+module.exports = { viewFast, rebuildView, bring, readHtml, canonStep, canonParse, canonView, canonFor, megaStep, megaParse, csvRows, radarFirst, stepKexpArchive, kexpLinks, kexpRead, stackedLines, numberedHeadings, step, sites, addSite, setSite, removeSite, lookAgain, readAgain, lists, view, owned, thisYear, readList, lineEntry, fromLines, listLinks, FILE, open };
