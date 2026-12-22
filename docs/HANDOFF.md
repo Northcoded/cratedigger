@@ -1086,3 +1086,12 @@ from album discovery, and don't claim a bargain on a title-only match.
   ghcr.io/northcoded/cratedigger (CI names it from the repo), so the box's Arcane stack must pull that instead of
   ghcr.io/nickmackenzie1/cratedigger. User-Agent contact links and CLAUDE.md updated. The old branches hip-archive-tabs,
   hip-kingston-archive and kingston-print-and-loading are already in main.
+- (2026-12-21) Making it feel fast, round 2 (user: "1 and 2"): pages load their code when they're first opened.
+  server/lib/bundle.js has a PAGES list (Records, Year-end lists, Background work, Trends, KEXP through the years, AI
+  corrections, Writers, Station histories, Reissue Watch, Left out): plugins that only add a page of their own. The
+  first load leaves them out; their pages are read from their api.views.add and listed in the sidebar as placeholders
+  (core.js LazyPlugins) that fetch the code when opened, at once when the address already points at one, and the rest
+  are prefetched quietly once the app is idle. Measured here: 1,158 KB → 941 KB of code on every start (before
+  compression, about 19% less), script time roughly 10–20% less. A plugin on the list must not offer anything other
+  code relies on (globals, search hooks); tests/lazy-pages.spec.mjs checks. Next candidates need splitting first:
+  artist.js (152 KB), radio.js, music-radar.js are used across pages.

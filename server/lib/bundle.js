@@ -22,6 +22,27 @@ const { PUBLIC_DIR } = require('../config');
 const BLOCK = /<!-- bundle -->([\s\S]*?)<!-- \/bundle -->/;
 // provide globals other code uses (island toasts, the date picker, templates, chase/recap/prep, weather, the Life kit)
 const ALWAYS = new Set(['plugins/podcasts.js', 'plugins/visualizer.js', 'plugins/island.js', 'plugins/secure-phone.js', 'plugins/house.js']);
+// Pages loaded when they're first opened (2026-12-21, "make it feel fast"): plugins that only add a page of their own
+// (no globals, search hooks or listeners other code relies on) stay out of the first load. The sidebar still lists their
+// pages (read from their api.views.add, below); the code comes the first time one is opened, and is fetched quietly
+// in the background once the app is idle so that's instant too. A plugin that starts offering something to other code
+// must come off this list.
+const PAGES = new Set(['plugins/records.js', 'plugins/yearlists.js', 'plugins/jobs.js', 'plugins/trends.js', 'plugins/kexp-race.js',
+  'plugins/corrections.js', 'plugins/writers.js', 'plugins/stations.js', 'plugins/reissue-watch.js', 'plugins/leftout.js']);
+// the pages a file adds, read from its source (id, title, icon, group, order, subtitle, wide, site, hidden)
+function pagesOf(code) {
+  const out = [];
+  for (const m of String(code).matchAll(/views\.add\(\{([\s\S]*?)\brender\b/g)) {
+    const body = m[1], str = k => { const r = new RegExp(`\\b${k}:\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)")`).exec(body); return r ? (r[1] ?? r[2]).replace(/\\(.)/g, '$1') : undefined; };
+    const id = str('id'); if (!id) continue;
+    const order = /\border:\s*(-?\d+(?:\.\d+)?)/.exec(body);
+    const v = { id, title: str('title'), icon: str('icon'), group: str('group'), subtitle: str('subtitle'), site: str('site') };
+    if (order) v.order = +order[1]; if (/\bwide:\s*true/.test(body)) v.wide = true; if (/\bhidden:\s*true/.test(body)) v.hidden = true;
+    for (const k of Object.keys(v)) if (v[k] === undefined) delete v[k];
+    out.push(v);
+  }
+  return out;
+}
 const META = ['id', 'name', 'version', 'icon', 'color', 'category', 'tagline', 'description', 'spaces', 'builtin'];
 let cache = null; // { sig, hash, files: [[src, code]], manifest, out: Map(key → { js, gz, br, etag }) }
 
@@ -78,7 +99,8 @@ function build(srcs) {
   const files = srcs.map(s => { try { return [s, fs.readFileSync(path.join(PUBLIC_DIR, s), 'utf8')]; } catch (e) { return [s, `console.warn(${JSON.stringify('CRATE DIGGER: missing ' + s)})`]; } });
   const hash = crypto.createHash('sha1'); for (const [s, c] of files) hash.update(s + '\0' + c + '\0');
   let manifest = {}, themes = {}; try { ({ plugins: manifest, themes } = manifestOf(files)); } catch (e) { console.warn('bundle manifest', e.message); }
-  cache = { sig, hash: hash.digest('hex').slice(0, 12), files, manifest, themes, out: new Map() };
+  const pages = {}; if (process.env.BUNDLE_PAGES !== '0') for (const [s, c] of files) if (PAGES.has(s) && manifest[s] && manifest[s].length) { const v = pagesOf(c); if (v.length) pages[s] = v; }
+  cache = { sig, hash: hash.digest('hex').slice(0, 12), files, manifest, themes, pages, out: new Map() };
   return cache;
 }
 
@@ -131,6 +153,7 @@ var TL=null;try{TL=localStorage.getItem('cadence.theme.life');}catch(e){}
 var known=function(id){if(!id||id==='cadence')return true;for(var k in B.themes)if(B.themes[k].some(function(t){return t.id===id;}))return true;return false;};
 // (a theme that isn't listed, say one a pack makes on the fly, means every pack loads, as before)
 if(TL&&B.themes&&known(TL))for(var tf in B.themes){if(!B.themes[tf].some(function(t){return t.id===TL;}))skip.push(tf);}
+if(B.pages)for(var pf in B.pages){if(skip.indexOf(pf)<0)skip.push(pf);}
 B.skipped=skip;document.write('<script src="bundle.js?v='+B.v+(skip.length?'&skip='+encodeURIComponent(skip.join(',')):'')+'"><\\/script>');
 })(window.__cadenceBundle)`;
 
@@ -140,7 +163,7 @@ function page(html, url) {
   if (!srcs || !srcs.length) return html;
   const b = build(srcs);
   let version = '?'; try { version = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'version.json'), 'utf8')).version; } catch (e) {}
-  const boot = JSON.stringify({ v: b.hash, version, plugins: b.manifest, themes: b.themes }).replace(/</g, '\\u003c');
+  const boot = JSON.stringify({ v: b.hash, version, plugins: b.manifest, themes: b.themes, pages: b.pages }).replace(/</g, '\\u003c');
   return text.replace(BLOCK, () => `<script>window.__cadenceBundle=${boot};\n${CHOOSER}</script>`);
 }
 
@@ -183,4 +206,4 @@ async function serve(req, res, url) {
   res.end(gz || out.js);
 }
 
-module.exports = { page, serve, build, srcsOf, warm, ALWAYS };
+module.exports = { page, serve, build, srcsOf, warm, ALWAYS, PAGES, pagesOf };

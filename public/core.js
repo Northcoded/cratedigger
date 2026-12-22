@@ -1779,8 +1779,58 @@
     const B = window.__cadenceBundle,
       loading = new Set();
     if (B && B.skipped)
-      for (const f of B.skipped)
-        for (const m of B.plugins[f] || []) Reg.defs.push(Object.assign({}, m, { builtin: true, stub: f, setup() {} }));
+      for (const f of B.skipped) {
+        // a page loaded when it's first opened (2026-12-21): its pages are in the sidebar now; opening one fetches the code
+        const pages = B.pages && B.pages[f];
+        (B.plugins[f] || []).forEach((m, i) =>
+          Reg.defs.push(
+            Object.assign({}, m, {
+              builtin: true,
+              stub: f,
+              page: !!pages,
+              setup:
+                pages && i === 0
+                  ? api => {
+                      for (const v of pages)
+                        api.views.add(
+                          Object.assign({}, v, {
+                            render: el => {
+                              el.innerHTML = '<p class="muted lazy-wait" role="status">Opening…</p>';
+                              LazyPlugins.load(f);
+                            }
+                          })
+                        );
+                    }
+                  : () => {}
+            })
+          )
+        );
+      }
+    // opened straight on one of these pages (a link, a reload): its code is fetched right away, not after the first draw
+    const startOn = B && B.pages && /^#view-([\w-]+)/.exec(location.hash || '');
+    if (startOn) for (const f of Object.keys(B.pages)) if (B.pages[f].some(v => v.id === startOn[1])) setTimeout(() => LazyPlugins.load(f), 0);
+    // once the app is idle, the pages' code is fetched quietly (not run), so opening one later is instant
+    if (B && B.pages)
+      window.addEventListener(
+        'load',
+        () =>
+          setTimeout(() => {
+            const go = () => {
+              for (const f of Object.keys(B.pages)) {
+                if (loading.has(f) || document.querySelector(`link[data-page="${CSS.escape(f)}"]`)) continue;
+                const l = document.createElement('link');
+                l.rel = 'prefetch';
+                l.as = 'script';
+                l.dataset.page = f;
+                l.href = `bundle.js?v=${B.v}&only=${encodeURIComponent(f)}`;
+                document.head.appendChild(l);
+              }
+            };
+            if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 });
+            else go();
+          }, 4000),
+        { once: true }
+      );
     return {
       load(f) {
         if (!B || loading.has(f)) return;
@@ -1802,7 +1852,7 @@
   function rebuildPlugins() {
     for (const k of ['commands', 'searchers', 'recents', 'views', 'listeners', 'settingsPanels']) Reg[k] = [];
     for (const def of Reg.defs) {
-      if (def.stub) {
+      if (def.stub && !def.page) {
         if (enabled(def.id)) LazyPlugins.load(def.stub);
         continue;
       }
