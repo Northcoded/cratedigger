@@ -1095,3 +1095,9 @@ from album discovery, and don't claim a bargain on a title-only match.
   compression, about 19% less), script time roughly 10–20% less. A plugin on the list must not offer anything other
   code relies on (globals, search hooks); tests/lazy-pages.spec.mjs checks. Next candidates need splitting first:
   artist.js (152 KB), radio.js, music-radar.js are used across pages.
+- (2026-12-21) The artist page from real artwork (user's concept, "1 and 2"): the drawn album sleeves (prism, waves,
+  lightning, circles, mountains, smiley) are gone; those signatures show the record's real cover, credited to the Cover
+  Art Archive, and every artist page is tinted from one real picture (docs/ARTIST-IDENTITIES.md). Phone width pass:
+  every page checked at 390 px for anything wider than the screen (none, with empty data); the phone tab bar's Menu
+  button had wrapped off the bottom of the screen (6 buttons, 5 columns), fixed. Still worth a look with real data on
+  the phone: Music Peek and the shop page.

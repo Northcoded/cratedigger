@@ -546,7 +546,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 #tabbar{display:none}
 @media (max-width:640px){
   body{--tabbar-h:calc(58px + env(safe-area-inset-bottom))}
-  #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:45;height:var(--tabbar-h);
+  #tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:fixed;left:0;right:0;bottom:0;z-index:45;height:var(--tabbar-h);
     padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
   #tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:var(--muted);
@@ -996,7 +996,6 @@ html:has(.ap[data-artist-signature="canadiana"]) {
 @media(max-width:600px){.ap:not([data-artist-signature="canadiana"]) .artist-shelf header{align-items:flex-start;flex-direction:column}.ap:not([data-artist-signature="canadiana"]) .artist-records{gap:12px}.ap:not([data-artist-signature="canadiana"]) .artist-records article{flex-basis:145px}}
 
 /* Discovery: layered optical finish, not placeholder rings. */
-.ap[data-artist-signature="discovery"] .ap-signature-art{display:none}
 .ap[data-artist-signature="discovery"] .ap-hero-clip{background:#090a0d;isolation:isolate}
 .ap[data-artist-signature="discovery"] .ap-hero-bg{opacity:.8}
 .ap[data-artist-signature="discovery"] .ap-hero-clip::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(112deg,transparent 35%,#b8c9df18 43%,#e7b66e30 47%,#8cb8db20 50%,transparent 58%),repeating-linear-gradient(0deg,#fff0 0 3px,#ffffff08 4px 5px);background-size:220% 100%,100% 100%;mix-blend-mode:screen}

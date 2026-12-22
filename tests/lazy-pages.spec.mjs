@@ -47,3 +47,14 @@ test('the first load leaves the pages out; the sidebar lists them; opening one o
   expect(await page.evaluate(() => !!document.querySelector('script[data-src="plugins/records.js"]'))).toBe(false);
   expect(errs).toEqual([]);
 });
+
+// Phone width pass (2026-12-21): the Menu button had wrapped below the screen (six buttons in a five-column bar),
+// so on a phone there was no way to the other pages.
+test('at phone width every tab bar button is on screen, and Menu opens the page list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(B + '/'); await expect(page.locator('#tabbar')).toBeVisible();
+  const off = await page.locator('#tabbar button').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.width < 44; }).map(b => b.dataset.tb));
+  expect(off).toEqual([]);
+  await page.locator('#tabbar [data-tb="menu"]').click();
+  await expect(page.locator('body')).toHaveClass(/nav-open/);
+});

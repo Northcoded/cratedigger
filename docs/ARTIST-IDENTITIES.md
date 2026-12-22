@@ -28,3 +28,16 @@ All artists share the editorial overview, chronological discography shelf, biogr
 | Geese | getting-killed |
 
 The Hip is the editorial layout reference. Existing identities vary in visual completeness. Keep new identities scoped and avoid adding artist-specific layout branches. Future work: consolidate legacy SVG artwork and CSS into dedicated identity assets and add visual regression coverage.
+
+## Real covers and colours from artwork (2026-12-21)
+Signatures named after a record (`album:` in `ARTIST_IDENTITIES`: Pink Floyd, Radiohead, Daft Punk, Joy Division,
+David Bowie, The Beatles, Nirvana) show that record's real cover from the Cover Art Archive in the header, credited
+under the facts, instead of a drawing of it. The cover comes from the releases already loaded, or from
+`GET /api/radar/album-art?artist=&title=` (MusicBrainz then the Cover Art Archive, looked up in the background and
+kept). Don't draw or imitate a sleeve; add `album:` with the exact MusicBrainz title instead.
+
+Every artist page takes its colours from one real picture (`data-art-palette` on `.ap`, painted by
+`artwork-colour.js`): the signature cover, else the newest album's cover, else their photo. The strongest colour picks
+the hue; the page keeps the app's light or dark (signature pages are dark), and a black and white picture gives a
+plain neutral page. Signatures without a record of their own (QOTSA, the Hip, PUP, Led Zeppelin, Geese) keep their
+hand-picked colours.

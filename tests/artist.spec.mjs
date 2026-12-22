@@ -449,3 +449,58 @@ test('closing search retires pending answers even when another palette opens', a
   await page.waitForTimeout(300);
   expect(await first.evaluate(n => n.isConnected)).toBe(true);
 });
+
+// The artist page from real artwork (2026-12-21): the signature record's real cover replaces the drawn sleeve,
+// credited to the Cover Art Archive, and the page takes its colours from that picture.
+const solidPng = (r, g, b) => {
+  const zlib = require('node:zlib'), crc = buf => { let c, k = -1; for (const x of buf) { c = (k ^ x) & 255; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; k = (k >>> 8) ^ c; } return (k ^ -1) >>> 0; };
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const W = 8, row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: W }, () => [r, g, b]).flat())]);
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(W, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(W).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+};
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+
+test('a signature artist shows the real cover of its record, credited, and the page takes its colours', async ({ page }) => {
+  await page.route('**/api/radar/artist?*', r => r.fulfill({ json: { name: 'Radiohead', mentions: [], picks: [], similar: [],
+    mb: { releases: [{ id: 'aaaaaaaa-0000-4000-8000-000000000001', type: 'Album', title: 'Kid A', date: '2000-10-02' }] } } }));
+  const asked = [];
+  await page.route('**/api/logo?u=*', r => { asked.push(decodeURIComponent(r.request().url())); r.fulfill({ status: 200, contentType: 'image/png', body: solidPng(40, 90, 210) }); });
+  await page.goto(B + '/');
+  await page.evaluate(() => window.CadenceArtist.open('Radiohead'));
+  const hero = page.locator('.ap[data-artist-signature="kid-a"] .ap-hero');
+  await expect(hero.locator('.ap-sig-cover img')).toHaveAttribute('alt', 'Cover of Kid A');
+  await expect(hero.locator('svg')).toHaveCount(0);   // no drawn sleeve
+  await expect(hero.locator('.ap-cover-credit')).toContainText('Kid A, from the Cover Art Archive');
+  await expect(hero.locator('.ap-cover-credit a')).toHaveAttribute('href', 'https://musicbrainz.org/release-group/aaaaaaaa-0000-4000-8000-000000000001');
+  expect(asked.some(u => u.includes('coverartarchive.org/release-group/aaaaaaaa-0000-4000-8000-000000000001/front-500'))).toBe(true);
+  // a blue cover: a blue page, dark (signature pages are), with readable text
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.artPalette)).toMatch(/^2[12]\d$/);
+  const accent = await page.locator('.ap').evaluate(e => getComputedStyle(e).getPropertyValue('--accent').trim());
+  expect(accent).toMatch(/^hsl\(2[12]\d /);
+  // leaving the page puts the app's own colours back
+  await page.evaluate(() => { location.hash = 'view-radar'; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.artPalette || '')).toBe('');
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('');
+});
+
+test('a cover not among the loaded releases is asked for; an artist without a signature is tinted by their newest album', async ({ page }) => {
+  await page.route('**/api/radar/artist?*', r => { const name = new URL(r.request().url()).searchParams.get('name');
+    r.fulfill({ json: name === 'The Beatles' ? { name, mentions: [], picks: [], similar: [], mb: { releases: [] } }
+      : { name, mentions: [], picks: [], similar: [], mb: { releases: [{ id: 'bbbbbbbb-0000-4000-8000-000000000002', type: 'Album', title: 'Newest', date: '2026-01-01' }, { id: 'bbbbbbbb-0000-4000-8000-000000000003', type: 'Single', title: 'A single', date: '2026-06-01' }] } } }); });
+  let albumArt = 0;
+  await page.route('**/api/radar/album-art?*', r => { albumArt++; const u = new URL(r.request().url());
+    expect(u.searchParams.get('title')).toBe('Sgt. Pepper’s Lonely Hearts Club Band');
+    r.fulfill({ json: albumArt === 1 ? { pending: true } : { cover: 'https://coverartarchive.org/release-group/cccccccc-0000-4000-8000-000000000004/front-500', page: 'https://musicbrainz.org/release-group/cccccccc-0000-4000-8000-000000000004' } }); });
+  await page.route('**/api/logo?u=*', r => r.fulfill({ status: 200, contentType: 'image/png', body: solidPng(200, 60, 50) }));
+  await page.goto(B + '/');
+  await page.evaluate(() => window.CadenceArtist.open('The Beatles'));
+  await expect(page.locator('.ap[data-artist-signature="pepper"] .ap-sig-cover img')).toBeVisible({ timeout: 15000 });   // looked up in the background, asked again
+  expect(albumArt).toBe(2);
+  await expect(page.locator('.ap-cover-credit')).toContainText('Sgt. Pepper’s Lonely Hearts Club Band');
+  await page.evaluate(() => window.CadenceArtist.open('Some Band'));
+  const ap = page.locator('.ap[data-artist-name="Some Band"]');
+  await expect(ap).toHaveAttribute('data-art-palette', /bbbbbbbb-0000-4000-8000-000000000002/);   // the album, not the newer single
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.artPalette)).toMatch(/^(\d|1\d|35\d)$/);   // red
+});

@@ -101,6 +101,10 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
     try { const r = await fn(req.method === 'GET' ? q : await body()); return send(res, r && r.error ? 400 : 200, r); }
     catch (e) { return send(res, e.status === 401 || e.status === 403 ? 502 : 502, { error: /Discogs/.test(e.message) ? e.message : 'Discogs: ' + e.message }); }
   }
+  // one album's real cover (the artist page's header, 2026-12-21): what's known now; looked up in the background otherwise
+  if (p === '/api/radar/album-art' && req.method === 'GET') { const artist = String(url.searchParams.get('artist') || '').slice(0, 250), title = String(url.searchParams.get('title') || '').slice(0, 300);
+    const v = (await radar.art([{ artist, title }]))[artist + '|' + title] || null;
+    return send(res, 200, v ? { ...v, cover: v.releaseGroupMbid ? `https://coverartarchive.org/release-group/${v.releaseGroupMbid}/front-500` : v.img, page: v.releaseGroupMbid ? `https://musicbrainz.org/release-group/${v.releaseGroupMbid}` : null } : { pending: true }); }
   if (p === '/api/radar/art' && req.method === 'POST') { const b = await body(); return send(res, 200, await radar.art(b.items)); }   // covers for crate mode
   if (p === '/api/radar/find' && req.method === 'GET') return send(res, 200, await radar.find(url.searchParams.get('q'), { deep: url.searchParams.get('deep') === '1' }));   // artist suggestions as you type
   // the music side's jobs: those of the music process and of the background work process (lib/jobs-link.js); ?here=1
