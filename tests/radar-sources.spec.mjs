@@ -37,6 +37,15 @@ test('every source parses its format, stores signals, and a failing source is re
     const again = await runSources({ blogs: TEST_BLOGS }, { store, state: { picks: [], feedback: {} }, log: () => {} });
     expect(again.find(r => r.id === 'apple').fresh).toBe(0);
     expect(store.signals().length).toBe(sig.length);
+    const feedRuns = store.getKv('radarBlogHealth', []);
+    expect(feedRuns.some(r => r.ok && r.lastOk && r.n > 0)).toBe(true);
+    globalThis.fetch = async () => new Response('<html>Unavailable</html>', { status: 200 });
+    const offline = await runSources({ blogs: TEST_BLOGS }, { only: ['blogs'], store, state: { picks: [], feedback: {} }, log: () => {} });
+    expect(offline[0].error).toContain('did not return an RSS or Atom feed');
+    const failed = store.getKv('radarBlogHealth', []);
+    expect(failed).toHaveLength(feedRuns.length);
+    expect(failed.every((r, i) => !r.ok && r.lastOk === feedRuns[i].lastOk && r.n === feedRuns[i].n)).toBe(true);
+    expect(store.signals().length).toBe(sig.length);
   } finally { globalThis.fetch = real; rmSync(dir, { recursive: true, force: true }); }
   expect(fromHeadline('Fontaines D.C. Announce New Album “Romance”')).toMatchObject({ artist: 'Fontaines D.C.', title: 'Romance', type: 'album' });
   expect(fromHeadline('“Tidal Wave” by Mira Vale')).toMatchObject({ artist: 'Mira Vale', title: 'Tidal Wave' });
@@ -57,6 +66,20 @@ test('KEXP: new music in rotation, recent releases and live sessions count; the 
   // the old six default blogs get the new small blogs; a list you edited is kept, with tiers filled in where known
   expect(S.blogList({ blogs: S.DEFAULT_BLOGS.slice(0, 6).map(({ tier, ...b }) => b) }).map(b => b.name)).toContain('Post-Trash');
   expect(S.blogList({ blogs: [{ name: 'Pitchfork news', url: 'https://pitchfork.com/feed/feed-news/rss' }, { name: 'Mine', url: 'https://x.example/feed' }] }).map(b => b.tier)).toEqual(['big', undefined]);
+});
+
+test('KEXP weekly charts keep the printed week separate from Adds and rank', async () => {
+  const { kexpChart } = await import('../server/services/radar/lib/sources.mjs');
+  const out = kexpChart(`<title>KEXP Charts</title>
+    <h2>KEXP Charts for the <strong>Week of Nov. 6 – Nov. 12</strong></h2>
+    <h3>Add Date: Nov. 16</h3>
+    <h4>Top 90:</h4><ol><li>Dream Circuit - First Light (Independent)</li></ol>
+    <h4>Adds:</h4><p>Night Garden - Distant Signals (Test Label)</p>`);
+  expect(out.map(({ rank, date, feed }) => ({ rank, date, feed }))).toEqual([
+    { rank: 1, date: 'Week of Nov. 6 – Nov. 12', feed: 'Top 90' },
+    { rank: null, date: 'Week of Nov. 6 – Nov. 12', feed: 'Adds this week' },
+  ]);
+  expect(kexpChart('<h4>Top 90:</h4><p>Dream Circuit - First Light</p>')[0].date).toBeNull();
 });
 
 test('!earshot National Top 50: rank, artist, album, label and Canadian content from the usual title shapes', async () => {

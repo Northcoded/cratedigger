@@ -3,6 +3,8 @@
    thumbs up and down, community sources, the RSS feed, weekly digests, and connecting Spotify. */
 const { NEXT, readBody, send } = require('../lib/http');
 const radar = require('../services/radar');
+const reissues = require('../services/reissue-watch');
+reissues.register(require('../lib/scheduler'));
 
 // the address this Cadence was reached at, for links in the feed and Spotify's redirect
 const baseOf = req => `${req.socket.encrypted ? 'https' : 'http'}://${String(req.headers.host || 'localhost').replace(/[^\w.\-:[\]]/g, '')}`;
@@ -52,6 +54,19 @@ module.exports = async function radarRoutes(req, res, { url, p }) {
     if (p === '/api/radar/get/settings' && req.method === 'POST') return send(res, 200, G.settings(await body()));
     if (p === '/api/radar/get/file' && req.method === 'GET') return G.stream(req, res, url.searchParams.get('p'));
     return send(res, 404, { error: 'Not found' });
+  }
+  if (p === '/api/radar/reissues') {
+    if (req.method === 'GET') {
+      const v = reissues.view();
+      const { knownAlbumId } = await import('../services/radar/lib/album-id.mjs');
+      // Attach a known album without changing or combining the label's pressing entries.
+      return send(res, 200, { ...v, rows: v.rows.map(r => ({ ...r, releaseGroupMbid: knownAlbumId(r.artist, r.title) })) });
+    }
+    if (req.method === 'POST') {
+      const r = await require('../lib/jobs-link').control('reissue-watch', { action: 'run' });
+      return send(res, r.status, r.status === 200 ? { note: 'Checking both labels in Background work.' } : { error: 'Could not start the label check.' });
+    }
+    return send(res, 405, { error: 'Method not allowed' });
   }
   if (p === '/api/radar/local-shop/metadata' && req.method === 'POST') { const b=await body(); try{return send(res,200,await require('../services/local-shop').reviewMetadata(b.raw,b.action,b.artist,b.title));}catch(e){return send(res,400,{error:e.message});} }
   if (p === '/api/radar/local-shop' && req.method === 'GET') return send(res, 200, await require('../services/local-shop').view());

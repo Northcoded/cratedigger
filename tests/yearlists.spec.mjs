@@ -220,7 +220,7 @@ test("the Mega List: each publication's column a list, counted per publication",
       // Exclaim's own 2025 list was read from exclaim.ca already: the sheet's column for it is left out
       d.prepare("INSERT OR IGNORE INTO yl_sites (id, name, start) VALUES ('exclaim.ca', 'Exclaim!', '[]')").run();
       d.prepare("INSERT INTO yl_pages (url, site, year, title, kind, status) VALUES ('https://exclaim.ca/best-2025', 'exclaim.ca', 2025, 'Best albums of 2025', 'albums', 'read')").run();
-      d.prepare("INSERT INTO yl_entries VALUES ('https://exclaim.ca/best-2025', 1, 1, 'Rosalía', 'Lux', NULL, 'albums', 'rosalia', ?)").run(require('./server/lib/songkey').songKey('Rosalía', 'Lux'));
+      d.prepare("INSERT INTO yl_entries (url, n, pos, artist, title, extra, kind, ak, k) VALUES ('https://exclaim.ca/best-2025', 1, 1, 'Rosalía', 'Lux', NULL, 'albums', 'rosalia', ?)").run(require('./server/lib/songkey').songKey('Rosalía', 'Lux'));
       const note = (await Y.megaStep()).note;
       const v = await Y.view(2025), lux = v.consensus.find(g => g.title === 'Lux');
       console.log(JSON.stringify({ note, lux: lux && lux.on.map(o => o.siteName).sort(), turnstile: v.consensus.find(g => g.artist === 'Turnstile')?.title, again: (await Y.megaStep()).note }));

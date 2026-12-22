@@ -90,7 +90,7 @@ async function sourcesSettings(patch) {
   const { store, srcData } = await load(), cur = srcData.sourcesCfg();
   if (patch) {
     const next = { ...cur, ...patch, on: { ...cur.on, ...(patch.on || {}) } };
-    if (patch.blogs) next.blogs = patch.blogs.filter(b => b && /^https?:\/\//.test(b.url)).map(b => ({ name: String(b.name || new URL(b.url).hostname).slice(0, 60), url: String(b.url).slice(0, 400), ...(b.tier === 'big' || b.tier === 'small' ? { tier: b.tier } : {}) })).slice(0, 30);
+    if (patch.blogs) next.blogs = patch.blogs.filter(b => b && /^https?:\/\//.test(b.url)).map(b => ({ name: String(b.name || new URL(b.url).hostname).slice(0, 60), url: String(b.url).slice(0, 400), ...(b.tier === 'big' || b.tier === 'small' ? { tier: b.tier } : {}) })).slice(0, 64);
     if (patch.tags) next.tags = patch.tags.map(t => String(t).trim().toLowerCase()).filter(Boolean).slice(0, 10);
     if (patch.audiusGenres) next.audiusGenres = patch.audiusGenres.map(String).slice(0, 8);
     next.lbUser = String(next.lbUser || '').trim().slice(0, 60); next.appleCountry = String(next.appleCountry || 'ca').toLowerCase().replace(/[^a-z]/g, '').slice(0, 2) || 'ca';
@@ -336,7 +336,12 @@ if (!process.env.CI) {   // the token can arrive later (Settings → Connections
 // (MusicBrainz, then the Cover Art Archive, one a second) and come back on the next ask
 async function art(items = []) {
   await load(); const C = await import(pathToFileURL(path.join(__dirname, 'radar', 'lib', 'coverart.mjs')).href), out = {};
-  for (const x of (Array.isArray(items) ? items : []).slice(0, 200)) { const a = C.artFor(String(x.artist || ''), String(x.title || '')); if (a && a.img) out[String(x.artist) + '|' + String(x.title)] = { img: a.img, year: a.date ? String(a.date).slice(0, 4) : null }; }
+  const { knownAlbumId } = await import(pathToFileURL(path.join(__dirname, 'radar', 'lib', 'album-id.mjs')).href);
+  for (const x of (Array.isArray(items) ? items : []).slice(0, 200)) {
+    const artist = String(x.artist || ''), title = String(x.title || ''), a = C.artFor(artist, title);
+    const releaseGroupMbid = knownAlbumId(artist, title);
+    if (a?.img || releaseGroupMbid) out[artist + '|' + title] = { img: a?.img || null, year: a?.date ? String(a.date).slice(0, 4) : null, releaseGroupMbid };
+  }
   return out;
 }
 async function libraryPlays() {

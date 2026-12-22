@@ -5,14 +5,14 @@
 (() => {
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const longDay = d => d ? new Date(String(d).slice(0, 10) + (String(d).length === 7 ? '-15' : '') + 'T12:00:00Z').toLocaleDateString('en-CA', { year: 'numeric', month: 'long', ...(String(d).length > 7 ? { day: 'numeric' } : {}), timeZone: 'UTC' }) : '';
-  const TABS = [['most', 'Most listed'], ['rank', 'By Album of the Year'], ['called', 'Who called it'], ['you', 'You and the critics'], ['canon', 'All time'], ['first', 'KEXP had it first'], ['unplayed', 'No station played'], ['charted', 'Charted too'], ['lists', 'Every list'], ['sites', 'Sites']];
+  const TABS = [['most', 'Most listed'], ['rank', 'By Album of the Year'], ['called', 'Who called it'], ['you', 'You and the critics'], ['canon', 'All time'], ['polaris', 'Polaris'], ['first', 'KEXP had it first'], ['unplayed', 'No station played'], ['charted', 'Charted too'], ['lists', 'Every list'], ['sites', 'Sites']];
   Cadence.registerPlugin({
     id: 'yearlists', name: 'Year-end lists', version: '1.0.0', category: 'Music', color: '#6a7a5a',
     icon: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
     tagline: "Every site's best-of lists in one place, checked against KEXP, the stations and your library.",
     description: "The year-end lists from the music sites, gathered whole: what the most sites picked, what KEXP played first, what no station touched, and what you already have.",
     setup(api) {
-      const S = { decade: null, canon: null, cOwned: null, tab: api.storage.get('ylTab') || 'most', year: null, data: null, loading: false, owned: null, msg: '' };
+      const S = { decade: null, canon: null, cOwned: null, tab: api.storage.get('ylTab') || 'most', year: null, data: null, loading: false, owned: null, pRequest: 0, msg: '' };
       const load = () => {
         if (S.loading) return; S.loading = true;
         fetch('api/radio/year-lists' + (S.year ? '?year=' + S.year : '')).then(r => r.ok ? r.json() : { error: true }).catch(() => ({ error: true }))
@@ -39,7 +39,11 @@
       // each list it's on: the site, the list's own name (shortened), its number there
       const short = t => { t = String(t || '').replace(/\s*[|–—-]\s*[^|–—-]*$/, '').trim(); return t.length > 44 ? t.slice(0, 42) + '…' : t; };
       const rankChip = g => g.rank ? `<a href="${E(g.rank.url)}" target="_blank" rel="noopener" class="yl-on yl-rk" title="Album of the Year's ranking of every publication's list">Album of the Year #${g.rank.pos}</a>` : '';
-      const where = g => rankChip(g) + g.on.map(o => `<a href="${E(o.url)}" target="_blank" rel="noopener" class="yl-on" title="${E(o.list || '')}${/\/spreadsheets\/d\//.test(o.url) ? ' (from the Top Albums Mega List)' : ''}">${E(o.siteName)}${o.list ? ': ' + E(short(o.list)) : ''}${o.pos != null ? ' #' + o.pos : ''}</a>`).join('');
+      const where = g => rankChip(g) + g.on.map(o => {
+        const curators = (o.curators || []).map(c => c.name + (c.pos == null ? '' : ' #' + c.pos));
+        const title = (o.list || '') + (curators.length ? ' · ' + curators.join(', ') : '');
+        return `<a href="${E(o.url)}" target="_blank" rel="noopener" class="yl-on" title="${E(title)}${/\/spreadsheets\/d\//.test(o.url) ? ' (from the Top Albums Mega List)' : ''}">${E(o.siteName)}${o.list ? ': ' + E(short(o.list)) : ''}${o.pos != null ? ' #' + o.pos : ''}${curators.length ? ' · ' + E(curators.length === 1 ? curators[0] : curators.length + ' curators') : ''}</a>`;
+      }).join('');
       const facts = g => {
         const f = [];
         if (g.kexp && g.kexp.first) f.push(`KEXP first played it ${E(longDay(g.kexp.first))} (${g.kexp.n.toLocaleString('en-CA')} play${g.kexp.n === 1 ? '' : 's'})`);
@@ -58,7 +62,7 @@
       const listOf = (rows, empty, note = '') => rows && rows.length ? `${note ? `<p class="muted yl-note">${note}</p>` : ''}<ol class="yl-l">${rows.map(row).join('')}</ol>${rows.some(g => g.kind === 'songs') ? `<p><button class="btn sm" data-yl="play">${api.ui.icon('play')}Play the songs</button>${window.CadenceND && window.CadenceND.on ? ' <button class="btn sm ghost" data-yl="nd">Save the songs to Navidrome</button>' : ''}</p>` : ''}` : `<p class="muted">${empty}</p>`;
       // the gathering, on this page (user, 2026-12-10: "where the album of the year jobs and how can i kick that off and
       // view progress"): the three jobs that fill it, what each is doing, Run now; checked every few seconds while one works
-      const YJ = [['year-lists', 'Reading the sites (Album of the Year, Pitchfork, Stereogum and the rest)'], ['yl-megalist', 'The Top Albums Mega List (dozens of publications)'], ['yl-canon', 'The all-time lists (Album List of Lists)']];
+      const YJ = [['year-lists', 'Reading the sites (Album of the Year, Pitchfork, Stereogum and the rest)'], ['year-lists-kexp-archive', 'KEXP countdown and contributor archive'], ['polaris-archive', 'Polaris album prize archive'], ['yl-megalist', 'The Top Albums Mega List (dozens of publications)'], ['yl-canon', 'The all-time lists (Album List of Lists)']];
       const jobsLoad = () => fetch('api/radar/jobs', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []).then(l => {
         const jobs = (Array.isArray(l) ? l : []).filter(j => YJ.some(y => y[0] === j.name)), was = S.jobsSig;
         S.jobs = jobs; S.jobsAt = Date.now();
@@ -79,7 +83,7 @@
             <button class="btn sm" data-yl-run="${E(id)}" ${j.state === 'running' || j.soon ? 'disabled' : ''}>${api.ui.icon('play')} Run now</button></li>`; }).join('')}</ul>
           <p class="muted yl-jn">Pages behind a browser check go through FlareSolverr; <a href="#view-jobs">Background work</a> has its log.</p></details>`;
       };
-      const years = () => { const n = new Date(), y = n.getMonth() >= 5 ? n.getFullYear() : n.getFullYear() - 1; return [y, y - 1, y - 2]; };
+      const years = () => { const n = new Date(), y = n.getMonth() >= 5 ? n.getFullYear() : n.getFullYear() - 1; return Array.from({ length: y - 2009 + 1 }, (_, i) => y - i); };
       const shown = () => { const d = S.data || {}; return S.tab === 'you' ? d.consensus : S.tab === 'most' ? d.consensus : S.tab === 'rank' ? d.byRank : S.tab === 'first' ? d.calledIt : S.tab === 'unplayed' ? d.unplayed : S.tab === 'charted' ? d.charted : null; };
       // a list you bring in yourself: pasted, or a page saved from a site that won't let Stereo read it (2026-12-10)
       const bringHtml = () => `<details class="yl-bring"${S.bringOpen ? ' open' : ''}><summary><b>Add a list yourself</b> <span class="muted">· paste one, or a page you saved from a site that blocks Stereo</span></summary>
@@ -100,16 +104,76 @@
       const listsHtml = () => {
         const L = S.lists; if (!L) { fetch('api/radio/year-lists/lists?year=' + (S.year || '')).then(r => r.json()).catch(() => ({ lists: [] })).then(v => { S.lists = v; api.ui.refresh(); }); return '<p class="muted">Looking…</p>'; }
         if (!L.lists.length) return '<p class="muted">No lists read yet.</p>';
-        return L.lists.map(l => `<details class="yl-d"><summary><b>${E(l.title || l.url)}</b> <span class="muted">· ${E(l.siteName)} · ${l.picks.length} pick${l.picks.length === 1 ? '' : 's'}${l.ranked ? '' : ', in no order'}</span></summary>
+        const picksHtml = picks => `<ol class="yl-l yl-plain">${picks.map(p => `<li><span class="yl-n">${p.pos == null ? '·' : p.pos}</span><div><b>${E(p.title)}</b> <span class="muted">· ${E(p.artist)}${p.extra ? ' · ' + E(p.extra) : ''}</span></div></li>`).join('')}</ol>`;
+        return L.lists.map(l => {
+          const groups = new Map();
+          for (const p of l.picks) {
+            const k = p.curator || '';
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(p);
+          }
+          return `<details class="yl-d"><summary><b>${E(l.title || l.url)}</b> <span class="muted">· ${E(l.siteName)} · ${l.picks.length} pick${l.picks.length === 1 ? '' : 's'}${l.ranked ? '' : ', in no order'}</span></summary>
           <p class="muted yl-sm">${/\/spreadsheets\/d\//.test(l.url) ? `${E(l.siteName)}'s picks, as gathered in <a href="${E(l.url)}" target="_blank" rel="noopener">the Top Albums Mega List</a> (a public Google Sheet)` : `<a href="${E(l.url)}" target="_blank" rel="noopener">The list on ${E(l.siteName)}</a>`}${l.how && l.how !== 'page' ? ` · read with the ${E(l.how)}` : ''}</p>
-          <ol class="yl-l yl-plain">${l.picks.map((p, i) => `<li><span class="yl-n">${p.pos ?? i + 1}</span><div><b>${E(p.title)}</b> <span class="muted">· ${E(p.artist)}${p.extra ? ' · ' + E(p.extra) : ''}</span></div></li>`).join('')}</ol></details>`).join('');
+          ${[...groups].map(([curator, picks]) => (curator ? `<h4 class="rd-h">${E(curator)}</h4>` : '') + picksHtml(picks)).join('')}</details>`;
+        }).join('');
+
       };
+      const POLARIS_LINK = 'https://polarismusicprize.ca/past-album-prize-winners-and-nominees/';
+      function loadPolaris() {
+        const year = S.pYear || '', req = ++S.pRequest;
+        S.pLoading = true;
+        const refresh = () => { if (api.ui.currentRoute() === 'view-yearlists' && S.tab === 'polaris') api.ui.refresh(); };
+        const base = 'api/radio/year-lists/polaris?year=';
+        fetch(base + year).then(r => r.ok ? r.json() : { error: true }).catch(() => ({ error: true })).then(v => {
+          if (req !== S.pRequest) return;
+          S.pLoading = false; S.pData = v; S.pMatches = null; S.pMatchDone = false; refresh();
+          if (!v.rows?.length) return;
+          fetch(base + v.year + '&matches=1').then(r => r.ok ? r.json() : null).catch(() => null).then(m => {
+            if (req !== S.pRequest) return;
+            S.pMatches = m; S.pMatchDone = true; refresh();
+          });
+        });
+      }
+      function polarisHtml() {
+        const v = S.pData;
+        if (!v) { if (!S.pLoading) loadPolaris(); return api.ui.skeleton(3, 'Getting the Polaris archive'); }
+        const refresh = '<button class="btn sm ghost" data-yl-polaris-refresh>Refresh archive view</button>';
+        if (v.error) return '<p class="muted">The Polaris archive is unavailable right now.</p>' + refresh;
+        const m = S.pMatches, labels = { winner: 'Winner', shortlist: 'Short List', longlist: 'Long List' };
+        const match = r => (m && window.CadenceSongKey && m.matches[window.CadenceSongKey.songKey(r.artist, r.title)]) || {};
+        const canOwn = !!m?.libraries?.length, canKexp = v.rows.some(r => match(r).kexpPlays != null);
+        const rows = v.rows.filter(r => (!S.powned || !canOwn || match(r).owned === false) && (!S.pplayed || !canKexp || match(r).kexpPlays > 0));
+        const render = r => {
+          const got = match(r);
+          return `<li class="yl-r">${window.CadenceRow ? window.CadenceRow(r.artist, r.title, 'album', 'Polaris Prize') : ''}<div class="yl-b">
+            <div><b>${E(r.title)}</b> <span class="muted">· <a href="#" data-artist="${E(r.artist)}">${E(r.artist)}</a></span></div>
+            <div class="yl-w">${r.tiers.map(t => `<span class="yl-on">${E(labels[t])}</span>`).join('')}
+              ${got.owned ? '<span class="yl-on">In your collection</span>' : ''}
+              ${got.kexpPlays > 0 ? `<span class="yl-on">KEXP played it ${got.kexpPlays} ${got.kexpPlays === 1 ? 'time' : 'times'}</span>` : ''}
+              ${r.albumUrl ? `<a class="yl-on" href="${E(r.albumUrl)}" target="_blank" rel="noopener">On Polaris</a>` : ''}
+            </div></div></li>`;
+        };
+        return `<section aria-label="Polaris Prize">
+          <p class="muted yl-note"><a href="${E(v.url || POLARIS_LINK)}" target="_blank" rel="noopener">The official Polaris Album Prize archive</a>. Canadian jury picks, grouped by prize tier rather than ranked. The archive starts in 2006; published longlists start in 2008.</p>
+          <div class="yl-top">${v.years.length ? `<label>Prize year <select class="inp" id="yl-polaris-year" aria-label="Prize year">${v.years.map(y => `<option value="${y.year}"${y.year === v.year ? ' selected' : ''}>${y.year}</option>`).join('')}</select></label>` : ''}${!v.at ? refresh : ''}
+          ${canOwn ? `<label><input type="checkbox" id="yl-polaris-owned"${S.powned ? ' checked' : ''}> Not found in my collection</label>` : ''}
+          ${canKexp ? `<label><input type="checkbox" id="yl-polaris-played"${S.pplayed ? ' checked' : ''}> Played on KEXP</label>` : ''}</div>
+          ${v.at && !S.pMatchDone && v.rows.length ? '<p class="muted yl-note" role="status">Checking your collection and KEXP history…</p>' : ''}
+          ${v.at && S.pMatchDone && canOwn ? `<p class="muted yl-note">Collection checked against ${E(m.libraries.join(', '))}.</p>` : ''}
+          ${!v.at ? `<p class="muted">${v.retrying ? 'Polaris did not return a complete list. The job will retry.' : 'The archive is filling in one year at a time. Run the Polaris job above to start now.'}</p>` :
+            (rows.length ? ['winner', 'shortlist', 'longlist'].map(t => {
+              const section = rows.filter(r => r.tiers[0] === t);
+              return section.length ? `<h4 class="rd-h">${t === 'longlist' ? 'Long List only' : labels[t]}</h4><ul class="yl-l">${section.map(render).join('')}</ul>` : '';
+            }).join('') : '<p class="muted">No picks match these filters.</p>')}
+        </section>`;
+      }
       api.views.add({ id: 'yearlists', group: 'music', order: 35, title: 'Year-end lists', icon: '🏆', subtitle: "Every site's best of the year", wide: true, render: el => {
-        if (!S.data && !S.loading) load();
+        if (S.tab !== 'polaris' && !S.data && !S.loading) load();
         const d = S.data;
         const head = d && !d.error ? `<p class="muted">${d.lists} list${d.lists === 1 ? '' : 's'} from ${d.sites} publication${d.sites === 1 ? '' : 's'}, ${d.picks.toLocaleString('en-CA')} different picks${(d.rankings || []).length ? `, and Album of the Year's ranking beside them` : ''}.</p>` : '';
         let body;
-        if (!d) body = '<p class="muted">Looking…</p>';
+        if (S.tab === 'polaris') body = polarisHtml();
+        else if (!d) body = '<p class="muted">Looking…</p>';
         else if (d.error) body = '<p class="muted">The lists aren\'t available right now.</p>';
         else if (S.tab === 'sites') body = sitesHtml(d);
         else if (S.tab === 'lists') body = listsHtml();
@@ -120,7 +184,7 @@
           body = !w.picks.length ? '<p class="muted">None of the records on two or more lists has been played or charted where Stereo keeps a history yet.</p>'
             : `<p class="muted">For each record on two or more lists: who played or charted that exact record first, among KEXP's DJs, the stations in Station histories and the charts (college radio among them). Only what Stereo has saved counts, so a station whose history here starts later can't be first.</p>
               <h4 class="rd-h">First most often</h4><ol class="yl-board">${w.board.map(b => `<li><b>${E(b.who)}</b> <span class="muted">${E(b.where === 'KEXP DJ' ? 'on KEXP' : b.where === 'chart' ? 'chart' : b.where === 'station' ? 'station' : '')} · first on ${b.n} · ${b.picks.map(E).join(', ')}${b.n > b.picks.length ? '…' : ''}</span></li>`).join('')}</ol>
-              <h4 class="rd-h">Each record</h4><ol class="yl-l">${w.picks.map(x => `<li class="yl-r"><div class="yl-b"><div><b>${E(x.title)}</b> <span class="muted">· ${E(x.artist)} · on ${x.sites} lists</span></div>
+              <h4 class="rd-h">Each record</h4><ol class="yl-l">${w.picks.map(x => `<li class="yl-r"><div class="yl-b"><div><b>${E(x.title)}</b> <span class="muted">· ${E(x.artist)} · on ${x.sites} publication${x.sites === 1 ? '' : 's'}</span></div>
                 <div class="yl-f muted">First: <b>${E(x.first.who)}</b>${x.first.where === 'KEXP DJ' ? ' on KEXP' : ''}, ${E(longDay(x.first.date))}${x.next ? ` · ${gapTxt(x.next.days)} before ${E(x.next.who)}` : ' · nobody else here yet'}</div></div></li>`).join('')}</ol>`;
         }
         else if (S.tab === 'canon') {
@@ -157,10 +221,16 @@
           : S.tab === 'unplayed' ? listOf(d.unplayed, 'Every pick was played somewhere.', 'Picks that neither KEXP nor the other stations Stereo follows have played.')
           : listOf(d.charted, 'None of the picks reached the charts Stereo keeps.', 'Picks that also made the charts: Billboard, the UK charts (indie and vinyl too), Spotify and college radio.');
         el.innerHTML = `<div class="yl">
-          <div class="yl-top"><label>Year <select class="inp" id="yl-y" aria-label="Year">${years().map(y => `<option${y === S.year ? ' selected' : ''}>${y}</option>`).join('')}</select></label>${head}</div>
+          ${S.tab === 'polaris' ? '' : `<div class="yl-top"><label>Year <select class="inp" id="yl-y" aria-label="Year">${years().map(y => `<option${y === S.year ? ' selected' : ''}>${y}</option>`).join('')}</select></label>${head}</div>`}
           ${jobsHtml()}
           <div class="kx-chips yl-t" role="tablist">${TABS.map(([id, t]) => `<button class="kx-chip${S.tab === id ? ' on' : ''}" role="tab" aria-selected="${S.tab === id}" data-yl-tab="${id}">${t}</button>`).join('')}</div>
           ${body}</div>`;
+        const py = el.querySelector('#yl-polaris-year'); if (py) py.onchange = () => { S.pYear = +py.value; S.pData = null; S.pMatches = null; loadPolaris(); api.ui.refresh(); };
+        for (const id of ['owned', 'played']) {
+          const pf = el.querySelector('#yl-polaris-' + id);
+          if (pf) pf.onchange = () => { S['p' + id] = pf.checked; api.ui.refresh(); };
+        }
+        const pr = el.querySelector('[data-yl-polaris-refresh]'); if (pr) pr.onclick = () => { S.pData = null; loadPolaris(); api.ui.refresh(); };
         const dec = el.querySelector('#yl-dec'); if (dec) dec.onchange = () => { S.decade = dec.value ? +dec.value : null; canonLoad(); api.ui.refresh(); };
         if (!S.jobs || Date.now() - (S.jobsAt || 0) > 30e3) { if (!S.jobsBusy) { S.jobsBusy = true; jobsLoad().finally(() => { S.jobsBusy = false; }); } }
         el.querySelectorAll('details.yl-jobs').forEach(d => d.ontoggle = () => { S.jobsOpen = d.open; });

@@ -1009,3 +1009,73 @@ whether the person has a key to Music (`/api/app/member`), remembered for when t
   unranked tables of tracks (Artist, Track, Title = the album), the rest loaded by a "MORE"/"ALL" button. Would add
   Canadian deep cuts to the All time tab ("on the list", no place) with a Canadian filter. Left for now (user: "Nah
   I'm good"); if picked up, ask them for a spreadsheet, or have the user save the ALL page so the reader matches it.
+
+## Discovery source backlog (2026-12-21)
+
+Nick wants more DJ-led picks and small editorial sources in the spirit of KEXP: garage, psych, post-punk, independent
+records and Canadian scenes, including Kingston. This tracks the work in the discovery branch. Nothing here implies that it has been deployed or imported on the box.
+
+### 1. Finish KEXP before adding more feeds
+
+- [Weekly charts](https://www.kexp.org/charts/) already feed Radar by default (Top 90, genre/regional charts and Adds).
+  Keep those separate from station plays and annual lists. Show the source's actual chart week and recent import count
+  in the existing source/job view so a configured adapter is not mistaken for a working collector. Implemented: Radar displays the printed chart week beside the independent fetch status.
+- Fix the direct-list import's `found` initialization before saving any new lists. Add explicit fixtures for the 2026
+  [listener countdown](https://www.kexp.org/countdowns/best-albums-of-2026/),
+  [DJ ballots](https://www.kexp.org/read/2026/12/11/kexp-djs-top-albums-of-2026/) and
+  [staff, volunteer and intern picks](https://www.kexp.org/read/2026/12/17/kexp-staff-volunteers-and-interns-top-albums-of-2026/).
+  The current parser gets 99 of 100 listener picks, dropping artist `@` at #92, and mistakes some contributor headings
+  for album rows. Use the table/heading structure to keep contributor and pick together. Preserve printed ranks
+  and leave unranked picks unranked. Implemented: all 100 listener picks read from the 2026 sample, including `@`; DJ and staff lists keep curator attribution.
+- Discover 2009–2026 via the archive categories (for example, [2026](https://www.kexp.org/read/?category=2026-countdown)).
+  Don't guess the countdown slugs or assume every year has all three list types. The archive job checks one index or
+  list at a time and persists progress. Listener, DJ and staff picks stay distinct; KEXP counts as one publisher.
+
+### 2. Next sources, in order
+
+| Priority | Source | First useful addition |
+| --- | --- | --- |
+| 1 | WXPN: [host ballots](https://xpn.org/our-hosts-10-favorite-albums-of-2026/), [editorial list](https://xpn.org/wxpns-best-of-2026-mega-list-albums-of-the-year/), [Press Play](https://xpn.org/press-play/) | Closest KEXP counterpart. Import host ballots by DJ and the editorial list separately. Pilot Press Play as a new-release lane; leave track playlist history for later. |
+| 2 | [Raven Sings the Blues](https://ravensingstheblues.com/) ([RSS](https://ravensingstheblues.com/feed/)) | Try release reviews for garage, psych and obscure reissues. Keep reissues labeled separately from new records. |
+| 3 | [RANGE](https://readrange.com/) ([RSS](https://readrange.com/feed/)) | Add Canadian release coverage and its annual album lists. Keep local scene and genre tags where the source actually gives them. |
+| 4 | [Various Small Flames](https://varioussmallflames.co.uk/about/) ([RSS](https://varioussmallflames.co.uk/feed/)) | Add DIY, home-recorded indie and quieter discoveries; prefer release-led posts over general news. |
+| 5 | [Aquarium Drunkard Year in Review](https://aquariumdrunkard.com/category/year-in-review/) | Add unranked annual picks to Year-end. Its RSS is already a Radar source; do not duplicate the feed. |
+| 6 | [CFRC's The Charts](https://radio.cfrc.ca/programs/64) | Kingston watchlist: CFRC play history and !earshot are already separate inputs. CFRC’s page links a weekly Spotify playlist, but the show explicitly recuts the national !earshot chart. Keep this as a listening link candidate, not a second chart vote or collector. |
+
+### Implementation checks
+
+- Radar: Raven, RANGE and Various Small Flames are included for new or previously uncustomized feed sets; customized
+  lists are unchanged. WXPN Press Play has a separate source. RSS status records the last successful read separately
+  from the latest post date, and a failed check leaves previously imported picks alone.
+- Year-end: the 2026 RANGE list returned all 50 printed ranks. WXPN's 12 public host graphics returned 105 of 120
+  ranked entries at the OCR threshold; uncertain lines are omitted, and the source and OCR provenance are retained.
+  WXPN's editorial and Press Play HTML readers passed fixtures but publisher access was blocked from the test machine.
+- Aquarium Drunkard's 2026 article is subscriber-only and is not imported. Public annual lists are eligible;
+  its existing Radar RSS entry is unchanged. CFRC stays a listening-link follow-up rather than a duplicate chart.
+- KEXP: checked the 2009–2026 archive categories; the 2009–2011 index pages exposed no eligible lists on this check.
+  The job can retain the historical listener pages that were verified separately for later years.
+
+### 3. Gate any new collector
+
+Use the existing exclusion rules and public, permitted feeds or list pages. Show provenance (publisher, curator if
+printed, source date, original URL, rank only when printed). Keep artist/release matching deterministic where possible;
+do not merge on bare title or count syndicated copies as independent endorsements. Retain attribution without copying
+reviews. Replaying a fixture twice must not duplicate picks; stale or unreachable feeds must report the last success
+instead of looking empty. Radar’s Sources dialog shows per-feed retrieval status, last success and latest dated post.
+After rollout, check which of the four sources surface records that KEXP and the existing feeds did not already find.
+
+## Discovery: Polaris → album identities → Reissue Watch (2026-12-21)
+
+1. **Polaris:** Backfill the [official Album Prize archive](https://polarismusicprize.ca/past-album-prize-winners-and-nominees/) into
+   **Year-end lists → Polaris**. Keep winner, shortlist and longlist memberships without inventing ranks or feeding the
+   same nomination into editorial consensus. Collection matches and local KEXP plays are comparison tools, not additional
+   votes. The 2006–07 archive only lists shortlists and winners; 2014 publishes 41 longlist entries. See [Polaris](POLARIS.md).
+2. **Album identity:** Reuse verified MusicBrainz release-group IDs across Radar, Year-end and local folder ownership.
+   A release group is the album, not a track or a specific edition. Discogs IDs still refer to the exact pressing. Cache
+   positive matches, preserve source citations and leave uncertain matches unresolved. No full database mirror.
+3. **Reissue Watch:** Follow the public label catalogs for Numero Group and Light in the Attic from **The Dig**. Only
+   label-documented vinyl reissues qualify; do not treat restocks or first releases as reissues. Show original year and new
+   pressing date separately, omitting guesses. This is its own shelf, not general Radar votes, and it never changes a wantlist. See [Reissue Watch](REISSUE-WATCH.md).
+
+Later ideas: consider a small, opted-in set of NTS shows with DJ attribution. Keep pressing-level deal checks separate
+from album discovery, and don't claim a bargain on a title-only match.
