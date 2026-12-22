@@ -1079,3 +1079,10 @@ After rollout, check which of the four sources surface records that KEXP and the
 
 Later ideas: consider a small, opted-in set of NTS shows with DJ attribution. Keep pressing-level deal checks separate
 from album discovery, and don't claim a bargain on a title-only match.
+- (2026-12-21) Merged feat/discovery-polish into main (KEXP's own year-end lists back to 2009, WXPN, Raven Sings the
+  Blues, RANGE, Various Small Flames, Polaris, shared MusicBrainz album IDs, Reissue Watch); Reissue Watch's job put in
+  the Record shops group on Background work (it showed under Other, failing checks.spec). The user is now **Northcoded**
+  on GitHub: the repo is Northcoded/cratedigger (the old address redirects), the image is published as
+  ghcr.io/northcoded/cratedigger (CI names it from the repo), so the box's Arcane stack must pull that instead of
+  ghcr.io/nickmackenzie1/cratedigger. User-Agent contact links and CLAUDE.md updated. The old branches hip-archive-tabs,
+  hip-kingston-archive and kingston-print-and-loading are already in main.

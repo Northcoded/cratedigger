@@ -11,7 +11,7 @@ const SK = require('./songkey');
 const DATA = () => process.env.DATA_DIR || '/data';
 const MB = () => (process.env.RADAR_MB_API || 'https://musicbrainz.org').replace(/\/$/, '');
 const DEEZER = () => (process.env.DEEZER_API || 'https://api.deezer.com').replace(/\/$/, '');
-const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/cratedigger)';
+const UA = 'Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)';
 let db = null, lastMb = 0;
 function open() {
   if (db) return db;

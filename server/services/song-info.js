@@ -17,7 +17,7 @@ const SK = require('../lib/songkey');
 const sched = require('../lib/scheduler');
 
 const DATA = () => process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
-const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/cratedigger)';
+const UA = 'Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)';
 const MB = () => (process.env.RADAR_MB_API || 'https://musicbrainz.org').replace(/\/$/, '');
 const GENIUS = () => (process.env.GENIUS_API || 'https://api.genius.com').replace(/\/$/, '');
 const WIKIDATA = () => (process.env.WIKIDATA_API || 'https://www.wikidata.org').replace(/\/$/, '');

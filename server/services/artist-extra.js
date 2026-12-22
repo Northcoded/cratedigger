@@ -9,7 +9,7 @@
    Kept in data/songinfo.db's cache (a week for setlist.fm and the archive, a month for reviews). */
 const SI = require('./song-info');
 
-const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/cratedigger)';
+const UA = 'Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)';
 const SETLIST = () => (process.env.SETLISTFM_API || 'https://api.setlist.fm/rest/1.0').replace(/\/$/, '');
 const ARCHIVE = () => (process.env.ARCHIVE_API || 'https://archive.org').replace(/\/$/, '');
 const CB = () => (process.env.CRITIQUEBRAINZ_API || 'https://critiquebrainz.org/ws/1').replace(/\/$/, '');

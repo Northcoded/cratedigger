@@ -11,7 +11,7 @@ import { albumKey, ambiguousAlbum, exactReleaseGroup, groupId, isAlbumType, know
 
 const MB = () => (process.env.RADAR_MB_API || "https://musicbrainz.org").replace(/\/$/, "");
 const CAA = () => (process.env.RADAR_CAA_API || "https://coverartarchive.org").replace(/\/$/, "");
-const UA = "Cadence/1 (self-hosted to-do app; https://github.com/nickmackenzie1/cadence)";
+const UA = "Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)";
 const GAP = +process.env.RADAR_MB_GAP || 1100, RETRY = 30 * 86400e3, MAXQ = 400;
 const queue = new Map(); let running = false;
 const ON = () => process.env.RADAR_MB === "1" || (process.env.RADAR_MB !== "0" && !process.env.CI);

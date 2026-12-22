@@ -14,7 +14,7 @@ const sched = require('../lib/scheduler');
 const K = () => require('./kexp-log');
 const API = () => (process.env.KEXP_API || 'https://api.kexp.org').replace(/\/$/, '');
 const MB = () => (process.env.MB_API || 'https://musicbrainz.org').replace(/\/$/, '');
-const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/cratedigger)';
+const UA = 'Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)';
 const IDS_PAGE = Math.max(50, Math.min(1000, +process.env.KEXP_IDS_PAGE || 1000));
 const MB_GAP = process.env.MB_GAP != null ? +process.env.MB_GAP : 1100;
 

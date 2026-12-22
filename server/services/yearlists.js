@@ -19,7 +19,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data'
 const FILE = path.join(DATA_DIR, 'yearlists.db');
 // a season or a month ("The Best Albums of Spring 2026"): not a year-end list
 const MONTH = /\b(january|february|march|april|may|june|july|august|september|october|november|december|winter|spring|summer)\b/i;
-const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/cratedigger)';
+const UA = 'Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)';
 
 // the year being gathered: this year from June on, last year before that (January still has last year's lists)
 const thisYear = () => { if (+process.env.YL_YEAR) return +process.env.YL_YEAR; const d = new Date(); return d.getUTCMonth() >= 5 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };

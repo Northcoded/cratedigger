@@ -1,7 +1,7 @@
 # CRATE DIGGER
 
 Music discovery on the user's TV box (was the Synology NAS): Music Radar, Downloads, Radio, KEXP, artist pages, Want to hear, Shows, Writers,
-Said the Gramophone, Podcasts and the shared player. Split out of THING (repo nickmackenzie1/cadence) on 2026-11-25 and
+Said the Gramophone, Podcasts and the shared player. Split out of THING (repo Northcoded/cadence) on 2026-11-25 and
 built on THING's core: `public/core.js` is now music-only, set up by `window.CADENCE_APP` in index.html (the sidebar
 lists the views; always the Life space). Written on screen as **Music** since the redesign of 2026-12-13 (it was
 CRATE DIGGER, and Stereo in the House); the repo, container and image keep the cratedigger name.
@@ -58,7 +58,7 @@ The data and sync code still keep Work and Life apart (this app is always Life) 
   album or artist), Press Desk (notices), record shops (`server/services/local-shop.js`: Something Else Records'
   feed and full vinyl inventory), artist signatures (in `artist.js` and `core.css`), Identity Studio
   (`artist-identity.js`, approved looks saved on the server). Identity Studio's site scans come from **Chameleon**,
-  the user's own private service (repo nickmackenzie1/chameleon, on the box, reached at `CHAMELEON_URL` with
+  the user's own private service (repo Northcoded/chameleon, on the box, reached at `CHAMELEON_URL` with
   `CHAMELEON_API_TOKEN` through `server/services/chameleon.js`); nothing from a scanned site runs in Music.
 - Outbound fetches go through `safeFetch` (public hosts only); addresses the user types for services on their own
   network (slskd, SABnzbd, NZBGet) are fetched directly.
@@ -68,7 +68,7 @@ Push to `main` → CI (Playwright) → if green, fast-forwarded to `stable` and 
 every 5 minutes, from `/volume1/docker/cratedigger`. Container `cratedigger`, ports 8585 (http) and 8545 (https) on the NAS
 (THING has 8484/8443). `tls.sh` copies THING's certificate authority from `../cadence/.mkcert-ca` so phones that trust THING
 trust this too. Check `deploy.log` on the NAS when something doesn't arrive.
-Each promotion to `stable` also publishes the image as `ghcr.io/nickmackenzie1/cratedigger:stable` (and `:v<version>`), for
+Each promotion to `stable` also publishes the image as `ghcr.io/northcoded/cratedigger:stable` (was ghcr.io/nickmackenzie1/… before the user became Northcoded on GitHub, 2026-12-21) (and `:v<version>`), for
 machines that pull instead of build (the TV box, via Arcane).
 
 ## Tests

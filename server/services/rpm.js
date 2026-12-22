@@ -23,7 +23,7 @@ const ZIP = () => (process.env.RPM_ZIP || 'https://archive.org/download/rpm_data
 const KINDS = () => (process.env.RPM_CHARTS || 'Top Singles').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const CH = () => require('./charts');
 const fake = () => !!process.env.RPM_ZIP;
-const UA = 'Stereo/1 (self-hosted music app; https://github.com/nickmackenzie1/cratedigger)';
+const UA = 'Stereo/1 (self-hosted music app; https://github.com/Northcoded/cratedigger)';
 
 function open() {
   const d = CH().open();
