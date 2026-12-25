@@ -7,6 +7,9 @@ HANDOFF.md. New ideas from the user go at the bottom of **Ideas**, with the date
 Items taken from the older notes say where they came from. Some may be partly built since: check the code first.
 
 ## Waiting on the user
+- Delete the five old branches on GitHub (all merged; this workspace isn't allowed to delete branches):
+  docs/discovery-source-backlog, feat/discovery-polish, hip-archive-tabs, hip-kingston-archive,
+  kingston-print-and-loading.
 - Arcane's stack on the box should pull `ghcr.io/northcoded/cratedigger:stable` (the old `nickmackenzie1` name gets
   no new versions).
 - A new Discogs token (the saved one answers 401; Radar notes it and tries daily).
@@ -17,10 +20,11 @@ Items taken from the older notes say where they came from. Some may be partly bu
 ## Next up
 - **Phone pass with real data:** Music Peek and the shop page (2026-12-21). Every page fits at 390 px with empty
   data; real data may differ.
-- **Load more pages on demand:** artist.js (149 KB), radio.js and music-radar.js are used across pages, so they need
-  splitting before they can load later (2026-12-21).
-- **Flaky tests under load:** For you, Venues and Writers fail when the machine is busy (CI's retries hide it).
-- **CI warning:** the Docker actions run on Node 20, which GitHub is retiring.
+- **Split more big files:** artist.js is down to 128 KB (Said the Gramophone, Shows, Your year and Friday mix now load
+  when opened); the year-end list reader is its own file. Left: KEXP history inside radio.js (shares Radio's state),
+  core.js (140 KB) and core.css (98 KB), kexp-log.js and radar.js on the server (2026-12-25).
+- **Flaky tests under load:** Venues, Writers and crate mode (Today) now and then fail when the machine is busy and
+  pass on retry. For you was another file's settings leaking in (fixed 2026-12-25).
 
 ## Built, needs checking on the box
 - Artist pages coloured from real artwork, and real covers for the signature records (0.13.125): the covers come

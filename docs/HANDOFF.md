@@ -1110,3 +1110,10 @@ from album discovery, and don't claim a bargain on a title-only match.
   Two tests were also holding CI back: the KCRW backfill test used fixed dates and failed once enough days had passed
   (now counted from today), and the favicon test reached the real network through the site's-own-icon lookup and
   timed out under load (now kept offline).
+- (2026-12-25) Upkeep round (user: "1-6"): Problems says when a newer version has been waiting more than a day
+  (services/updates.js reads GitHub's releases every 6 h; one notice per waiting version); CI also runs every Monday
+  so tests that break as the calendar moves show up before a push needs them (fixed: KCRW, NACC at New Year); the
+  backlog split into docs/BACKLOG.md; Said the Gramophone, Shows, Your year and Friday mix moved out of artist.js
+  into their own files and load when opened; the year-end list reader split out (services/yearlists-read.js); test
+  files that change process.env put it back afterwards (For you had read another file's database); the Docker
+  steps on their Node 24 versions. Old branches: deleting them was refused here, left for the user.

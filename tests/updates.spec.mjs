@@ -43,8 +43,8 @@ test('a version waiting for days shows on Problems and as one notice; the newest
   expect(await (await fetch(B + '/api/updates')).json()).toMatchObject({ current: mine, behind: false, count: 0 });
 
   list = [rel(bump(mine, 3), 5 * H), rel(bump(mine, 1), 50 * H), rel(mine, 300 * H)];
-  await runJob();
-  await expect.poll(async () => (await (await fetch(B + '/api/updates')).json()).behind, { timeout: 15000 }).toBe(true);
+  // asked again until it has run with the new list (a run asked for while the last one is finishing is skipped)
+  await expect.poll(async () => { const v = await (await fetch(B + '/api/updates')).json(); if (!v.behind) await runJob(); return v.behind; }, { timeout: 20000, intervals: [500, 1000] }).toBe(true);
   await page.addInitScript(() => { window.CADENCE_UPDATES_WAIT = 300; });
   await page.goto(B + '/#view-problems'); await expect(page.locator('#sync')).toBeVisible({ timeout: 10000 });
   const note = page.locator('.pr-update');
