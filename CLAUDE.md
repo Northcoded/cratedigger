@@ -5,7 +5,7 @@ Said the Gramophone, Podcasts and the shared player. Split out of THING (repo No
 built on THING's core: `public/core.js` is now music-only, set up by `window.CADENCE_APP` in index.html (the sidebar
 lists the views; always the Life space). Written on screen as **Music** since the redesign of 2026-12-13 (it was
 CRATE DIGGER, and Stereo in the House); the repo, container and image keep the cratedigger name.
-`docs/HANDOFF.md` has the user's rules and the open backlog. `docs/PLUGINS.md` covers the plugin and theme API.
+`docs/BACKLOG.md` is the short list of what's still open; `docs/HANDOFF.md` is the history (what was built and why, the user's words at the time). `docs/PLUGINS.md` covers the plugin and theme API.
 `docs/MUSIC-OVERHAUL.md` is the checklist for the redesign (playback, artist identities, artwork, shop, crate);
 `docs/ARTIST-IDENTITIES.md` explains the artist signatures and how to add one; `docs/BEETS.md` the beets hand-off.
 
@@ -35,7 +35,8 @@ CRATE DIGGER, and Stereo in the House); the repo, container and image keep the c
   lib/http.js); the 'no-country' job finds the country artists; the Left out page lets the user add or take back
   artists and words. ABC Country is no longer collected and its history was deleted (user's request). Don't add a
   source, chart or list without checking it against this.
-- When the user mentions an idea, add it to the bottom of `docs/HANDOFF.md`.
+- When the user mentions an idea, add it to the bottom of `docs/BACKLOG.md` (Ideas, with the date). When something is
+  built, take it off BACKLOG.md and add a dated line to `docs/HANDOFF.md` (user, 2026-12-25: the backlog was split out).
 
 ## Split from THING
 `public/core.js`, `core.css` and the shell plugins (island, notify, status, themes…) started as THING's. On 2026-12-04 the

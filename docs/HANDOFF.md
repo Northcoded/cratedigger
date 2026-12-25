@@ -1,5 +1,7 @@
 # CRATE DIGGER: handoff
 
+> What's still open lives in [BACKLOG.md](BACKLOG.md) (split out 2026-12-25). This file is the history.
+
 ## Where this came from (2026-11-25)
 The user wanted the music side of THING to be its own app. It was split out with THING's core and shell, plus these
 plugins: music-radar, artist, downloads, radio, kexp-race, podcasts, lyrics, visualizer, coverflow, themes-music,
