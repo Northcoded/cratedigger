@@ -4,6 +4,10 @@ import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+// this file changes process.env for its own checks: put it back afterwards, so later files in the same worker
+// (and the processes they start) don't inherit it (2026-12-25: For you read another file's database this way)
+const ENV_BEFORE = { ...process.env };
+test.afterAll(() => { for (const k of Object.keys(process.env)) if (!(k in ENV_BEFORE)) delete process.env[k]; Object.assign(process.env, ENV_BEFORE); });
 
 test('Radar asks Ollama (model, no thinking, the 8k window), drops <think>, and says which AI it uses', async () => {
   let got = null;

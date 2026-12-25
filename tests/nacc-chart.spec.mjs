@@ -21,7 +21,8 @@ test('NACC: the free top 30, names turned round, a compilation read right, each 
         console.log(JSON.stringify({ a, b, w: C.week('nacc').list.slice(0, 5), jan: N.weekOf('WEEK ENDING DECEMBER 29', new Date('2027-01-03T12:00:00Z')) })); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });`],
       { env: { ...process.env, DATA_DIR: dir, CHARTS: '0', NACC_URL: `http://127.0.0.1:${fake.address().port}/charts/` } });
       c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('exit', code => code ? no(new Error(o)) : ok(JSON.parse(o.trim().split('\n').at(-1)))); });
-    const y = new Date().getUTCFullYear();
+    // the page says only "December 08": it's this year's once that date is near, last year's otherwise (in January too)
+    let y = new Date().getUTCFullYear(); if (Date.UTC(y, 11, 8) > Date.now() + 7 * 864e5) y--;
     expect(r.a.note).toBe(`NACC: week ending ${y}-12-08, 11 albums`);
     expect(r.b.note).toContain('already saved');
     expect(r.jan).toBe('2026-12-29');   // a January page still showing December is last year's

@@ -3,6 +3,10 @@ import { test, expect } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+// this file changes process.env for its own checks: put it back afterwards, so later files in the same worker
+// (and the processes they start) don't inherit it (2026-12-25: For you read another file's database this way)
+const ENV_BEFORE = { ...process.env };
+test.afterAll(() => { for (const k of Object.keys(process.env)) if (!(k in ENV_BEFORE)) delete process.env[k]; Object.assign(process.env, ENV_BEFORE); });
 
 // these specs point the radar modules at a temp folder through process.env; put it back so servers that
 // later specs start in this same worker don't inherit it (that made radar.spec read an empty database)

@@ -149,6 +149,6 @@ test('For you: your library plays count, the most for what you play most', async
   const code = `import('./server/services/radar/lib/store.mjs').then(async S => { S.setKv('libraryPlays', { at: Date.now(), list: [{ name: 'Glass Lantern', plays: 15, songs: 2, starred: 0 }, { name: 'Alvvays', plays: 0, songs: 0, starred: 1 }, { name: 'Various Artists', plays: 40 }] });
     const F = await import('./server/services/radar/lib/foryou.mjs'), P = F.tasteProfile({});
     console.log(JSON.stringify([...P.artists.values()].map(a => [a.name, Math.round(a.w * 100) / 100, a.why]))); process.exit(0); });`;
-  const out = await new Promise(ok => { let o = ''; const c = spawn(process.execPath, ['-e', code], { env: { ...process.env, DATA_DIR: d, RADAR_DATA: join(d, 'radar') } }); c.stdout.on('data', x => o += x); c.stderr.on('data', x => o += x); c.on('close', () => ok(o)); });
+  const out = await new Promise(ok => { let o = ''; const c = spawn(process.execPath, ['-e', code], { env: { ...process.env, DATA_DIR: d, RADAR_DATA: join(d, 'radar'), RADAR_DB: join(d, 'cadence.db') } }); c.stdout.on('data', x => o += x); c.stderr.on('data', x => o += x); c.on('close', () => ok(o)); });
   expect(JSON.parse(out.trim().split('\n').at(-1))).toEqual([['Glass Lantern', 5, "you've played Glass Lantern 15 times in your library"], ['Alvvays', 1, 'you starred songs by Alvvays']]);
 });

@@ -28,7 +28,7 @@ const ALWAYS = new Set(['plugins/podcasts.js', 'plugins/visualizer.js', 'plugins
 // in the background once the app is idle so that's instant too. A plugin that starts offering something to other code
 // must come off this list.
 const PAGES = new Set(['plugins/records.js', 'plugins/yearlists.js', 'plugins/jobs.js', 'plugins/trends.js', 'plugins/kexp-race.js',
-  'plugins/corrections.js', 'plugins/writers.js', 'plugins/stations.js', 'plugins/reissue-watch.js', 'plugins/leftout.js']);
+  'plugins/corrections.js', 'plugins/writers.js', 'plugins/stations.js', 'plugins/reissue-watch.js', 'plugins/leftout.js','plugins/stg.js','plugins/shows.js','plugins/year.js','plugins/mix.js']);
 // the pages a file adds, read from its source (id, title, icon, group, order, subtitle, wide, site, hidden)
 function pagesOf(code) {
   const out = [];

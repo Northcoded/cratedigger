@@ -4,6 +4,10 @@ import { test, expect } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+// this file changes process.env for its own checks: put it back afterwards, so later files in the same worker
+// (and the processes they start) don't inherit it (2026-12-25: For you read another file's database this way)
+const ENV_BEFORE = { ...process.env };
+test.afterAll(() => { for (const k of Object.keys(process.env)) if (!(k in ENV_BEFORE)) delete process.env[k]; Object.assign(process.env, ENV_BEFORE); });
 
 const KEYS = ['RADAR_DATA', 'RADAR_DB', 'LASTFM_API_KEY', 'RADAR_LB_SIZE', 'RADAR_LB_SCALE', 'LISTENBRAINZ_TOKEN', 'KOITO_URL', 'KOITO_TOKEN'];
 const saved = Object.fromEntries(KEYS.map(k => [k, process.env[k]]));

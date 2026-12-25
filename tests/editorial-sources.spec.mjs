@@ -4,6 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import editorial from '../server/services/editorial-sources.js';
+// this file changes process.env for its own checks: put it back afterwards, so later files in the same worker
+// (and the processes they start) don't inherit it (2026-12-25: For you read another file's database this way)
+const ENV_BEFORE = { ...process.env };
+test.afterAll(() => { for (const k of Object.keys(process.env)) if (!(k in ENV_BEFORE)) delete process.env[k]; Object.assign(process.env, ENV_BEFORE); });
 const dir = mkdtempSync(join(tmpdir(), 'editorial-sources-test-'));
 const prior = { DATA_DIR: process.env.DATA_DIR, RADAR_DATA: process.env.RADAR_DATA };
 process.env.DATA_DIR = dir;

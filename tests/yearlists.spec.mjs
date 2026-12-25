@@ -9,6 +9,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+// this file changes process.env for its own checks: put it back afterwards, so later files in the same worker
+// (and the processes they start) don't inherit it (2026-12-25: For you read another file's database this way)
+const ENV_BEFORE = { ...process.env };
+test.afterAll(() => { for (const k of Object.keys(process.env)) if (!(k in ENV_BEFORE)) delete process.env[k]; Object.assign(process.env, ENV_BEFORE); });
 const freePort = () => new Promise(r => { const s = netServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
 const T = d => Math.floor(Date.parse(d + 'T18:00:00Z') / 1000);
 
