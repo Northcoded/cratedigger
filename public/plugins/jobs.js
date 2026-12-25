@@ -54,7 +54,7 @@
         [/^kexp-/, 'KEXP', 'archive', '#e8590c', ['kexp.db'], 'KEXP\'s playlist since 2001, its shows, DJs and summaries'],
         [/^(stations-|station-segues|radio-)/, 'Station histories', 'radio-tower', '#0c8599', ['stations.db', 'cadence.db'], 'What other stations played, and the stations you keep'],
         [/^(charts|charts-sweep|rpm|uk-charts|spotify-charts|nacc-chart)$/, 'Charts', 'trending-up', '#1c7ed6', ['charts.db'], 'Billboard, RPM, UK, Spotify and college radio charts, week by week'],
-        [/^(year-lists|year-lists-view|yl-megalist|yl-canon|pitchfork|stg|writer-picks|song-info)$/, 'Lists and writing', 'book-open', '#2b8a3e', ['yearlists.db', 'pitchfork.db', 'songinfo.db'], 'Year-end lists, reviews, blogs and song stories'],
+        [/^(year-lists|year-lists-view|year-lists-kexp-archive|polaris-archive|yl-megalist|yl-canon|pitchfork|stg|writer-picks|song-info)$/, 'Lists and writing', 'book-open', '#2b8a3e', ['yearlists.db', 'polaris.db', 'pitchfork.db', 'songinfo.db'], 'Year-end lists, reviews, blogs and song stories'],
         [/^(radar-|artist-warm|lb-similar|wd-origin|venue-|trends|song-match)/, 'Radar and artists', 'radar', '#7048e8', ['radar/', 'ai-usage.db'], 'Music Radar, artist pages, shows and the AI\'s reading'],
         [/^(records-|discogs|nd-plays)/, 'Your records', 'circle-dot', '#c2255c', [], 'Your Discogs shelf and wantlist, and what you play in Navidrome'],
         [/^(get-|ytdlp|beets-)/, 'Downloads', 'download', '#5c940d', [], 'Songs and records into your music folder'],
@@ -117,7 +117,7 @@
       }
       // what each part of the data takes on disk (api/db: the data folder), a file and its -wal/-shm together
       const FILES = { 'kexp.db': 'KEXP\'s playlist since 2001, shows, DJ notes and summaries', 'stations.db': 'Other stations\' histories', 'charts.db': 'Weekly charts and year-end charts',
-        'cadence.db': 'Your follows, saves, settings, kept stations and Radar\'s history', 'yearlists.db': 'Year-end best-of lists', 'pitchfork.db': 'Pitchfork reviews', 'songinfo.db': 'Song credits and stories',
+        'cadence.db': 'Your follows, saves, settings, kept stations and Radar\'s history', 'yearlists.db': 'Year-end best-of lists', 'polaris.db': 'Polaris album winners and nominees', 'pitchfork.db': 'Pitchfork reviews', 'songinfo.db': 'Song credits and stories',
         'ai-usage.db': 'Every question the AI was asked, and its answer', 'radar/': 'Music Radar\'s sources and picks', 'backups/': 'Daily and weekly backups', 'logs/': 'The job log', 'favicons/': 'Site icons', 'covers/': 'Album covers' };
       const bytesTxt = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : b >= 1e3 ? Math.round(b / 1e3) + ' KB' : (b || 0) + ' B';
       const filesOf = () => { const m = new Map(); for (const e of ((G.db && G.db.entries) || [])) { if (e.secret) continue; const n = e.name.replace(/-(wal|shm)$/, ''); const x = m.get(n) || { name: n, bytes: 0, dir: e.dir, files: e.files }; x.bytes += e.bytes || 0; m.set(n, x); } return m; };

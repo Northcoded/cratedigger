@@ -7,6 +7,7 @@
 import { getKv, setKv } from "./store.mjs";
 import { httpJson } from "./http.mjs";
 import { norm } from "./extract.mjs";
+import { albumKey, ambiguousAlbum, exactReleaseGroup, groupId, isAlbumType, knownAlbumId, providerGroup, rememberAlbumId } from "./album-id.mjs";
 
 const MB = () => (process.env.RADAR_MB_API || "https://musicbrainz.org").replace(/\/$/, "");
 const CAA = () => (process.env.RADAR_CAA_API || "https://coverartarchive.org").replace(/\/$/, "");
@@ -15,12 +16,12 @@ const GAP = +process.env.RADAR_MB_GAP || 1100, RETRY = 30 * 86400e3, MAXQ = 400;
 const queue = new Map(); let running = false;
 const ON = () => process.env.RADAR_MB === "1" || (process.env.RADAR_MB !== "0" && !process.env.CI);
 
-const key = (artist, title) => "mb:" + norm(artist) + "|" + norm(title || "");
+const key = (artist, title) => "mb-art:v2:" + albumKey(artist, title);
 const lucene = (s) => String(s).replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
 
 // What we know now (or null), and queue a lookup if we don't know yet. Cheap: one row read.
 export function artFor(artist, title) {
-  if (!artist || !title || !ON()) return null;
+  if (!artist || !title || !ON() || ambiguousAlbum(artist, title)) return null;
   const k = key(artist, title);
   let c = null; try { c = getKv(k); } catch { return null; }
   if (c && !c.none) return c;
@@ -30,7 +31,14 @@ export function artFor(artist, title) {
 // add art/release fields to a list of rows in place, where they don't have their own picture
 export function withArt(rows, artistOf = (r) => r.artist, titleOf = (r) => r.title) {
   for (const r of rows || []) {
-    const a = artFor(artistOf(r), titleOf(r)); if (!a) continue;
+    const artist = artistOf(r), title = titleOf(r);
+    const native = providerGroup(r);
+    const album = !r.type || isAlbumType(r.type);
+    if (native) rememberAlbumId(artist, title, native);
+    const id = album ? native || knownAlbumId(artist, title) : null;
+    if (id) r.releaseGroupMbid = id;
+    const a = album ? artFor(artist, title) : null;
+    if (!a || (id && id !== a.mbid)) continue;
     if (!r.image && a.img) r.image = a.img;
     r.release = { date: a.date || null, type: a.type || null, mbid: a.mbid };
   }
@@ -53,18 +61,30 @@ async function pump() {
   running = false;
 }
 export async function lookup(artist, title) {
-  const q = `releasegroup:"${lucene(title)}" AND artist:"${lucene(artist)}"`;
-  const j = await httpJson(`${MB()}/ws/2/release-group/?fmt=json&limit=5&query=${encodeURIComponent(q)}`, { headers: { "User-Agent": UA, Accept: "application/json" } });
-  const want = norm(title), list = j["release-groups"] || [];
-  const rg = list.find((r) => (r.score ?? 0) >= 90 && norm(r.title) === want) || list.find((r) => (r.score ?? 0) >= 95);
-  if (!rg) return null;
+  if (ambiguousAlbum(artist, title)) return null;
+  const headers = { "User-Agent": UA, Accept: "application/json" };
+  const known = knownAlbumId(artist, title);
+  let rg;
+  if (known) {
+    // A structured source already told us the group; fetch it directly rather than text-searching.
+    rg = await httpJson(`${MB()}/ws/2/release-group/${known}?fmt=json`, { headers });
+    if (groupId(rg.id) !== known) return null;
+  } else {
+    const q = `releasegroup:"${lucene(title)}" AND artist:"${lucene(artist)}"`;
+    const j = await httpJson(`${MB()}/ws/2/release-group/?fmt=json&limit=10&query=${encodeURIComponent(q)}`, { headers });
+    rg = exactReleaseGroup(j, artist, title);
+    if (!rg) return null;
+    rememberAlbumId(artist, title, rg.id);
+    const canonical = (rg["artist-credit"] || []).map((a) => (a.artist?.name || a.name || "") + (a.joinphrase || "")).join("");
+    if (canonical) rememberAlbumId(canonical, rg.title, rg.id);
+  }
   let img = null;
   try {
     const c = await httpJson(`${CAA()}/release-group/${rg.id}`, { headers: { "User-Agent": UA, Accept: "application/json" } });
     const front = (c.images || []).find((i) => i.front) || (c.images || [])[0];
     img = front ? (front.thumbnails?.["250"] || front.thumbnails?.small || front.image || null) : null;
   } catch { /* no cover art for this one */ }
-  return { mbid: rg.id, img: img ? img.replace(/^http:/, "https:") : null, date: rg["first-release-date"] || null, type: rg["primary-type"] || null, at: Date.now() };
+  return { mbid: groupId(rg.id), img: img ? img.replace(/^http:/, "https:") : null, date: rg["first-release-date"] || null, type: rg["primary-type"] || null, at: Date.now() };
 }
 // ---------- the artist: where they're from, links, tags and releases (two MusicBrainz requests, kept 30 days) ----------
 const AKEY = (name) => "mba:" + norm(name);

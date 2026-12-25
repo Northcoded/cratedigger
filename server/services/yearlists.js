@@ -718,12 +718,20 @@ async function enrich(g) {
   g.radar = radarFirst(SK.artistKey(g.artist));
   return g;
 }
+const albumIdentity = () => import('./radar/lib/album-id.mjs');
+const albumArt = () => import('./radar/lib/coverart.mjs');
 async function view(year = thisYear(), { limit = 400 } = {}) {
-  const key = 'view' + year, had = meta.get(key); if (had && Date.now() - had.at < 10 * 60e3) return had.v;
-  const L = lists(year), groups = new Map(), R = RANKINGS();
+  const key = 'view' + year, had = meta.get(key); if (had?.v.albumIdentity === 1 && Date.now() - had.at < 10 * 60e3) return had.v;
+  const L = lists(year), groups = new Map(), R = RANKINGS(), AI = await albumIdentity(), C = await albumArt();
+  const match = (p, l) => {
+    const kind = p.kind || l.kind, k = SK.songKey(p.artist, p.title);
+    const releaseGroupMbid = AI.isAlbumType(kind) ? AI.knownAlbumId(p.artist, p.title) : null;
+    return { k, group: releaseGroupMbid ? 'mb:' + releaseGroupMbid : k && `${kind === 'songs' ? 'song' : 'text'}:${k}`, kind, releaseGroupMbid };
+  };
+  const enqueue = (g) => { if (AI.isAlbumType(g.kind) && !g.releaseGroupMbid) C.artFor(g.artist, g.title); };
   // the rankings: each record's place
   const ranking = new Map(), rankLists = L.lists.filter(l => isRanking(R, l));
-  for (const l of rankLists) l.picks.forEach((p, i) => { const k = SK.songKey(p.artist, p.title); if (k && !ranking.has(k)) ranking.set(k, { pos: p.pos ?? i + 1, url: l.url, name: l.siteName, artist: p.artist, title: p.title, kind: p.kind || l.kind, extra: p.extra }); });
+  for (const l of rankLists) l.picks.forEach((p, i) => { const info = match(p, l); if (info.group && !ranking.has(info.group)) ranking.set(info.group, { ...info, pos: p.pos ?? i + 1, url: l.url, name: l.siteName, artist: p.artist, title: p.title, extra: p.extra }); });
   // the lists: one per publication and name
   const seenList = new Map(), counted = [];
   for (const l of L.lists.filter(l => !isRanking(R, l))) {
@@ -732,8 +740,8 @@ async function view(year = thisYear(), { limit = 400 } = {}) {
     seenList.set(lk, l); counted.push(l);
   }
   for (const l of counted) for (const p of l.picks) {
-    const k = SK.songKey(p.artist, p.title); if (!k) continue;
-    const g = groups.get(k) || { artist: p.artist, title: p.title, kind: p.kind || l.kind, extra: p.extra, on: [] }; groups.set(k, g);
+    const { k, group, kind, releaseGroupMbid } = match(p, l); if (!group) continue;
+    const g = groups.get(group) || { k, releaseGroupMbid, artist: p.artist, title: p.title, kind, extra: p.extra, on: [] }; groups.set(group, g);
     let source = g.on.find(o => o.url === l.url);
     if (!source) {
       source = { site: l.site, siteName: l.pub, list: l.title, url: l.url, pos: p.curator ? null : p.pos };
@@ -749,19 +757,19 @@ async function view(year = thisYear(), { limit = 400 } = {}) {
   const rankOf = k => { const r = ranking.get(k); return r ? { pos: r.pos, url: r.url, name: r.name } : null; };
   const ballotPublishers = new Set(['kexp', 'wxpn']);
   const votes = g => new Set(g.on.map(o => ballotPublishers.has(pubKey(o.siteName)) ? pubKey(o.siteName) : o.url)).size;
-  const all = [...groups.entries()].map(([k, g]) => ({ ...g, k, sites: new Set(g.on.map(o => pubKey(o.siteName))).size, best: Math.min(...g.on.map(o => o.pos ?? 999)), rank: rankOf(k) }))
-    .sort((a, b) => b.sites - a.sites || votes(b) - votes(a) || (a.rank ? a.rank.pos : 999) - (b.rank ? b.rank.pos : 999) || a.best - b.best || a.artist.localeCompare(b.artist));
-  const top = all.slice(0, +limit || 400);
-  for (const [i, g] of top.entries()) { await enrich(g); if (i % 20 === 19) await tick(); }
+  const all = [...groups.entries()].map(([group, g]) => ({ g: { ...g, sites: new Set(g.on.map(o => pubKey(o.siteName))).size, best: Math.min(...g.on.map(o => o.pos ?? 999)), rank: rankOf(group) }, group }))
+    .sort(({ g: a }, { g: b }) => b.sites - a.sites || votes(b) - votes(a) || (a.rank ? a.rank.pos : 999) - (b.rank ? b.rank.pos : 999) || a.best - b.best || a.artist.localeCompare(b.artist));
+  const top = all.slice(0, +limit || 400).map(x => x.g);
+  for (const [i, g] of top.entries()) { if (i < 80) enqueue(g); await enrich(g); if (i % 20 === 19) await tick(); }
   // the ranking's own order, with the lists each record is on
-  const byGroup = new Map(all.map(g => [g.k, g])), byRank = [];
+  const byGroup = new Map(all.map(({ group, g }) => [group, g])), byRank = [];
   for (const [k, r] of [...ranking.entries()].sort((a, b) => a[1].pos - b[1].pos).slice(0, 100)) {
-    const g = byGroup.get(k) || { k, artist: r.artist, title: r.title, kind: r.kind, extra: r.extra, on: [], sites: 0, rank: rankOf(k) };
-    await enrich(g); byRank.push(g); if (byRank.length % 20 === 0) await tick();
+    const g = byGroup.get(k) || { k: r.k, releaseGroupMbid: r.releaseGroupMbid, artist: r.artist, title: r.title, kind: r.kind, extra: r.extra, on: [], sites: 0, rank: rankOf(k) };
+    if (byRank.length < 20) enqueue(g); await enrich(g); byRank.push(g); if (byRank.length % 20 === 0) await tick();
   }
   const ys = String(year), earlier = (a, b) => a && (!b || a < b);
   const v = {
-    year: +year, lists: counted.length, sites: new Set(counted.map(l => pubKey(l.pub))).size, picks: all.length,
+    year: +year, albumIdentity: 1, lists: counted.length, sites: new Set(counted.map(l => pubKey(l.pub))).size, picks: all.length,
     rankings: rankLists.map(l => ({ name: l.siteName, url: l.url, n: l.picks.length })), byRank,
     consensus: top.filter(g => votes(g) >= 2).slice(0, 100),        // on more than one list (most sites first)
     // KEXP before the year the lists are about (or before any other station we track)
@@ -785,7 +793,9 @@ async function owned(items = []) {
   const songs = items.filter(x => x.kind === 'songs'), albums = items.filter(x => x.kind !== 'songs');
   // getmusic keys its answer its own way (norm(artist)|norm(title)); given back keyed with the song key the page uses
   try { const got = await GM.owned(songs.map(x => ({ artist: x.artist, title: x.title }))); for (const x of songs) { const v = got[norm(x.artist) + '|' + norm(x.title)]; if (v) out[SK.songKey(x.artist, x.title)] = v; } } catch {}
-  try { const got = await GM.ownedAlbums(albums.map(a => ({ artist: a.artist, title: a.title }))); for (const a of albums) if (got[norm(a.artist) + '|' + norm(a.title)]) out[SK.songKey(a.artist, a.title)] = { album: true }; } catch {}
+  try { const got = await GM.ownedAlbums(albums); for (const a of albums) {
+    const match = got[norm(a.artist) + '|' + norm(a.title)]; if (match) out[SK.songKey(a.artist, a.title)] = match;
+  } } catch {}
   // how often you've played each one in Navidrome (2026-12-10, "close the loop"): a record's songs together
   try { const ND = require('./navidrome'); if (ND.on() && await ND.ready()) for (const x of items) {
     const k = SK.songKey(x.artist, x.title), p = x.kind === 'songs' ? (ND.find(x.artist, x.title) || {}).plays : (ND.albumPlays(x.artist, x.title) || {}).plays;
@@ -796,12 +806,23 @@ async function owned(items = []) {
 // The page opens from the last saved answer (2026-12-15, "make it feel fast": working it out on the spot took ~6 s with
 // real data). The background job works it out again when lists were read since, or every few hours (KEXP's plays and
 // the stations move too); something you do on the page (a list you brought, a site removed) works it out right away.
+const refreshingViews = new Set();
 function viewFast(year = thisYear()) {
   if (process.env.YL_ALWAYS_FRESH === '1') return view(year);     // the tests: every answer worked out on the spot
-  const key = 'view' + year, had = meta.get(key); if (had) return Promise.resolve(had.v);
-  let row = null; try { row = open().prepare('SELECT at, v FROM yl_kept WHERE k = ?').get(key); } catch {}
-  if (row) { const v = JSON.parse(row.v); meta.set(key, { at: row.at, v }); return Promise.resolve(v); }
-  return view(year);
+  const key = 'view' + year;
+  let had = meta.get(key);
+  if (!had) try {
+    const row = open().prepare('SELECT at, v FROM yl_kept WHERE k = ?').get(key);
+    if (row) { had = { at: row.at, v: JSON.parse(row.v) }; meta.set(key, had); }
+  } catch {}
+  if (!had) return view(year);
+  // A lookup completes after the saved view was built. Refresh both current and historical
+  // views in the background so their aliases can converge without delaying the response.
+  if ((had.v.albumIdentity !== 1 || Date.now() - had.at > 10 * 60e3) && !refreshingViews.has(key)) {
+    refreshingViews.add(key);
+    setImmediate(() => view(year).catch(() => {}).finally(() => refreshingViews.delete(key)));
+  }
+  return Promise.resolve(had.v);
 }
 async function rebuildView() {
   const year = thisYear(), d = open(), key = 'view' + year;

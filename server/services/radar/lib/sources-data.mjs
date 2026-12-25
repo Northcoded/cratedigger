@@ -4,6 +4,7 @@ import * as store from "./store.mjs";
 import { momentum } from "./trends.mjs";
 import { isArtist, cleanName, cleanGenre, norm } from "./extract.mjs";
 import { withArt } from "./coverart.mjs";
+import { providerGroup, rememberAlbumId } from "./album-id.mjs";
 import { allBuzz, allAlbums } from "./buzz.mjs";
 import { SOURCES, DEFAULT_CFG, tagsFor, blogList } from "./sources.mjs";
 
@@ -30,6 +31,8 @@ export function sourcesData(state, snaps, hide = null) {
   const weight = (s) => (nfmSourceOff(nfm, s.source, s.feed) ? 0 : s.source === "blogs" ? TIER_WEIGHT[tierOf.get(s.feed)] || WEIGHT.blogs : WEIGHT[s.source] || 1);
   if (!store.usingDb()) return { available: false, note: store.storageNote };
   const sig = store.signals({ since: t - 60 * DAY, limit: 20000 });
+  // Seed trusted release groups before grouping; compare all recent evidence, not just the visible 40 cards.
+  for (const r of sig) { const id = providerGroup(r); if (id) rememberAlbumId(r.artist, r.title, id); }
   const runs = Object.fromEntries(store.sourceRuns().map((r) => [r.source, r]));
   const bySource = {};
   for (const s of sig) (bySource[s.source] ||= []).push(s);
@@ -47,6 +50,7 @@ export function sourcesData(state, snaps, hide = null) {
     const items = (CHARTS.has(id) ? current.sort((a, b) => (a.feed || "").localeCompare(b.feed || "") || (a.rank ?? 999) - (b.rank ?? 999)) : rows.slice(0, 60))
       .slice(0, 120).map((r) => ({ ...r, was: firstRank.get(id + "|" + r.uid) ?? null }));
     // album art + release date from MusicBrainz where the source didn't bring a picture (only for releases, first 40)
+    for (const r of items) { const id = providerGroup(r); if (id) r.releaseGroupMbid = id; }
     withArt(items.filter((r) => r.title && r.type !== "artist" && r.type !== "session").slice(0, 40));
     return { id, name: src.name, kind: src.kind, site: src.site, on: !!cfg.on[id], needs: src.needs || null, missing: !!(src.needs && !process.env[src.needs]),
       run: runs[id] || null, chartWeek, ...(id === "blogs" ? { feedHealth } : {}), total: rows.length, week: rows.filter((r) => t - r.first_seen < 7 * DAY).length, chart: CHARTS.has(id), items,

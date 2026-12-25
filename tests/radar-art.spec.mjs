@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const freePort = () => new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
 
+const group = 'fdec4321-0c9d-4d7f-9666-3ed8e031bfec';
 const saved = { RADAR_DATA: process.env.RADAR_DATA, RADAR_DB: process.env.RADAR_DB, RADAR_MB_API: process.env.RADAR_MB_API, RADAR_CAA_API: process.env.RADAR_CAA_API, RADAR_MB_GAP: process.env.RADAR_MB_GAP, RADAR_MB: process.env.RADAR_MB };
 test.afterAll(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
 
@@ -18,10 +19,10 @@ test('finds the release, its cover and date; remembers misses; one request at a 
     const j = o => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (req.url.startsWith('/ws/2/release-group/')) {
       const q = decodeURIComponent(req.url);
-      if (q.includes('Belong')) return j({ 'release-groups': [{ id: 'rg-wrong', title: 'Belonging', score: 92 }, { id: 'rg-belong', title: 'Belong', score: 100, 'first-release-date': '2025-10-10', 'primary-type': 'Album' }] });
+      if (q.includes('Belong')) return j({ 'release-groups': [{ id: 'rg-wrong', title: 'Belonging', score: 92 }, { id: group, title: 'Belong', score: 100, 'artist-credit': [{ name: 'Jay Som', artist: { name: 'Jay Som' } }], 'first-release-date': '2025-10-10', 'primary-type': 'Album' }] });
       return j({ 'release-groups': [{ id: 'rg-x', title: 'Something else', score: 40 }] });
     }
-    if (req.url === '/release-group/rg-belong') return j({ images: [{ front: false, thumbnails: { 250: 'http://img/back.jpg' } }, { front: true, image: 'http://img/front.jpg', thumbnails: { 250: 'http://img/front-250.jpg' } }] });
+    if (req.url === '/release-group/' + group) return j({ images: [{ front: false, thumbnails: { 250: 'http://img/back.jpg' } }, { front: true, image: 'http://img/front.jpg', thumbnails: { 250: 'http://img/front-250.jpg' } }] });
     res.writeHead(404); res.end();
   }).listen(port);
   Object.assign(process.env, { RADAR_DATA: dir, RADAR_DB: join(dir, 'cadence.db'), RADAR_MB_API: `http://localhost:${port}`, RADAR_CAA_API: `http://localhost:${port}`, RADAR_MB_GAP: '10', RADAR_MB: '1' });
@@ -31,7 +32,7 @@ test('finds the release, its cover and date; remembers misses; one request at a 
     expect(A.artFor('Nobody', 'Unknown Record')).toBeNull();
     await expect.poll(() => A._queue(), { timeout: 5000 }).toBe(0);
     await new Promise(r => setTimeout(r, 100));
-    expect(A.artFor('jay som', 'BELONG')).toEqual(expect.objectContaining({ mbid: 'rg-belong', img: 'https://img/front-250.jpg', date: '2025-10-10', type: 'Album' }));
+    expect(A.artFor('jay som', 'BELONG')).toEqual(expect.objectContaining({ mbid: group, img: 'https://img/front-250.jpg', date: '2025-10-10', type: 'Album' }));
     // the miss is remembered: no new request
     const before = hits.length; expect(A.artFor('Nobody', 'Unknown Record')).toBeNull(); await new Promise(r => setTimeout(r, 100));
     expect(hits.length).toBe(before);
@@ -39,6 +40,7 @@ test('finds the release, its cover and date; remembers misses; one request at a 
     // rows get the picture only when they don't have their own
     const rows = A.withArt([{ artist: 'Jay Som', title: 'Belong' }, { artist: 'Jay Som', title: 'Belong', image: 'https://own.jpg' }]);
     expect(rows.map(r => r.image)).toEqual(['https://img/front-250.jpg', 'https://own.jpg']);
-    expect(rows[0].release).toEqual({ date: '2025-10-10', type: 'Album', mbid: 'rg-belong' });
+    expect(rows[0].releaseGroupMbid).toBe(group);
+    expect(rows[0].release).toEqual({ date: '2025-10-10', type: 'Album', mbid: group });
   } finally { srv.close(); rmSync(dir, { recursive: true, force: true }); }
 });

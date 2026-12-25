@@ -1,3 +1,4 @@
+import { albumKey, knownAlbumId, providerGroup } from "./album-id.mjs";
 // One daily buzz score per artist from every source, for the front page (who's climbing, fastest risers, albums,
 // genres). Before 2026-11-16 those came from the Lemmy/Mastodon scan alone.
 //  - community scan: that day's best score for the artist (scaled so a typical top pick ≈ 1)
@@ -76,9 +77,11 @@ export function allBuzz({ t, snaps, sig, pts, weight, communityWeight, chartSet,
 // releases from every source over the last 7 days: community album posts, blog reviews, KEXP, earshot, Bandcamp…
 export function allAlbums({ t, snaps, sig, weight, communityWeight, hide, name, limit = 12 }) {
   const R = new Map(), age = (ts) => Math.max(0, (t - ts) / DAY);
-  const get = (artist, title, type, link) => {
-    const k = norm(artist) + "|" + norm(title); let r = R.get(k);
-    if (!r) R.set(k, (r = { key: k, artist: cleanName(artist) || artist, album: title, type: type || "album", link: link || null, score: 0, where: new Set(), subs: [] }));
+  const get = (artist, title, type, link, direct = null) => {
+    const releaseGroupMbid = direct || knownAlbumId(artist, title);
+    const k = releaseGroupMbid ? "mb:" + releaseGroupMbid : "text:" + albumKey(artist, title);
+    let r = R.get(k);
+    if (!r) R.set(k, (r = { key: k, releaseGroupMbid, artist: cleanName(artist) || artist, album: title, type: type || "album", link: link || null, score: 0, where: new Set(), subs: [] }));
     return r;
   };
   const cs = snaps.filter((s) => s.kind === "album").map((s) => s.score).sort((a, b) => a - b), scale = cs.length ? cs[Math.floor(cs.length * 0.9)] || 1 : 1;
@@ -87,7 +90,7 @@ export function allAlbums({ t, snaps, sig, weight, communityWeight, hide, name, 
   for (const s of bestC.values()) { const r = get(s.artist, s.album, s.type, s.link); r.score += communityWeight * Math.min(2, s.score / scale) * 10; for (const x of s.subs || []) r.where.add(x); }
   for (const s of sig) {
     if (!/^(album|ep|release)$/.test(s.type || "") || !s.title || s.title === s.artist || age(s.last_seen) > 7 || !isArtist(s.artist) || hide?.has(norm(s.artist))) continue;
-    const r = get(s.artist, s.title, s.type, s.url); r.link ||= s.url;
+    const r = get(s.artist, s.title, s.type, s.url, providerGroup(s)); r.link ||= s.url;
     r.score += weight(s) * (1 + rankBonus(s.best_rank)) * Math.pow(0.5, age(s.first_seen) / 10) * 10;
     r.where.add(s.source === "blogs" ? s.feed || name(s.source) : name(s.source));
   }
