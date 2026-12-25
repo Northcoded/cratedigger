@@ -478,7 +478,66 @@ function showsProgress(now) {
   sched.progress('kexp-shows', { done: p.done, total: p.total, unit: 'shows', what: now || 'naming the shows behind old plays' });
   try { meta('shows_fill', JSON.stringify(p)); } catch {}
 }
+/* A month at a time (2026-12-25, user: "fill in the missing shows… would be awesome"): KEXP's show list can be read
+   by date (/v2/shows/?start_time_after=…&start_time_before=…, up to 500 a page, about 200 shows a month), so the
+   months that still have unnamed plays are read whole: a few hundred requests for 25 years instead of one per show.
+   Only shows with no row yet are added; what's left after the months (shows KEXP doesn't list) goes one by one below. */
+const SHOWS_MONTHS = +process.env.KEXP_SHOWS_MONTHS || 6;
+const showRow = (id, sh) => { const t = Date.parse(sh.start_time);
+  return [id, sh.program_name || null, sh.program_tags || null, (sh.host_names || []).join(', ') || null, isFinite(t) ? Math.round(t / 1000) : null,
+    sh.tagline ? String(sh.tagline).slice(0, 1000) : null, sh.program_image_uri || sh.image_uri || null]; };
+async function monthShows(month) {
+  const [y, m] = month.split('-').map(Number), q = v => encodeURIComponent(new Date(v).toISOString());
+  // a day either side: a show that started late the evening before still holds plays from this month
+  let url = `${API}/v2/shows/?format=json&limit=500&start_time_after=${q(Date.UTC(y, m - 1, 1) - 864e5)}&start_time_before=${q(Date.UTC(y, m, 1) + 864e5)}`;
+  const out = [];
+  for (let i = 0; i < 20 && url; i++) {
+    const b = await get(url); out.push(...(b.results || [])); url = b.next || null;
+    if (url && SHOWS_GAP > 0) await new Promise(r => setTimeout(r, SHOWS_GAP).unref());
+  }
+  return out;
+}
+async function showsByMonth() {
+  if (!showsQ.months) {
+    const rows = missingShowIds(), by = new Set();
+    for (const r of rows) if (r.t) by.add(new Date(r.t * 1000).toISOString().slice(0, 7));
+    showsQ.months = [...by].sort().reverse(); showsQ.done = 0; showsQ.total = rows.length; showsQ.monthFails = 0;
+    if (!showsQ.months.length) return null;
+  }
+  if (!showsQ.months.length) return null;
+  const d = open(), add = d.prepare('INSERT OR IGNORE INTO kexp_shows VALUES (?,?,?,?,?,?,?)');
+  let named = 0, months = 0;
+  while (showsQ.months.length && months < SHOWS_MONTHS) {
+    const month = showsQ.months[0];
+    showsProgress(`Reading KEXP's shows from ${new Date(month + '-15T12:00:00Z').toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`);
+    let list;
+    try { list = await monthShows(month); }
+    catch (e) {
+      if (/HTTP 429/.test(e.message)) return { again: 10 * 60e3, note: `KEXP shows: ${named} named; KEXP asked us to slow down` };
+      showsQ.months.shift(); months++;                                  // this month goes one show at a time later
+      if (++showsQ.monthFails >= 3) { showsQ.monthFails = 0; return { again: 5 * 60e3, note: `KEXP shows: ${named} named; KEXP isn't answering (${e.message}), trying again in 5 minutes` }; }
+      continue;
+    }
+    showsQ.monthFails = 0; showsQ.months.shift(); months++;
+    d.exec('BEGIN');
+    try { for (const sh of list) if (sh && sh.id && add.run(...showRow(sh.id, sh)).changes) { named++; showsQ.done++; showCache.delete(sh.id); } d.exec('COMMIT'); }
+    catch (e) { d.exec('ROLLBACK'); throw e; }
+    if (SHOWS_GAP > 0) await new Promise(r => setTimeout(r, SHOWS_GAP).unref());
+  }
+  showsProgress(null);
+  return { again: 2000, note: `KEXP shows: ${named.toLocaleString('en-CA')} named from ${months} month${months === 1 ? '' : 's'}; ${showsQ.months.length} month${showsQ.months.length === 1 ? '' : 's'} to go` };
+}
+
+// how much of the history has its show and DJ, year by year (for the KEXP history page): worked out after naming
+function showCoverage() {
+  const years = open().prepare(`SELECT CAST(strftime('%Y', p.airdate, 'unixepoch') AS INTEGER) AS y, COUNT(*) AS plays,
+      SUM(CASE WHEN s.program IS NOT NULL THEN 1 ELSE 0 END) AS shows, SUM(CASE WHEN s.hosts IS NOT NULL AND s.hosts != '' THEN 1 ELSE 0 END) AS djs
+    FROM kexp_plays p LEFT JOIN kexp_shows s ON s.id = p.show_id WHERE p.artist IS NOT NULL GROUP BY y ORDER BY y`).all();
+  const v = { at: Date.now(), years }; try { meta('show_coverage', JSON.stringify(v)); } catch {} return v;
+}
+
 async function showsStep() {
+  const bulk = await showsByMonth(); if (bulk) return bulk;
   if (!showsQ.ids || !showsQ.ids.length) {
     // the list again: shows still missing, minus those that failed 3 times today
     const today = Math.floor(Date.now() / 864e5);
@@ -486,7 +545,7 @@ async function showsStep() {
     showsQ.total = showsQ.done + showsQ.ids.length;
     if (!showsQ.ids.length) {
       if (showsQ.done) sched.soon('kexp-djs', 60e3);   // the shows just named: DJ pages and takeover days again (services/kexp-djs.js)
-      showsQ.done = 0; showsQ.total = 0; showsProgress(null);
+      showsQ.done = 0; showsQ.total = 0; showsQ.months = null; showsProgress(null); showCoverage();
       return { done: true, note: showsQ.failed.size ? `KEXP shows: all named but ${showsQ.failed.size} that KEXP didn't answer for (tried again tomorrow)` : "KEXP shows: every play's show is known" };
     }
   }
@@ -497,9 +556,7 @@ async function showsStep() {
     showsProgress(`Asking KEXP about the show from ${showDay(playedAt)}`);
     try {
       const sh = await get(`${API}/v2/shows/${id}/?format=json`);
-      const t = Date.parse(sh.start_time);
-      ins.run(id, sh.program_name || null, sh.program_tags || null, (sh.host_names || []).join(', ') || null, isFinite(t) ? Math.round(t / 1000) : null,
-        sh.tagline ? String(sh.tagline).slice(0, 1000) : null, sh.program_image_uri || sh.image_uri || null);
+      ins.run(...showRow(id, sh));
       showCache.delete(id); named++; inRow = 0; showsQ.done++;
       showsProgress(`Named: ${sh.program_name || 'a show'}${(sh.host_names || []).length ? ' with ' + sh.host_names.join(', ') : ''}, ${showDay(playedAt)}`);
     } catch (e) {
@@ -580,7 +637,8 @@ async function status() {
     bytesCache = { at: Date.now(), b: fileBytes() };
     const r = { since: (d.prepare('SELECT MIN(airdate) AS t FROM kexp_plays').get() || {}).t, latest: (d.prepare('SELECT MAX(airdate) AS t FROM kexp_plays').get() || {}).t };
     return { on: true, plays: countCache.n, since: r.since ? iso(r.since) : null, latest: r.latest ? iso(r.latest) : null, backfill: state.backfill, paused: state.backfill === 'running' && inUse(), mode: meta('backfill_mode') || 'date', error: state.error, moving: state.moving ? { moved: MOVE.moved, total: MOVE.total } : null, file: 'kexp.db', backDays: BACK_DAYS === Infinity ? 'all' : BACK_DAYS,
-      shows: (d.prepare('SELECT COUNT(*) AS n FROM kexp_shows').get() || {}).n || 0, bytes: bytesCache.b, showsFill: (() => { try { const p = JSON.parse(meta('shows_fill') || 'null'); return p && p.total > p.done ? p : null; } catch { return null; } })() };
+      shows: (d.prepare('SELECT COUNT(*) AS n FROM kexp_shows').get() || {}).n || 0, bytes: bytesCache.b, showsFill: (() => { try { const p = JSON.parse(meta('shows_fill') || 'null'); return p && p.total > p.done ? p : null; } catch { return null; } })(),
+      coverage: (() => { try { return JSON.parse(meta('show_coverage') || 'null'); } catch { return null; } })() };
   } catch (e) { return { on: true, error: e.message }; }
 }
 
@@ -901,4 +959,4 @@ async function tableRows(name, { offset = 0, limit = 50 } = {}) {
   const rows = await rq(`SELECT * FROM ${name} ${order} LIMIT ? OFFSET ?`, [limit, offset]);
   return { name, total: t.count, offset, columns: t.columns, rows: rows.map(r => t.columns.map(c => r[c])) };
 }
-module.exports = { showsStep, between, said, searchSaid, cftsStep, cftsReady, countPlaysOnce, songsReady, buildSongsStep, query: rq, slowQuery, commentLinks, crate, hosts, buildMonthlyStep, monthlyReady, warmLists, kept, race, ftsStep, ftsReady, FILE, tables, tableRows, moveOld, touch, inUse, djsFor, _save: save, buildArtistsStep, isOn, heavySince, heavyFirst, playCount, winners, playsSince, status, checkNew, backfillStep, fillShows, row, start, top, search, artist, song, around, recent, newArtists, onAir, open };
+module.exports = { showsStep, showCoverage, between, said, searchSaid, cftsStep, cftsReady, countPlaysOnce, songsReady, buildSongsStep, query: rq, slowQuery, commentLinks, crate, hosts, buildMonthlyStep, monthlyReady, warmLists, kept, race, ftsStep, ftsReady, FILE, tables, tableRows, moveOld, touch, inUse, djsFor, _save: save, buildArtistsStep, isOn, heavySince, heavyFirst, playCount, winners, playsSince, status, checkNew, backfillStep, fillShows, row, start, top, search, artist, song, around, recent, newArtists, onAir, open };

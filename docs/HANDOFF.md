@@ -1117,3 +1117,11 @@ from album discovery, and don't claim a bargain on a title-only match.
   into their own files and load when opened; the year-end list reader split out (services/yearlists-read.js); test
   files that change process.env put it back afterwards (For you had read another file's database); the Docker
   steps on their Node 24 versions. Old branches: deleting them was refused here, left for the user.
+- (2026-12-25) The missing KEXP shows, faster and checkable (user: "3 would be awesome"). The 'kexp-shows' job from
+  2026-12-09 asked KEXP about each show on its own (about 38,600 requests). KEXP's show list can be read by date
+  (/v2/shows/?start_time_after=…&start_time_before=…&limit=500, checked: shows back to 2001 with their DJs), so the
+  job now reads every month that still has unnamed plays whole (a day either side, for shows that began the evening
+  before), six months a run, and only what's left goes one by one. When it's done it works out how much of the
+  history has its show and DJ, year by year (kexp_meta 'show_coverage'), and the KEXP history page says so in one
+  line, naming years with fewer than 90% of plays' DJs logged. DJ pages are worked out again after any naming.
+  Not checkable from here: whether the box had already finished the old way (at its pace, likely within a day).

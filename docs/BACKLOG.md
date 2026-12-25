@@ -27,6 +27,8 @@ Items taken from the older notes say where they came from. Some may be partly bu
   pass on retry. For you was another file's settings leaking in (fixed 2026-12-25).
 
 ## Built, needs checking on the box
+- KEXP's shows named a month at a time (0.13.129): the KEXP history page should now say how much of the history has
+  its show and DJ, and which years are thin.
 - Artist pages coloured from real artwork, and real covers for the signature records (0.13.125): the covers come
   from the Cover Art Archive, which this workspace can't reach.
 - KEXP year-end lists back to 2009, WXPN, Raven, RANGE, Various Small Flames, Polaris, Reissue Watch (0.13.123).
@@ -43,7 +45,6 @@ Items taken from the older notes say where they came from. Some may be partly bu
   WFMU (one page per show), emailing CFRC for full DJ playlists (2026-11-30, 2026-12-09).
 
 ## KEXP data (from HANDOFF, 2026-12-09)
-- Fill in the missing shows (about 1.6M plays with no show or DJ), so DJ features cover the whole history.
 - "Heard it first" on artist and song pages: KEXP's lead over the charts and the other stations, and the DJ.
 - Early ears, live: songs KEXP plays this week that The Current, ABC and the charts haven't had yet.
 - The tribute site ("Heard It First"): on hold since 2026-12-09 (the user: more about what Music can do with the data).

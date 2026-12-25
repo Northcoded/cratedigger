@@ -221,14 +221,16 @@ test('the shows behind old plays are named, failures kept for later', async () =
       for (const [id, show] of [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 5]]) ins.run(id, 1272733200 + id * 60, 'A' + id, 'S' + id, show);
       d.prepare('INSERT INTO kexp_shows VALUES (?,?,?,?,?,?,?)').run(1, 'The Morning Show', null, 'John Richards', 1272733200, null, null);
       (async () => {
-        const first = await K.showsStep(), fill = (await K.status()).showsFill, second = await K.showsStep();
+        // the month's show list first (2026-12-25); this stand-in KEXP has none, so the shows go one by one
+        const bulk = await K.showsStep(), first = await K.showsStep(), fill = (await K.status()).showsFill, second = await K.showsStep();
         const shows = d.prepare('SELECT id, program, hosts FROM kexp_shows ORDER BY id').all();
-        console.log(JSON.stringify({ first: first.note, second: second.note, shows, fill }));
+        console.log(JSON.stringify({ bulk: bulk.note, first: first.note, second: second.note, shows, fill }));
         process.exit(0);
       })();
     `], { env: { ...process.env, DATA_DIR: dir, KEXP_LOG: '1', KEXP_LOG_DELAY: '99999999', KEXP_SHOWS_DELAY: '99999999', KEXP_SHOWS_GAP: '0', KEXP_API: `http://127.0.0.1:${fake.address().port}` } });
       let o = '', e = ''; c.stdout.on('data', x => o += x); c.stderr.on('data', x => e += x); c.on('exit', code => code ? no(new Error(e)) : ok(o)); });
     const r = JSON.parse(out.trim().split('\n').pop());
+    expect(r.bulk).toBe('KEXP shows: 0 named from 1 month; 0 months to go');
     expect(r.first).toBe('KEXP shows: 2 named, 1 to try again; 0 to go');
     expect(r.shows).toEqual([
       { id: 1, program: 'The Morning Show', hosts: 'John Richards' }, { id: 2, program: 'Variety Mix', hosts: 'Cheryl Waters' },
