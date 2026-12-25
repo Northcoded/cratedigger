@@ -1101,3 +1101,7 @@ from album discovery, and don't claim a bargain on a title-only match.
   every page checked at 390 px for anything wider than the screen (none, with empty data); the phone tab bar's Menu
   button had wrapped off the bottom of the screen (6 buttons, 5 columns), fixed. Still worth a look with real data on
   the phone: Music Peek and the shop page.
+- (2026-12-25) The box stopped getting new images after the move to Northcoded: every image build since 2026-12-21
+  failed with "repository name must be lowercase" (github.repository is now "Northcoded/cratedigger"). Tests,
+  stable and the NAS deploy were fine; only the ghcr image (what Arcane pulls) was stuck at 0.13.122. CI now
+  lowercases the image name. Arcane's stack must point at ghcr.io/northcoded/cratedigger:stable.
