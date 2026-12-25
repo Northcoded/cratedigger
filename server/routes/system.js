@@ -20,6 +20,9 @@ module.exports = async function systemRoutes(req, res, { url, p }) {
       dataBytes: hasDb() ? size(DB_FILE) + size(DB_FILE + '-wal') : size(STATE_FILE), ...storageInfo(), backups: count(BACKUP_DIR), logos: fs.readdirSync(ICON_DIR).filter(f => f.endsWith('.img')).length, auth: require('../lib/auth').authOn(), live: require('../lib/live').count(), time: Date.now() });
   }
 
+  // is this copy the newest version (server/services/updates.js, checked by the background process)
+  if (p === '/api/updates' && req.method === 'GET') return send(res, 200, require('../services/updates').status());
+
   // ---- DB viewer: read-only look at the data folder (secrets are never listed by content) ----
   if (p === '/api/db' && req.method === 'GET') {
     const walk = d => { let bytes = 0, files = 0; try { for (const f of fs.readdirSync(d)) { const st = fs.statSync(path.join(d, f)); if (st.isDirectory()) { const w = walk(path.join(d, f)); bytes += w.bytes; files += w.files; } else { bytes += st.size; files++; } } } catch {} return { bytes, files }; };

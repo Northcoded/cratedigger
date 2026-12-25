@@ -138,7 +138,7 @@
         const jobs = async u => { try { const r = await fetch(u); return r.ok ? await r.json() : []; } catch (e) { return []; } };
         // both at once, and the Problems list from this device's last copy first (2026-11-19)
         const log = api.cached('api/problems', v => { PR.d = v; });   // hands over the saved copy before anything waits
-        const [j1, j2, sp] = await Promise.all([jobs('api/jobs'), jobs('api/radar/jobs'), jobs('api/problems/speed')]); PR.jobs = [...j1, ...j2]; PR.speed = sp && sp.pages ? sp : null;
+        const [j1, j2, sp, up] = await Promise.all([jobs('api/jobs'), jobs('api/radar/jobs'), jobs('api/problems/speed'), jobs('api/updates')]); PR.jobs = [...j1, ...j2]; PR.speed = sp && sp.pages ? sp : null; PR.up = up && up.current ? up : null;
         try { await log; } catch (e) { PR.d = PR.d && !PR.d.error ? PR.d : { error: e.message }; } PR.at = Date.now(); if (api.ui.currentRoute() === 'view-problems') api.ui.refresh(); };
       // the same problem over and over (2026-12-10, "this could be presented better"): one card, how many times, when it
       // started, and the range of the numbers that differ (seconds held up); the newest copy is the one shown
@@ -148,6 +148,12 @@
           if (g) { g.n++; if (x.at < g.first) g.first = x.at; if (x.at > g.x.at) g.x = x; if (v != null) g.ms.push(v); }
           else m.set(k, { x, n: 1, first: x.at, ms: v != null ? [v] : [] }); }
         return [...m.values()].sort((a, b) => b.x.at - a.x.at); };
+      // tell once when a newer version has been waiting for more than a day (2026-12-25, after a week stuck unnoticed)
+      setTimeout(async () => { try {
+        const r = await fetch('api/updates'); if (!r.ok) return; const up = await r.json();
+        if (up && up.behind && api.storage.get('updates-told') !== up.newest) { api.storage.set('updates-told', up.newest);
+          api.notify({ title: 'A newer version of ' + window.CadenceAppName + ' is waiting', body: `This copy is on ${up.current}; ${up.newest} is out. Problems has what to check.`, route: 'view-problems' }); }
+      } catch {} }, +(window.CADENCE_UPDATES_WAIT ?? 20000));
       api.views.add({ id: 'problems', title: 'Problems', icon: '🩺', subtitle: 'Errors, freezes and slow spots on the server and in this browser', render: el => {
         if (api.system().mode !== 'nas') { el.innerHTML = '<p class="muted">The Problems log lives on the NAS.</p>'; return; }
         if (!PR.d || Date.now() - PR.at > 15e3) { prLoad(); if (!PR.d) { el.innerHTML = api.ui.skeleton(5, 'Loading the log'); return; } }
@@ -155,7 +161,9 @@
         const E = api.ui.esc, list = PR.d, f = PR.f || 'all';
         const shown = list.filter(x => f === 'all' || (f === 'serious' ? ['error', 'failed', 'stopped', 'stuck', 'browser'].includes(x.kind) : x.kind === f));
         const counts = k => list.filter(x => x.kind === k).length;
+        const up = PR.up && PR.up.behind ? PR.up : null;
         el.innerHTML = `<div class="pr">
+          ${up ? `<div class="pr-update">${api.ui.icon('package')}<div><b>A newer version is waiting.</b> This copy is on ${E(up.current)}; ${E(up.newest)} came out ${E(new Date(up.newestAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }))}${up.count > 1 ? `, with ${up.count - 1} other version${up.count > 2 ? 's' : ''} before it` : ''}. New versions usually arrive within a day, so this one may be stuck: the latest <a href="https://github.com/Northcoded/cratedigger/actions" target="_blank" rel="noopener">build on GitHub</a> may not have finished, or the box may be pulling an old image name (it should be <code>ghcr.io/northcoded/cratedigger:stable</code>).</div></div>` : ''}
           <div class="pr-bar"><div class="pr-f">${[['all', 'Everything'], ['serious', 'Errors and freezes'], ['slow', 'Slow']].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-pf="${k}">${l}</button>`).join('')}</div>
             <div><button class="btn ghost" id="pr-re">${api.ui.icon('refresh-cw')}Check again</button>${list.length ? `<button class="btn ghost" id="pr-clear">Clear the log</button>` : ''}</div></div>
           ${!list.length ? '<p class="muted">Nothing has gone wrong that ' + window.CadenceAppName + ' noticed.</p>' : `<p class="muted pr-sum">${[['stopped', 'unexpected stops'], ['error', 'errors'], ['stuck', 'freezes'], ['slow', 'slow spots'], ['browser', 'browser errors']].map(([k, l]) => counts(k) ? counts(k) + ' ' + l : '').filter(Boolean).join(' · ')}</p>
@@ -187,6 +195,7 @@
       api.commands.add({ title: 'Problems', run: () => api.ui.navigate('view-problems') });
       if (!document.getElementById('pr-css')) { const st = document.createElement('style'); st.id = 'pr-css'; st.textContent = `
         .pr-bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px} .pr-f{display:flex;gap:6px;flex-wrap:wrap}
+        .pr-update{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--accent-soft);border-radius:var(--r);padding:12px 14px;margin:0 0 12px;line-height:1.5} .pr-update svg{flex:none;margin-top:2px} .pr-update code{font-size:12px}
         .pr-sp-h{font-size:14px;margin:14px 0 6px} .pr-sp{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px} .pr-sp th,.pr-sp td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)} .pr-sp td:nth-child(n+2),.pr-sp th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .pr-sp code{font-size:12px;word-break:break-all}
         .pr-l{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px} .pr-l li{display:flex;gap:10px;border:1px solid var(--line);border-radius:var(--r-l);padding:10px 12px;background:var(--panel)}
         .pr-ic{color:var(--muted);flex:none} .pr-ic svg{width:16px;height:16px} .pr-error .pr-ic,.pr-stopped .pr-ic,.pr-failed .pr-ic{color:var(--warn,#c08a2c)} .pr-stuck .pr-ic{color:var(--accent)}

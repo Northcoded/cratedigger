@@ -59,7 +59,7 @@
         [/^(records-|discogs|nd-plays)/, 'Your records', 'circle-dot', '#c2255c', [], 'Your Discogs shelf and wantlist, and what you play in Navidrome'],
         [/^(get-|ytdlp|beets-)/, 'Downloads', 'download', '#5c940d', [], 'Songs and records into your music folder'],
         [/^(local-shop(?:-inventory|-metadata)?|reissue-watch)$/, 'Record shops', 'store', '#85651e', [], 'Local vinyl inventory, arrivals and wantlist matches'],
-        [/^(db-|backup)/, 'Upkeep', 'database', '#495057', ['backups/', 'logs/'], 'Backups, tidying, the job log']];
+        [/^(db-|backup|updates$)/, 'Upkeep', 'database', '#495057', ['backups/', 'logs/'], 'Backups, tidying, the job log, whether this is the newest version']];
       const groupOf = j => { const g = GROUPS.find(([re]) => re.test(j.name)) || [null, 'Other', 'cog', '#495057', [], '']; return { name: g[1], icon: g[2], col: g[3], files: g[4], about: g[5] }; };
       const ICON = j => groupOf(j).icon;
       const title = j => { const i = j.label.indexOf(': '); return i > 0 && i < 24 ? [j.label.slice(0, i), j.label.slice(i + 2)] : [j.label, '']; };
