@@ -9,6 +9,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const freePort = () => new Promise(r => { const s = netServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+// KCRW's start and one empty day, counted from today (fixed dates stopped working once enough days had passed: 2026-12-25)
+const kcrwDay = t => new Date(t).toISOString().slice(0, 10), KCRW_SINCE = kcrwDay(Date.now() - 12 * 864e5), KCRW_EMPTY = kcrwDay(Date.now() - 6 * 864e5);
 let fake, F, B, server, dir, asked = [], rp = { artist: 'Ezra Collective', title: "No One's Watching Me", album: 'Dance, No One\'s Watching', year: '2024' };
 const now = Date.now();
 // Double J: one play an hour, for the last 3 days (fake "history" starts 3 days ago)
@@ -36,7 +38,7 @@ test.beforeAll(async () => {
       return json({ num_rows_total: all.length, rows: all.slice(off, off + 2).map((row, i) => ({ row_idx: off + i, row, truncated_cells: [] })) }); }
     // KCRW: one day of the main stream per request; a "[Break]" row isn't a play
     if (u.pathname.startsWith('/kcrw/Music/date/')) { const [y, m, d] = u.pathname.split('/').slice(-3); const day = `${y}-${m}-${d}`;
-      return json(day === '2026-12-01' ? [] : [{ play_id: 'k' + day, artist: '[Break]', title: null, datetime: day + 'T10:00:00-08:00' },
+      return json(day === KCRW_EMPTY ? [] : [{ play_id: 'k' + day, artist: '[Break]', title: null, datetime: day + 'T10:00:00-08:00' },
         { play_id: 1000 + +d, artist: 'Khruangbin', title: 'Maria También', album: 'Con Todo El Mundo', label: 'Dead Oceans', year: 2018, datetime: day + 'T10:04:00-08:00', program_title: 'Morning Becomes Eclectic', host: 'Anne Litt' }]); }
     if (u.pathname === '/rp/now_playing') return json({ time: 78, ...rp, cover: 'https://img.radioparadise.com/covers/l/1.jpg' });
     if (u.pathname === '/bbc/services/bbc_6music/segments/latest') return json({ data: [{ id: 'seg2', segment_type: 'music', titles: { primary: 'Wet Leg', secondary: 'Catch These Fists' } }, { id: 'seg1', segment_type: 'music', titles: { primary: 'IDLES', secondary: 'Grace' } }, { id: 'x', segment_type: 'speech', titles: { primary: 'News' } }] });
@@ -44,7 +46,7 @@ test.beforeAll(async () => {
   });
   await new Promise(r => fake.listen(0, '127.0.0.1', r)); F = `http://127.0.0.1:${fake.address().port}`;
   dir = mkdtempSync(join(tmpdir(), 'cadence-st-')); const PORT = await freePort(); B = `http://localhost:${PORT}`;
-  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, ABC_API: F + '/abc', SOMAFM_SONGS: F + '/soma', SOMAFM_CHANNELS: 'indiepop', RP_API: F + '/rp', BBC_API: F + '/bbc', CURRENT_CSV: F + '/cur', CURRENT_PAGE: F + '/curpage', CURRENT_FIRST_YEAR: '2022', CURRENT_LAST_YEAR: '2023', IHEART_API: F + '/ih', KCRW_API: F + '/kcrw', KCRW_SINCE: '2026-11-28', IHEART_GAP_MS: '0', IHEART_PAGES_PER_STEP: '1', STATIONS: '0', KEXP_LOG: '0', RADIO_HISTORY: '0' }, stdio: 'ignore' });
+  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, ABC_API: F + '/abc', SOMAFM_SONGS: F + '/soma', SOMAFM_CHANNELS: 'indiepop', RP_API: F + '/rp', BBC_API: F + '/bbc', CURRENT_CSV: F + '/cur', CURRENT_PAGE: F + '/curpage', CURRENT_FIRST_YEAR: '2022', CURRENT_LAST_YEAR: '2023', IHEART_API: F + '/ih', KCRW_API: F + '/kcrw', KCRW_SINCE, IHEART_GAP_MS: '0', IHEART_PAGES_PER_STEP: '1', STATIONS: '0', KEXP_LOG: '0', RADIO_HISTORY: '0' }, stdio: 'ignore' });
   for (let i = 0; i < 150; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
 });
 test.afterAll(() => { server && server.kill(); fake && fake.close(); rmSync(dir, { recursive: true, force: true }); });

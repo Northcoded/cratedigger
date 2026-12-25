@@ -1105,3 +1105,6 @@ from album discovery, and don't claim a bargain on a title-only match.
   failed with "repository name must be lowercase" (github.repository is now "Northcoded/cratedigger"). Tests,
   stable and the NAS deploy were fine; only the ghcr image (what Arcane pulls) was stuck at 0.13.122. CI now
   lowercases the image name. Arcane's stack must point at ghcr.io/northcoded/cratedigger:stable.
+  Two tests were also holding CI back: the KCRW backfill test used fixed dates and failed once enough days had passed
+  (now counted from today), and the favicon test reached the real network through the site's-own-icon lookup and
+  timed out under load (now kept offline).

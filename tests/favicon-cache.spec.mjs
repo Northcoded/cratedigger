@@ -18,6 +18,8 @@ test('a slow favicon frees the connection while the NAS finishes caching it', ()
         await route({}, res, { url, p: url.pathname });
         return res;
       };
+      // the site's own /favicon.ico is asked first (2026-12-18); here it has none, without a real DNS lookup or fetch
+      require('./server/lib/net').safeFetch = async () => { throw new Error('no icon on the site'); };
       let finish, calls = 0;
       global.fetch = () => { calls++; return new Promise(resolve => { finish = resolve; }); };
       (async () => {
